@@ -80,10 +80,19 @@ Relation. Each track defines its own relation between the two data representatio
 example, the curve tracks map five 64-bit limbs to an element of `ZMod (2^255 - 19)` and
 also bound the limbs.
 
-Proof. The proofs use the Aeneas `step` tactics on each side. Where the two control flows
-reach a matching point, a lockstep rule takes one step on each side and relates the
-results. Such a point is a call, a field operation or a shared primitive. Where the flows
-differ, the proof needs a hand-written lemma or invariant.
+Proof. The proofs use the Aeneas `step` tactics. A matching point is a call, a field
+operation or a shared primitive that both programs reach. The tracks relate the two sides
+at these points in three ways:
+
+1. Track A has a lockstep rule, `lockstep_bind`. It takes one step on each side and
+   relates the results.
+2. In the X25519 ladder step and the ristretto255 encoding, the proof steps through the
+   real side one operation at a time. Each step uses a contract stated over the relation.
+   One lemma computes the reference in closed form, and ring identities match the results.
+3. Track C steps through each side separately. The two sides meet only at the calls of
+   the shared HKDF functions.
+
+Where the flows differ, the proof needs a hand-written lemma or invariant.
 
 Trust accounting. Each track states its trusted base in four parts:
 
