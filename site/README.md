@@ -3,7 +3,9 @@
 This folder builds the documentation site of the repository with
 [Verso](https://github.com/leanprover/verso). For now, the site covers track B (X25519):
 
-1. `RefImplSite/Contents.lean` is the front page.
+1. `RefImplSite/Contents.lean` is the first page: the method post. It is the canonical
+   text of `blog/refinement-through-aeneas.md`. Its sections use the block `heading`
+   (`RefImplSite/Heading.lean`), so that they stay on the first page.
 2. `RefImplSite/X25519.lean` is the chapter "Full refinement of X25519". It is the
    canonical text of the post `blog/x25519-full-refinement.md`. Change the chapter first.
 3. `RefImplSite/Rfc7748.lean` is the chapter "RFC 7748 and the Lean proofs". It goes through

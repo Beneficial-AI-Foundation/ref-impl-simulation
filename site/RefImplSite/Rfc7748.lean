@@ -23,12 +23,11 @@ file := "rfc7748"
 htmlSplit := .never
 %%%
 
-This chapter goes through the X25519 part of
-[RFC 7748](https://www.rfc-editor.org/rfc/rfc7748) in order. Each card shows a part of the
-RFC on the left and the Lean declarations of track B on the right. The left side is our
-summary of the RFC, with short quotes. The right side is the Lean code of the track, checked
-when the site is built. Open a fold to see the declarations, and hover over a name to see
-its type.
+This chapter walks through the X25519 part of
+[RFC 7748](https://www.rfc-editor.org/rfc/rfc7748), section by section. Each card has the
+RFC on the left, in our own summary with a few short quotes, and the Lean code of track B
+on the right. The Lean is the real code of the track, checked when the site is built. Open
+a fold to see the declarations, and hover over a name to see its type.
 
 The badges name the claim:
 

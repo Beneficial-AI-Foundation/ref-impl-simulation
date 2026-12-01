@@ -23,20 +23,22 @@ htmlSplit := .never
 %%%
 
 :::box "site-lead"
-*What track B proves.* Lean theorems with no premises state that x25519-dalek 2.0.1
-computes the same bytes as a reference port of RFC 7748, on every input:
-{name x25519_dalek.x25519.x25519}`x25519`, and `diffie_hellman` on the three
-secret types, which libsignal calls for its X25519 agreement. The same holds for
-`was_contributory` after each `diffie_hellman`. The theorems use only the three standard
-axioms of Lean. They trust a plain-Rust port of the hacspec reference, a field model in
-`ZMod p`, ten models of `subtle` and `zeroize`, and a copy of curve25519-dalek 4.2.0 that
-was edited for extraction. That the reference matches the RFC rests on review and the RFC
-test vectors.
+*In short.* We proved in Lean that x25519-dalek 2.0.1 gives the same 32 bytes as the
+reference for any scalar and any u-coordinate. This holds for
+{name x25519_dalek.x25519.x25519}`x25519` and for `diffie_hellman` on `EphemeralSecret`,
+`ReusableSecret` and `StaticSecret`. libsignal uses the last one. It also holds for
+`was_contributory` when it is called after `diffie_hellman`. The proofs need no premises,
+and no axioms beyond the usual three of Lean.
+
+Some things are trusted. The reference is our port of the hacspec code to plain Rust, and
+its field arithmetic is a Lean model in `ZMod p`. Ten small Lean definitions stand in for
+the crates `subtle` and `zeroize`. The dalek code is a copy of version 4.2.0, with edits
+so that Aeneas can translate it. No proof shows that the reference itself is right about
+RFC 7748. Review and the RFC test vectors support it.
 :::
 
-This chapter applies the method of the
-[main post](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/blog/refinement-through-aeneas.md)
-to X25519 ([RFC 7748](https://www.rfc-editor.org/rfc/rfc7748)). The reference $`S` is the
+This chapter applies the method of the [first page](index.html) to X25519
+([RFC 7748](https://www.rfc-editor.org/rfc/rfc7748)). The reference $`S` is the
 hacspec specification of RFC 7748. The implementation $`I` is x25519-dalek on
 curve25519-dalek. For every 32-byte scalar and u-coordinate, x25519-dalek's `x25519`
 returns the same 32 bytes as the reference, with no panic, no overflow and no divergence.
