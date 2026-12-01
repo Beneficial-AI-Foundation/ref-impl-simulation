@@ -28,15 +28,16 @@ real function returns `ok r`, with no panic, no arithmetic overflow and no diver
 The reference then also returns `ok s`, and `R_out r s` holds.
 
 An API pair is one public function of the real code and its counterpart in the reference.
-Full refinement is this theorem for an API pair, on all inputs or on a stated input domain. A unit is a small part
-below an API pair. A unit theorem tests the method at a low cost.
+Full refinement is this theorem for an API pair, on all inputs or on a stated input
+domain. A unit is a small part below an API pair. A unit theorem tests the method at a low
+cost.
 
 ## Results
 
 | Track | RFC | Proved | Trusted base |
 |---|---|---|---|
 | [A](tracks/chacha20poly1305/README.md) | RFC 8439 (ChaCha20) | unit: the block core of libcrux | two premises on the buffer and the state, no models, no extra axioms |
-| [B](tracks/x25519/README.md) | RFC 7748 (X25519) | full refinement: x25519-dalek 2.0.1 `x25519`, the three `diffie_hellman` methods and `was_contributory` | a plain-Rust port of the reference, a field model, 10 `subtle` and `zeroize` models, a dalek copy edited for extraction |
+| [B](tracks/x25519/README.md) | RFC 7748 (X25519) | full refinement: x25519-dalek 2.0.1 `x25519`, the three `diffie_hellman` methods, and `was_contributory` after `diffie_hellman` | a plain-Rust port of the reference, a field model, 10 `subtle` and `zeroize` models, a dalek copy edited for extraction |
 | [C](tracks/hpke/README.md) | RFC 9180 (HPKE) | unit: the hpke-rs key schedule, base mode, HKDF-SHA256 | premises on the crypto provider, an HKDF model, a library shim, 6 `std` models, 28 extra axioms |
 | [D](tracks/ristretto/README.md) | RFC 9496 (ristretto255) | full refinement: curve25519-dalek 4.2.0 `decompress` on all inputs, `compress` on points whose limbs are below `2^53` | a plain-Rust port of the reference, a field model, 7 `subtle` models, the dalek copy of track B |
 | [fork](tracks/fork/README.md) | RFC 7748, RFC 9496 | the B and D references against curve25519-dalek 5.0.0 and x25519-dalek 3.0.0, the versions in libsignal, through the proofs of curve25519-dalek-fork | the fork's definitions, its translation patches and its 3 axioms on `core`, `subtle` and `zeroize`, plus the ports and models of tracks B and D |
@@ -48,12 +49,12 @@ edits, all statements, the proof structure, the checks and the steps to reproduc
 
 ## Findings
 
-1. Real code goes through Aeneas with few edits. Old references in hacspec, a Rust
-   dialect for specifications, do not. The real side of track A needs 0 edited lines and
-   track C needs 1. Track B uses a copy of dalek that `curve25519-dalek-lean-verify`
-   changed in 361 lines to make it extractable. Each reference needs a rewrite. Track A uses
-   a port in hax style, a Rust subset with plain arrays, tracks B and D a port to plain Rust, and track C a library shim.
-   These rewrites are trusted.
+1. Real code goes through Aeneas with few edits. Old references in hacspec, a Rust dialect
+   for specifications, do not. The real side of track A needs 0 edited lines and track C
+   needs 1. Track B uses a copy of dalek that `curve25519-dalek-lean-verify` changed in
+   361 lines to make it extractable. Each reference needs a rewrite. Track A uses a port
+   in hax style, a Rust subset with plain arrays, tracks B and D a port to plain Rust, and
+   track C a library shim. These rewrites are trusted.
 2. Where the control flows match, the proof is mechanical. In track A, one lockstep rule
    closes all 18 call steps. Where the flows differ, the proof needs a hand-written
    invariant. The track B ladder needed a scaling argument, because the two states agree
@@ -67,23 +68,26 @@ edits, all statements, the proof structure, the checks and the steps to reproduc
 5. No reference is checked against its RFC by proof. Tracks B and D run the RFC test
    vectors. The track D reference is modelled on dalek, so a shared error of the two
    programs is not found.
-6. The proofs are manual and tied to one Aeneas version. No generic lockstep tactic exists
+6. The proofs are manual and tied to the Aeneas version they were written for. Tracks A to D
+   use one version, and the fork track uses another. No generic lockstep tactic exists
    yet. Proofs from another Aeneas version need a port, as track B shows.
 7. Some proved code ships in libsignal, but at later versions. A source comparison, not a
-   proof, links tracks B and D to them. The fork track closes this gap for
-   curve25519-dalek 5.0.0 and x25519-dalek 3.0.0.
+   proof, links tracks B and D to them. The fork track proves
+   curve25519-dalek 5.0.0 and x25519-dalek 3.0.0. It covers four builds with the serial
+   backend, after translation patches that only review links to the published crates.
 
 ## How we work
 
-Charon reads the MIR of each Rust program, and Aeneas writes pure Lean functions in a
-`Result` monad. Both translations of a track go into one Lake project. Each track defines
-its own relation between the data representations, for example five 64-bit limbs mapped to
-`ZMod (2^255 - 19)`. The proofs match steps in three ways. Track A steps both sides in
-lockstep, one call at a time. Tracks B and D step in lockstep at the level of field
-operations where the flows match. Where they do not, the proofs use hand-written
-invariants and closed forms of the reference. Track C steps each side alone and meets at shared HKDF calls.
-The fork track steps neither program: it proves each reference equal to the fork's model. Each track lists
-its trusted base: premises, trusted definitions, axioms and tools.
+Aeneas translates safe Rust. Charon reads the MIR of each Rust program, and Aeneas writes
+pure Lean functions in a `Result` monad. Both translations of a track go into one Lake
+project. Each track defines its own relation between the data representations, for example
+five 64-bit limbs mapped to `ZMod (2^255 - 19)`. The proofs match steps in three ways.
+Track A steps both sides in lockstep, one call at a time. Tracks B and D step in lockstep
+at the level of field operations where the flows match. Where they do not, the proofs use
+hand-written invariants and closed forms of the reference. Track C steps each side alone
+and meets at shared HKDF calls. The fork track steps neither program: it proves each
+reference equal to the fork's model. Each track lists its trusted base: premises, trusted
+definitions, axioms and tools.
 
 [docs/method.md](docs/method.md) has the full method and the trust accounting. It also has
 the rules for the proofs (no `sorry`, no `maxHeartbeats` bumps), the repository layout and

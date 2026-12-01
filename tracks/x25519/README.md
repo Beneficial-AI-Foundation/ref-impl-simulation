@@ -74,15 +74,15 @@ A limb bound travels with it. Three kinds of argument close the layers:
 
 The field operations reuse the proofs of
 [`curve25519-dalek-lean-verify`](https://github.com/Beneficial-AI-Foundation/curve25519-dalek-lean-verify),
-a project that verifies curve25519-dalek with Aeneas. They are ported to the
-Aeneas version of this project. [Appendix section 2](appendix.md#2-how-each-layer-is-proved)
+a project that verifies curve25519-dalek with Aeneas. They are ported to the Aeneas
+version of this project. [Appendix section 2](appendix.md#2-how-each-layer-is-proved)
 explains each layer, and [section 7](appendix.md#7-proof-structure) the proof files.
 
 ## What the theorems trust
 
-No premises and no axioms beyond `propext`, `Classical.choice` and `Quot.sound`. No
-primitive is opaque: both sides reduce to arithmetic mod p. The theorems rest on these
-points, which `#print axioms` does not show:
+The API theorems have no premises, and no theorem uses axioms beyond `propext`,
+`Classical.choice` and `Quot.sound`. No primitive is opaque: both sides reduce to
+arithmetic mod p. The theorems rest on these points, which `#print axioms` does not show:
 
 1. The reference is a port of the hacspec spec to plain Rust, because Aeneas does not
    accept hacspec. The port and our 9-line all-zero check are trusted. RFC 7748 test
@@ -90,7 +90,8 @@ points, which `#print axioms` does not show:
 2. The Lean field model of the reference, over `ZMod (2^255 - 19)`, is written by hand.
 3. 10 hand-written Lean definitions model `subtle` and `zeroize` on the real side.
 4. The real code is a copy of curve25519-dalek 4.2.0 that `curve25519-dalek-lean-verify`
-   changed in 361 lines to make it extractable.
+   changed in 361 lines to make it extractable. One patch also edits the generated Lean of
+   `mul` to fix a name clash, and Lean does not check it against the Aeneas output.
 5. libsignal builds `StaticSecret` and `PublicKey` with two `From<[u8; 32]>` impls that
    Charon cannot extract. Review of the Rust source, not a proof, shows that they are the
    identity on the bytes.
@@ -115,11 +116,12 @@ RFC 7748, the reference and x25519-dalek item by item.
 
 libsignal uses x25519-dalek 3.0.0 on curve25519-dalek 5.0.0. The track proves x25519-dalek
 2.0.1 on the 4.2.0 copy, because 3.0.0 needs curve25519-dalek 5. A script,
-`compare-dalek5.py`, compares the proved path with the libsignal versions. The 14 items of
-x25519-dalek on the proved paths are identical. On the curve25519-dalek side, four items
-differ through three reviewed extraction edits. This is a source comparison, not a proof.
-It covers builds with the serial u64 field backend. [`tracks/fork/`](../fork/README.md)
-proves the 3.0.0 functions through another route.
+`compare-dalek5.py`, compares the proved path with the libsignal versions. The 14 compared
+items of x25519-dalek are identical. They include the two `From<[u8; 32]>` impls, which
+are not extracted. On the curve25519-dalek side, four compared items differ through three
+reviewed extraction edits. One of them, `mul_bits_be`, is not on the proved path. This is
+a source comparison, not a proof. It covers builds with the serial u64 field backend.
+[`tracks/fork/`](../fork/README.md) proves the 3.0.0 functions through another route.
 [Appendix section 1](appendix.md#1-sources-and-libsignal) has the full comparison.
 
 ## Lessons from this track

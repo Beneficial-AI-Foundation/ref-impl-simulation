@@ -36,13 +36,14 @@ theorem key_schedule_base_refines (inst : HpkeCrypto C P E1 E2)
         (Ref.KeySchedule (.mode_base, k, d, a) rss rinfo rpsk rpsk_id) KsRel
 ```
 
-`rel m₁ m₂ R` is a relational triple (`lean/Sim/Rel.lean`). It states that the real program
-`m₁` returns some `a`, the reference `m₂` returns some `b`, and `R a b` holds. A panic, an
-overflow or divergence on either side makes it false. `rel m₁ m₂ R` unfolds to
+`rel m₁ m₂ R` is a relational triple (`lean/Sim/Rel.lean`). It states that the real
+program `m₁` returns some `a`, the reference `m₂` returns some `b`, and `R a b` holds. A
+panic, an overflow or divergence on either side makes it false. `rel m₁ m₂ R` unfolds to
 `m₁ ⦃ a => m₂ ⦃ b => R a b ⦄ ⦄`. This is the target shape of the root README, with the
-input relation as premises and `KsRel` as the output relation. `KsRel` is the equality of the four
-context fields above. `lean/Sim/Witness.lean` shows that the premises can hold together.
-[Appendix section 4](appendix.md#4-statements) gives the other statements.
+input relation as premises and `KsRel` as the output relation. `KsRel` states that both
+sides return `Ok` and that the four context fields above are equal.
+`lean/Sim/Witness.lean` shows that the premises can hold together. [Appendix section
+4](appendix.md#4-statements) gives the other statements.
 
 ## How the proof goes
 
@@ -76,23 +77,27 @@ argument close the proved layers:
 ## What the theorems trust
 
 1. Premises on the provider. Its `kdf_extract` and `kdf_expand` return the shared HKDF
-   model for the suite's KDF (`ExtractIsShared`, `ExpandIsShared`). Its key, nonce and hash
-   lengths are the RFC values (`LengthsStd`). Its random generator call succeeds. No extracted
-   provider discharges them, because the RustCrypto provider does not extract.
+   model for the suite's KDF (`ExtractIsShared`, `ExpandIsShared`). Its key, nonce and
+   hash lengths are the RFC values (`LengthsStd`). Its random generator call succeeds. No
+   extracted provider discharges them, because the RustCrypto provider does not extract.
 2. The HKDF model (`lean/Shared/Hkdf.lean`). Only HMAC on a block and the hash of a long
    key are opaque. The theorem says nothing about HMAC or SHA-2.
-3. The library shim. A 119-line plain-Rust shim replaces `hacspec_lib`, which Aeneas cannot
+3. The cryptolib model. Hand-written Lean wrappers connect the reference's HKDF calls to the
+   shared HKDF model (`lean/Ref/FunsExternal.lean`).
+4. The library shim. A 119-line plain-Rust shim replaces `hacspec_lib`, which Aeneas cannot
    translate. Nothing checks it, and the shimmed reference never ran the RFC test vectors.
-4. Models of 6 `std` functions on the real side, written by hand in Lean.
-5. 28 non-standard axioms. 4 are formatting declarations: the type
+5. Models of 6 `std` functions on the real side, written by hand in Lean.
+6. 28 non-standard axioms. 4 are formatting declarations: the type
    `Aeneas.Std.core.fmt.Formatter` of the Aeneas library and three `Display` and
    `to_string` functions of the real extraction. They occur only on error paths. 24 are
    `native_decide` auxiliary axioms, 11 from `toStr` in the generated code and 13 from the
    proofs. They trust the Lean compiler as well as the kernel.
    [Appendix section 5](appendix.md#5-trusted-base) lists them.
 
-The theorem also assumes HKDF-SHA256, base mode with an empty PSK (pre-shared key), and
-matching inputs. [Appendix section 5](appendix.md#5-trusted-base) gives the details.
+The theorem also assumes HKDF-SHA256, base mode with an empty PSK (pre-shared key) and
+empty PSK identifiers on both sides, equal shared secrets and `info` bytes, matching
+algorithm identifiers, and a bound on the length of `info`. [Appendix section
+5](appendix.md#5-trusted-base) gives the details.
 
 ## What is not covered
 
@@ -101,8 +106,9 @@ HPKE needs five more results:
 
 1. Extraction of the reference API above `KeySchedule`.
 2. The KEM, with a shared X25519 model and premises on the provider.
-3. The context. `seal`, `open` and `export` change the sequence number, so they need a
-   forward simulation, a relation that every call keeps. `KsRel` gives its start.
+3. The context. `seal` and `open` change the sequence number, and `export` reads the
+   exporter secret. They need a forward simulation, a relation that every call keeps.
+   `KsRel` gives its start.
 4. The AEAD (authenticated encryption), with a shared model as for HKDF.
 5. Composition of all layers into theorems for `seal` and `open`.
 
@@ -125,8 +131,8 @@ and no theorem discharges the premises for the libsignal provider.
 2. Opaque primitives turn into premises. The theorem holds for every provider that meets
    them. The premises are weak, so a real provider can meet them. They constrain only the
    KDF of the suite. They constrain only PRKs (pseudorandom keys) of hash length. They
-   accept any error value. They stay assumptions until a provider extracts. The HKDF model is concrete except for HMAC, so the theorem still
-   covers the HKDF structure.
+   accept any error value. They stay assumptions until a provider extracts. The HKDF model
+   is concrete except for HMAC, so the theorem still covers the HKDF structure.
 3. Where the two programs group calls differently, the proof cannot pair their steps. It is
    manual. Each side needs closed forms of its small functions, and no tactic does this yet.
 4. The method found three differences. hpke-rs passes salt `[0x00]` where the RFC passes

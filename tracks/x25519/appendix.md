@@ -205,7 +205,7 @@ x25519-dalek 2.0.1 offers. It covers the Curve25519 part of the RFC.
 | Sections 6.1 and 7: check for the all-zero shared secret (MAY), for example by an OR of all bytes | missing. We added `x25519_is_all_zero` to the port: the OR of all bytes, compared with 0 | `SharedSecret::was_contributory` | proved after `diffie_hellman` on the three secret types, against `x25519_scalarmult` and then the negation of `x25519_is_all_zero` (`static_diffie_hellman_was_contributory_refines` and the two others). dalek ignores bit 255 and compares with 0 mod p, so it also reports 0 for non-canonical encodings of 0. `SharedSecret` has no public constructor, and `diffie_hellman` returns canonical bytes, so this case does not occur through the API. For this reason, the theorems state the composition. That `x25519_is_all_zero` matches the RFC rests on review and tests |
 | Sections 6.1 and 7: a key-derivation function of `K`, `K_A` and `K_B`, and public keys bound into it | missing | missing | outside the track. The caller derives the symmetric key |
 | Sections 5.1 and 7: side channels | not expressible | constant-time code through `subtle` | outside functional refinement |
-| Sections 5.2 and 6.1: test vectors | some, in its tests | its tests | the track runs the two vectors of section 5.2, the iterated test after 1 and 1,000 iterations, and all values of section 6.1 (section 6). The test after 1,000,000 iterations is an ignored Rust test, because it runs for hours on the bignum field of hacspec |
+| Sections 5.2 and 6.1: test vectors | some, in its tests | its tests | the track runs the two vectors of section 5.2, the iterated test after 1 and 1,000 iterations, and all values of section 6.1 (section 8). The test after 1,000,000 iterations is an ignored Rust test, because it runs for hours on the bignum field of hacspec |
 | Sections 4.2, 5 and 6.2: X448 | missing | missing | outside the track |
 
 So the hacspec reference misses two parts of Curve25519 Diffie-Hellman in the RFC: key
@@ -444,7 +444,7 @@ theorem discharges them, because the ladder keeps every limb below `2^52`.
 Trusted definitions. `#print axioms` does not show them.
 
 1. The port to plain Rust computes the same as the hacspec spec. Its Rust tests pass the
-   RFC 7748 vectors of sections 5.2 and 6.1, with hacspec's `nat_mod` field (section 6).
+   RFC 7748 vectors of sections 5.2 and 6.1, with hacspec's `nat_mod` field (section 8).
    Our addition `x25519_is_all_zero` computes the check of RFC 7748, section 6.1. This
    rests on review of its 9 lines and on its tests.
 2. The Lean field model computes the same as hacspec's `nat_mod`. `field.Fe` is

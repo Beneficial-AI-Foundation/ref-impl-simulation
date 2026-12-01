@@ -33,10 +33,11 @@ theorem decompress_refines (b : Array U8 32#usize) :
 ```
 
 `⦃ ⦄` is the Aeneas total-correctness triple. `DecRel` relates the results: both programs
-reject the input, or both return a point with equal coordinates. The
-coordinates are equal as elements of the field, which is stronger than equality in the
-Ristretto group. `point_mul_spec` states that the reference computes `s • P` in the group of
-edwards25519. [Appendix section 4](appendix.md#4-statements) gives all statements.
+reject the input, or both return a point with equal coordinates. The coordinates are equal
+as elements of the field, which is stronger than equality in the Ristretto group.
+`point_mul_spec` states that the reference computes `n • P`, where `n` is the
+representative of `s` below `l`, in the group of edwards25519. [Appendix section
+4](appendix.md#4-statements) gives all statements.
 
 ## How the proof goes
 
@@ -79,7 +80,8 @@ rest on these points, which `#print axioms` does not show:
    RFC 9496 vectors: the 16 encodings of A.1, the 29 invalid encodings of A.2 and the 6
    vectors of A.4.
 2. The Lean models of the field and of the scalars mod `l` are written by hand.
-3. 7 hand-written Lean definitions model `subtle` on the real side.
+3. 7 hand-written Lean definitions model `subtle` on the real side, with the hand-written
+   type `subtle.Choice`.
 4. The real code is the dalek copy of track B: curve25519-dalek 4.2.0 as
    `curve25519-dalek-lean-verify` changed it to make it extractable.
 
@@ -114,8 +116,8 @@ points that libsignal passes to `compress` meet the limb premise.
 3. The two references for scalar multiplication differ. The Ristretto `mul` returns the
    invalid point `(0, 0, 0, 0)` for some inputs. So the track uses the complete edwards25519
    addition instead.
-4. The reference reads a scalar mod `l`, and dalek reads the integer of its bytes. A real-side
-   theorem must state this premise.
+4. The reference reads a scalar mod `l`, and dalek reads the integer of its bytes. A
+   real-side theorem must state this premise.
 5. A proof that does not need the group law avoids the `sorry` in the group law of
    `curve25519-dalek-lean-verify`.
 

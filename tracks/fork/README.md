@@ -1,9 +1,9 @@
 # Fork track: curve25519-dalek 5.0.0 and x25519-dalek 3.0.0
 
 This track proves that functions of curve25519-dalek 5.0.0 and x25519-dalek 3.0.0 refine
-two references: X25519 of track B (RFC 7748) and Ristretto of track D (RFC 9496). Refine means
-that the real function returns, and returns what the reference returns. These are the dalek
-versions in libsignal. Tracks B and D prove older versions.
+two references: X25519 of track B (RFC 7748) and Ristretto of track D (RFC 9496). Refine
+means that the real function returns, and returns what the reference returns. These are
+the dalek versions in libsignal. Tracks B and D prove older versions.
 
 The track builds on
 [`curve25519-dalek-fork`](https://github.com/Beneficial-AI-Foundation/curve25519-dalek-fork/tree/95b5831c63ff1c5f6287bd3a77569412a9afdbfb)
@@ -56,10 +56,12 @@ theorem static_diffie_hellman_as_bytes_refines (k u : Array U8 32#usize) :
 condition. Track B has a theorem of the same name, but its statement starts at
 `StaticSecret::diffie_hellman` and leaves out `PublicKey::from(u)`.
 
-The Ristretto theorems need a dalek point on the curve with limbs in bound, and a scalar
-below `2^255`. Other theorems cover the curve25519-dalek functions under x25519-dalek, the
-public keys, the all-zero check, the accessors, `PartialEq` and the `Drop` impls that zero
-the secrets. The reference theorems relate each reference to the fork's model. The
+Ristretto decoding has no premise. Encoding needs a dalek point on the curve with limbs
+below `2^52`. Multiplication also needs a scalar below `2^255` whose value equals the
+reference scalar. It relates the two results only if the scalar is below `l` or `l • P =
+0`. Other theorems cover the curve25519-dalek functions under x25519-dalek, the public
+keys, the all-zero check, the accessors, `PartialEq` and the `Drop` impls that zero the
+secrets. The reference theorems relate each reference to the fork's model. The
 [appendix](appendix.md#1-statement) gives all statements, in sections 1, 7.1 and 8.1.
 
 ## How the proof goes
@@ -84,8 +86,9 @@ those of Ristretto.
 
 ## What the theorems trust
 
-The reference theorems use only `propext`, `Classical.choice` and `Quot.sound`. The dalek
-theorems add one or more of the fork's three axioms. Each axiom states that a Rust crate
+The reference theorems use only `propext`, `Classical.choice` and `Quot.sound`. Most dalek
+theorems add one or more of the fork's three axioms. `basepoint_eq` and the six accessor
+theorems use only the standard three. Each axiom states that a Rust crate
 meets the fork's contracts for it: `RustAx.core` for `core`, `RustAx.subtle` for `subtle`
 and `RustAx.zeroize` for `zeroize`. A check in `lean/Checks/` pins the axioms of each
 theorem. It compares the names, not the contracts. The theorems also trust:
@@ -94,10 +97,11 @@ theorem. It compares the names, not the contracts. The theorems also trust:
    points to reference points.
 2. The fork's translation: its patches to the dalek source, which review alone links to
    the published crate, Charon, Aeneas and the four builds.
-3. The track B and D field models, and the `ref-plain` references. These are ports of the
-   hacspec specs to plain Rust, because Aeneas does not accept hacspec.
+3. The track B and D field models, the track D scalar model, and the `ref-plain`
+   references. These are ports of the hacspec specs to plain Rust, because Aeneas does not
+   accept hacspec.
 4. Two hand-written files that link x25519-dalek to the fork, and the hypotheses that the
-   RNG returns.
+   RNG returns 32 bytes.
 
 [Appendix section 4](appendix.md#4-assumptions) gives the details and the axiom checks, and
 sections 7.3 and 8.4 the additions for Ristretto and x25519-dalek.
