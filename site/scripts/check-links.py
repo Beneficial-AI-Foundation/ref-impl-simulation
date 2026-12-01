@@ -7,7 +7,9 @@ Each page sets `<base href>`, so a relative URL resolves against the site root. 
 link or image that stays in the site, the script checks that the target file exists, and
 that the target page has an element with the id of the fragment. A link to the top of a page
 (`page/#<tag of the page>`) has no such element, so the script accepts a fragment that ends
-the path of the page. It exits with 1 if a target is missing.
+the path of the page. It also rejects links that leave the project path of the published
+site, root-relative links among them, because they break either on GitHub Pages or in a
+local preview. It exits with 1 if a target is missing or a link leaves the site.
 """
 
 import posixpath
@@ -32,7 +34,10 @@ for page in pages:
     base = re.search(r'<base href="([^"]*)"', html)
     # The site is served below a project path on GitHub Pages. The prefix /r/ stands for it.
     page_url = urljoin("http://site/r/" + rel, base.group(1) if base else "")
-    for attr, url in re.findall(r'<(?:a|img)\b[^>]*?\s(href|src)="([^"]*)"', html):
+    for attr, url_dq, url_sq in re.findall(
+        r"""<(?:a|img)\b[^>]*?\s(href|src)=(?:"([^"]*)"|'([^']*)')""", html
+    ):
+        url = url_dq or url_sq
         if url.startswith(SITE_URL):
             # A full URL into the published site. Check it as a path from the site root.
             url = "http://site/r/" + url[len(SITE_URL):]
@@ -50,12 +55,16 @@ for page in pages:
             bad.append(f"{rel}: {url} (outside the site)")
             continue
         path = full[len("/r/"):]
-        file = root / path if "." in Path(path).name else root / path / "index.html"
+        is_file = "." in Path(path).name
+        if is_file and target.path.endswith("/"):
+            bad.append(f"{rel}: {url} (file with a trailing slash)")
+            continue
+        file = root / path if is_file else root / path / "index.html"
         if not file.exists():
             bad.append(f"{rel}: {url} (no file)")
             continue
         frag = unquote(target.fragment)
-        if not frag or frag == Path(path.rstrip("/")).name:
+        if not frag or (not is_file and frag == Path(path).name):
             continue
         if not re.search(r'\sid="' + re.escape(frag) + '"', file.read_text()):
             bad.append(f"{rel}: {url} (no id)")
