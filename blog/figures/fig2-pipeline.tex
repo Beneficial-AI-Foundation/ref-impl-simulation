@@ -1,0 +1,27 @@
+\documentclass[border=8pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}[node distance=0.5cm and 0.5cm, every node/.append style={font=\scriptsize}]
+  \node[spec, minimum width=3.6cm] (srs) {reference \code{.rs}};
+  \node[impl, minimum width=3.6cm, below=1.5cm of srs] (irs) {implementation \code{.rs}};
+  \node[tool, anchor=west, minimum height=0.6cm] (es) at ($(srs.east)+(0.5,0)$) {edits?};
+  \node[tool, anchor=west, minimum height=0.6cm] (ei) at ($(irs.east)+(0.5,0)$) {edits?};
+  \node[tool, minimum height=2.6cm, anchor=west] (ch) at ($(es.east)!0.5!(ei.east)+(0.7,0)$)
+    {Charon\\[2pt]\scriptsize MIR $\to$ LLBC};
+  \node[tool, minimum height=2.6cm, right=0.5cm of ch] (ae) {Aeneas\\[2pt]\scriptsize LLBC $\to$ Lean};
+  \node[spec, anchor=west] (ls) at ($(ae.east |- srs)+(0.8,0)$) {Lean \code{S.f}};
+  \node[impl] (li) at (ls |- irs) {Lean \code{I.f}};
+  \draw[flow] (srs) -- (es);
+  \draw[flow] (irs) -- (ei);
+  \draw[flow] (es.east) -- (ch.west |- es.east);
+  \draw[flow] (ei.east) -- (ch.west |- ei.east);
+  \draw[flow] (ch) -- (ae);
+  \draw[flow] (ae.east |- ls) -- (ls);
+  \draw[flow] (ae.east |- li) -- (li);
+  \draw[proved] (ls.south) -- node[right, label, text=proofc] {$S \refines_R I$} (li.north);
+  \begin{scope}[on background layer]
+    \node[draw=ink!30, dashed, rounded corners, fit=(ls)(li), inner sep=7pt,
+          label={[label]above:one Lake project}] {};
+  \end{scope}
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,36 @@
+\documentclass[border=8pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}[
+    st/.style={draw, thick, circle, minimum size=0.6cm, inner sep=0pt, font=\scriptsize}]
+  % left panel: lockstep
+  \node[label, font=\small\bfseries] at (3.0, 2.2) {matching control flow};
+  \foreach \k in {0,1,2,3} {
+    \node[st, draw=realc, fill=realc!8] (x\k) at (\k*2.0, 1.2) {$x_\k$};
+    \node[st, draw=refc, fill=refc!8] (y\k) at (\k*2.0, -1.2) {$y_\k$};
+    \draw[rel] (x\k) -- (y\k);
+  }
+  \foreach \a/\b in {0/1, 1/2, 2/3} {
+    \draw[flow, realc] (x\a) -- node[above, label, text=realc] {step of $I$} (x\b);
+    \draw[flow, refc] (y\a) -- node[below, label, text=refc] {step of $S$} (y\b);
+  }
+  \node[label, text=proofc] at (3.0, -2.3) {$R$ holds at every matching pair};
+  % right panel: different flows
+  \begin{scope}[xshift=9cm]
+    \node[label, font=\small\bfseries] at (2.2, 2.2) {different control flow};
+    \node[st, draw=realc, fill=realc!8] (a0) at (0, 1.2) {};
+    \node[st, draw=refc, fill=refc!8] (b0) at (0, -1.2) {};
+    \draw[rel] (a0) -- node[left, label, text=proofc] {$R$} (b0);
+    \foreach \k/\xx in {1/2.2, 2/4.4} {\node[st, draw=realc, fill=realc!8] (a\k) at (\xx, 1.2) {};}
+    \foreach \k/\xx in {1/1.5, 2/3.0, 3/4.4} {\node[st, draw=refc, fill=refc!8] (b\k) at (\xx, -1.2) {};}
+    \draw[flow, realc] (a0) -- (a1);
+    \draw[flow, realc] (a1) -- (a2);
+    \draw[flow, refc] (b0) -- (b1);
+    \draw[flow, refc] (b1) -- (b2);
+    \draw[flow, refc] (b2) -- (b3);
+    \draw[rel, gapc] (a2) -- node[right, label, text=gapc] {$R'$} (b3);
+    \node[label, text=gapc] at (2.2, 0) {no matching\\points};
+    \node[label, text=proofc] at (2.2, -2.3) {hand-written invariant $R'$, a later step restores $R$};
+  \end{scope}
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,24 @@
+\documentclass[border=8pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}[lem/.style={label, text=proofc, fill=paper, inner sep=1pt}]
+  \foreach \i/\r/\d/\l in {
+      0/x25519\_scalarmult/x25519\_dalek::x25519/{\code{mul\_clamped}, then \code{to\_bytes}},
+      1/x25519\_scalarmult/{StaticSecret::diffie\_hellman,\\SharedSecret::as\_bytes}/{\code{mul\_clamped}, then the bytes},
+      2/{x25519\_scalarmult, then\\not x25519\_is\_all\_zero}/{diffie\_hellman, then\\SharedSecret::was\_contributory}/{canonical bytes, same test for 0},
+      3/x25519\_scalarmult/MontgomeryPoint::mul\_clamped/{the layers below, factor cancels},
+      4/{decode\_scalar, mask\_scalar}/scalar::clamp\_integer/{same code, so \code{rfl}},
+      5/decode\_point/FieldElement51::from\_bytes/{both read $u \bmod 2^{255}$},
+      6/montgomery\_ladder/Mul<\&Scalar>/{each side follows a math ladder},
+      7/point\_add\_and\_double/differential\_add\_and\_double/{19 dalek steps, ring identities},
+      8/encode\_point/ProjectivePoint::as\_affine/{$z^{p-2} = z^{-1}$, canonical bytes}} {
+    \node[ref, minimum width=3.9cm, minimum height=0.62cm, font=\scriptsize\ttfamily] (r\i) at (0, -\i*0.85) {\r};
+    \node[real, minimum width=4.9cm, minimum height=0.62cm, font=\scriptsize\ttfamily] (d\i) at (10.2, -\i*0.85) {\d};
+    \draw[proved] (r\i) -- node[lem] {\l} (d\i);
+  }
+  \node[label, text=refc, above=0.15cm of r0] {\textbf{reference $S$} (hacspec, ported)};
+  \node[label, text=realc, above=0.15cm of d0] {\textbf{implementation $I$} (dalek)};
+  \draw[decorate, thick, ink!50] ([xshift=-0.3cm]r0.north west) -- ([xshift=-0.3cm]r2.south west)
+    node[midway, left, label, text=ink] {API\\pairs};
+\end{tikzpicture}
+\end{document}

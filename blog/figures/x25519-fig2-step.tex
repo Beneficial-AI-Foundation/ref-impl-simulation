@@ -1,0 +1,33 @@
+\documentclass[border=8pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}[
+    op/.style={font=\scriptsize\ttfamily, minimum width=4.2cm, minimum height=0.42cm,
+               inner sep=1.5pt, rounded corners=2pt, thick},
+    rop/.style={op, draw=refc, fill=refc!8},
+    dop/.style={op, draw=realc, fill=realc!8, minimum width=5.0cm}]
+  \foreach \i/\r/\d in {
+      0/a = x2 + z2/t0 = U\_P + W\_P,
+      1/b = x2 - z2/t1 = U\_P - W\_P,
+      2/c = x3 + z3/t2 = U\_Q + W\_Q,
+      3/d = x3 - z3/t3 = U\_Q - W\_Q,
+      4/aa = a\textasciicircum2/t4 = t0.square(),
+      5/bb = b * b/t5 = t1.square(),
+      6/e = aa - bb/t6 = t4 - t5,
+      7/da = d * a/t7 = t0 * t3,
+      8/cb = c * b/t8 = t1 * t2,
+      9/x3 = (da + cb)\textasciicircum2/t11 = (t7 + t8).square(),
+      10/z3 = x1 * (da - cb)\textasciicircum2/t17 = u * (t7 - t8).square(),
+      11/x2 = aa * bb/t14 = t4 * t5} {
+    \node[rop] (r\i) at (0, -\i*0.47) {\r};
+    \node[dop] (d\i) at (6.8, -\i*0.47) {\d};
+    \draw[<->, thick, proofc] (r\i) -- (d\i);
+  }
+  \node[rop, draw=gapc, very thick] (r12) at (0, -12*0.47-0.15) {z2 = e * (aa + 121665 e)};
+  \node[dop, draw=gapc, very thick] (d12) at (6.8, -12*0.47-0.15) {t16 = t6 * (121666 t6 + t5)};
+  \draw[<->, thick, gapc] (r12) -- (d12);
+  \node[label, text=gapc, below=0.2cm of $(r12)!0.5!(d12)$] {different formula: a ring identity with $aa = bb + e$ closes it};
+  \node[label, text=refc, above=0.1cm of r0] {\textbf{reference} over $\mathbb{Z}/p$};
+  \node[label, text=realc, above=0.1cm of d0] {\textbf{dalek} over 5 limbs in radix $2^{51}$};
+\end{tikzpicture}
+\end{document}

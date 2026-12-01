@@ -1,0 +1,14 @@
+\documentclass[border=8pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}
+  \node[impl, minimum width=1.4cm] (x) at (0, 1.1) {$x$};
+  \node[spec, minimum width=1.4cm] (y) at (0, -1.1) {$y$};
+  \node[impl, minimum width=1.4cm] (r) at (6, 1.1) {$r$};
+  \node[spec, minimum width=1.4cm] (s) at (6, -1.1) {$s$};
+  \draw[flow, realc] (x) -- node[above, label, text=realc] {\code{I.f x = ok r}} (r);
+  \draw[flow, refc] (y) -- node[below, label, text=refc] {\code{S.f y = ok s}} (s);
+  \draw[rel] (x) -- node[left, label, text=proofc] {$R_{in}$\\premise} (y);
+  \draw[rel] (r) -- node[right, label, text=proofc] {$R_{out}$\\conclusion} (s);
+\end{tikzpicture}
+\end{document}

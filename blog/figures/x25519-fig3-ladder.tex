@@ -1,0 +1,31 @@
+\documentclass[border=8pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}[
+    it/.style={draw, thick, minimum width=0.85cm, minimum height=0.58cm, font=\scriptsize, rounded corners=2pt},
+    rit/.style={it, draw=refc, fill=refc!8},
+    dit/.style={it, draw=realc, fill=realc!8}]
+  \node[label, text=refc, anchor=east] at (-0.2, 0) {\textbf{reference}\\256 steps\\conditional swaps\\before and after};
+  \node[label, text=realc, anchor=east] at (-0.2, -1.6) {\textbf{dalek}\\255 steps, lazy swaps\\one conditional swap at the end};
+  \node[rit, fill=gapc!10, draw=gapc] (r255) at (0.5, 0) {255};
+  \foreach \b/\x in {254/1.6, 253/2.7, 252/3.8} {
+    \node[rit] (r\b) at (\x, 0) {\b};
+    \node[dit] (d\b) at (\x, -1.6) {\b};
+    \draw[<->, thick, proofc] (r\b) -- (d\b);
+  }
+  \node at (4.85, 0) {$\cdots$};
+  \node at (4.85, -1.6) {$\cdots$};
+  \node[rit] (r0) at (5.9, 0) {0};
+  \node[dit] (d0) at (5.9, -1.6) {0};
+  \draw[<->, thick, proofc] (r0) -- (d0);
+  \node[real, font=\scriptsize, inner sep=3pt] (sw) at (7.1, -1.6) {cswap};
+  \node[ref, font=\scriptsize] (er) at (8.4, 0) {$x/z$};
+  \node[real, font=\scriptsize] (ed) at (8.4, -1.6) {$x/z$};
+  \draw[flow] (r0) -- (er);
+  \draw[flow] (d0) -- (sw);
+  \draw[flow] (sw) -- (ed);
+  \draw[proved] (er) -- node[right, label, text=proofc] {equal\\bytes} (ed);
+  \node[label, text=gapc, above=0.12cm of r255] {bit 255 is 0:\\extra step};
+  \node[label, text=proofc, fill=paper] at (3.2, -0.8) {same bit, logical states equal up to a factor per point if $u \neq 0$ in $\mathbb{Z}/p$};
+\end{tikzpicture}
+\end{document}
