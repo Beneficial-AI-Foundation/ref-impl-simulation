@@ -1,5 +1,9 @@
 # Full refinement of X25519 in curve25519-dalek
 
+The maintained version of this post is the chapter
+[Full refinement of X25519](https://beneficial-ai-foundation.github.io/ref-impl-simulation/x25519/)
+of the docs site. Its source is `site/RefImplSite/X25519.lean`.
+
 This post applies the method of the [main post](refinement-through-aeneas.md) to X25519 ([RFC 7748](https://www.rfc-editor.org/rfc/rfc7748)). The reference $S$ is the
 hacspec specification of RFC 7748. The implementation $I$ is x25519-dalek on
 curve25519-dalek. The result is a set of Lean theorems with no premises. For every 32-byte

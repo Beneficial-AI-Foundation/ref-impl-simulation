@@ -1,5 +1,9 @@
 # Does the shipped code compute what the RFC reference computes?
 
+The maintained version of this post is the first page of the
+[docs site](https://beneficial-ai-foundation.github.io/ref-impl-simulation/). Its source is
+`site/RefImplSite/Contents.lean`.
+
 A cryptographic RFC fixes a function in English text, pseudocode and test vectors. Often a
 small reference program accompanies it. The reference reads like the RFC, so a reviewer
 can compare the two line by line. The code that ships in products is a different program.

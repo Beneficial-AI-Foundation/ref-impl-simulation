@@ -1,0 +1,27 @@
+name = "refImplSite"
+defaultTargets = ["refImplSite"]
+# Track B and the shared dalek library use this package folder too, so there is one copy of
+# Mathlib. A build here writes to the build folders of track B and of the shared library.
+packagesDir = "../shared/dalek/lean/.lake/packages"
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+# Track B: the reference, x25519-dalek and the proofs. The site shows their declarations.
+[[require]]
+name = "x25519sim"
+path = "../tracks/x25519/lean"
+
+# Verso at the tag of the Lean version of track B.
+[[require]]
+name = "verso"
+git = "https://github.com/leanprover/verso"
+rev = "v4.31.0"
+
+[[lean_lib]]
+name = "RefImplSite"
+
+[[lean_exe]]
+name = "refImplSite"
+root = "Main"
