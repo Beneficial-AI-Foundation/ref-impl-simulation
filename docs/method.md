@@ -56,7 +56,8 @@ points in three ways:
 
 Where the control flows differ, the proof needs a hand-written lemma or invariant. The
 track B ladder needs an invariant and a scaling argument. After the first iteration, the
-two states agree only up to a projective factor. The track D rejection tests need two
+two states agree only up to a projective factor, which is nonzero if `u ≠ 0`. The case
+`u = 0` is proved separately. The track D rejection tests need two
 hand-written arguments.
 
 `tracks/fork/` uses none of these three ways. Its theorems refine through a shared model,
@@ -160,11 +161,11 @@ the fork's toolchain. It states each function that x25519-dalek defines or deriv
 libsignal's features and `reusable_secrets`, except `Debug`, `Hash` and the inherited
 default trait methods. Key generation is proved under the premises that the RNG returns
 and that it returns 32 bytes. It proves `diffie_hellman`, `PublicKey::from(&secret)`,
-`x25519`, `was_contributory` and the two call sequences of libsignal against the
-reference. The x25519-dalek theorems state return values, not the ownership rules of the
-API or the erasure of secrets from memory. The fork track trusts three axioms of the fork,
-`RustAx.core`, `RustAx.subtle` and `RustAx.zeroize` ([fork appendix, section
-4](../tracks/fork/appendix.md#4-assumptions)).
+`x25519`, `was_contributory` after `diffie_hellman` and the two call sequences of
+libsignal against the reference. The x25519-dalek theorems state return values, not the
+ownership rules of the API or the erasure of secrets from memory. The fork track trusts
+three axioms of the fork, `RustAx.core`, `RustAx.subtle` and `RustAx.zeroize` ([fork
+appendix, section 4](../tracks/fork/appendix.md#4-assumptions)).
 
 ### 6.5 RFC test vectors and reference gaps
 

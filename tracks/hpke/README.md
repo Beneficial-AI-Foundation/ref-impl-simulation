@@ -83,7 +83,8 @@ argument close the proved layers:
    generator call succeeds. No extracted provider discharges them, because the RustCrypto
    provider does not extract.
 2. The HKDF model (`lean/Shared/Hkdf.lean`). Only HMAC, on a key normalized to the block
-   size and a message of any length, and the hash of a long key are opaque. The theorem
+   size and a message of any length, and the padded hash of a key longer than a block are
+   opaque. The theorem
    says nothing about HMAC or SHA-2.
 3. The cryptolib model. Hand-written Lean wrappers connect the reference's HKDF calls to the
    shared HKDF model (`lean/Ref/FunsExternal.lean`).
@@ -96,6 +97,7 @@ argument close the proved layers:
    `native_decide` auxiliary axioms, 11 from `toStr` in the generated code and 13 from the
    proofs. They trust the Lean compiler as well as the kernel.
    [Appendix section 5](appendix.md#5-trusted-base) lists them.
+7. The hacspec spec is a correct reading of RFC 9180. This project does not check it.
 
 The theorem also assumes HKDF-SHA256, base mode with an empty PSK (pre-shared key) and
 empty PSK identifiers on both sides, equal shared secrets and `info` bytes, matching

@@ -92,7 +92,7 @@ theorems add one or more of the fork's three axioms. `basepoint_eq` and the six 
 theorems use only the standard three. Each axiom states that a Rust crate
 meets the fork's contracts for it: `RustAx.core` for `core`, `RustAx.subtle` for `subtle`
 and `RustAx.zeroize` for `zeroize`. A check in `lean/Checks/` pins the axioms of each
-theorem. It compares the names, not the contracts. The theorems also trust:
+main theorem. It compares the names, not the contracts. The theorems also trust:
 
 1. The fork's model, its hand-written Rust model types
    (`Curve25519Dalek/TypesExternal.lean` and `Subtle/Types.lean`), and the definitions
@@ -104,6 +104,8 @@ theorem. It compares the names, not the contracts. The theorems also trust:
    accept hacspec.
 4. Two hand-written files that link x25519-dalek to the fork, and the hypotheses that the
    RNG returns 32 bytes.
+5. Our reference function `x25519_is_all_zero` and the review that links it to RFC 7748,
+   section 6.1.
 
 [Appendix section 4](appendix.md#4-assumptions) gives the details and the axiom checks, and
 sections 7.3 and 8.4 the additions for Ristretto and x25519-dalek.
