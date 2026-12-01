@@ -16,9 +16,13 @@ from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
 root = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).parents[1] / "_out/html-multi")
+pages = sorted(root.rglob("index.html"))
+if not pages:
+    print(f"error: no index.html under {root}", file=sys.stderr)
+    sys.exit(1)
 bad = []
 count = 0
-for page in sorted(root.rglob("index.html")):
+for page in pages:
     rel = page.relative_to(root).as_posix()
     if rel.startswith(("search/", "find/")):
         continue
@@ -36,7 +40,7 @@ for page in sorted(root.rglob("index.html")):
             bad.append(f"{rel}: {url} (no file)")
             continue
         frag = target.fragment
-        if not frag or frag == Path(path.rstrip("/")).name or frag in ("x25519", "rfc7748"):
+        if not frag or frag == Path(path.rstrip("/")).name:
             continue
         if f'id="{frag}"' not in file.read_text():
             bad.append(f"{rel}: {url} (no id)")
