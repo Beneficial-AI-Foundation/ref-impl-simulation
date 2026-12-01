@@ -31,9 +31,9 @@ reference for any scalar and any u-coordinate. This holds for
 check that our port adds to the reference. The proofs need no premises,
 and no axioms beyond the usual three of Lean.
 
-Some things are trusted. The reference is our port of the hacspec code to plain Rust, and
-its field arithmetic is a Lean model in `ZMod p`. Ten small Lean definitions stand in for
-the crates `subtle` and `zeroize`. The dalek code is a copy of version 4.2.0, with edits
+The proofs trust some things. The reference is our port of the hacspec code to plain
+Rust, and its field arithmetic is a Lean model in `ZMod p`. Ten small Lean definitions
+stand in for the crates `subtle` and `zeroize`. The dalek code is a copy of version 4.2.0, with edits
 so that Aeneas can translate it. No proof shows that the reference itself is right about
 RFC 7748. Review and the RFC test vectors support it.
 :::
@@ -62,8 +62,8 @@ study uses a port to plain Rust. Against the 110-line specification, the port ha
 changed lines: 166 for the port itself, and 63 for an all-zero check and new RFC tests. It
 adds a 32-line field module. It keeps the order of the field operations. The port also adds
 a 9-line function {name x25519_ref.x25519_is_all_zero}`x25519_is_all_zero`, which
-the specification does not have ({ref "x25519-not-covered"}[section 7]). In Lean, the field
-module is written by hand: a field element is an element of `ZMod (2^255 - 19)`. Addition,
+the specification does not have ({ref "x25519-not-covered"}[section 7]). We wrote the
+Lean field module by hand: a field element is an element of `ZMod (2^255 - 19)`. Addition,
 subtraction, multiplication and squaring are the ring operations. Inversion is the `ZMod`
 inverse, and two functions decode and encode bytes.
 
@@ -241,7 +241,7 @@ curve25519-dalek 5.0.0 and x25519-dalek 3.0.0. A script compares the proved code
 those versions. It lists 48 items for the paths of the theorems: 34 of curve25519-dalek
 and 14 of x25519-dalek. They include the two `From` conversions, which are not extracted,
 and `mul_bits_be` and `bits_le`, which the loop of the copy does not call. 44 items are
-identical after comments, blank lines and surrounding whitespace are removed. The other 4
+identical when we remove comments, blank lines and surrounding whitespace. The other 4
 differ by three extraction edits. This comparison is a source check, not a proof. It covers
 builds with the serial u64 backend.
 
@@ -267,8 +267,8 @@ all bytes compared with 0. The theorems on `was_contributory` relate dalek's che
 function. Its fit to the RFC rests on review and tests. Track B says nothing about:
 
 1. the public key computation `PublicKey::from(&secret)`, which goes through Edwards
-   arithmetic and the basepoint table. The fork track proves it for curve25519-dalek
-   5.0.0,
+   arithmetic, and through the basepoint table with the feature `precomputed-tables`.
+   The fork track proves it for curve25519-dalek 5.0.0,
 2. key generation, which the reference does not have,
 3. the `From` and `AsRef` conversions, the trait impls, constant-time behavior and the
    erasure of secrets.

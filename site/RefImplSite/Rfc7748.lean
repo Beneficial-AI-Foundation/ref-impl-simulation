@@ -26,8 +26,8 @@ htmlSplit := .never
 This chapter walks through the X25519 part of
 [RFC 7748](https://www.rfc-editor.org/rfc/rfc7748), section by section. Each card has the
 RFC on the left, in our own summary with a few short quotes, and the Lean code of track B
-on the right. The Lean is the real code of the track, checked when the site is built. Open
-a fold to see the declarations, and hover over a name to see its type.
+on the right. The Lean is the real code of the track, and Lean checks it when the site
+builds. Open a fold to see the declarations, and hover over a name to see its type.
 
 The badges name the claim:
 
@@ -39,7 +39,7 @@ The badges name the claim:
 * {badge "out"}[out of scope] Functional refinement cannot state it, or neither program has
   it.
 
-The theorems hold for x25519-dalek 2.0.1 on a copy of curve25519-dalek 4.2.0 that was
+The theorems hold for x25519-dalek 2.0.1 on a copy of curve25519-dalek 4.2.0 that we
 edited for extraction, with the serial u64 field backend. The reference is a plain-Rust port
 of the hacspec specification of curve25519, with a field model in `ZMod (2^255 - 19)`.
 

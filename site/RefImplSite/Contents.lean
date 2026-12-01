@@ -116,7 +116,7 @@ also returns the new value of the referenced data, or a function that computes i
 ![The pipeline](figures/fig2-pipeline.svg)
 
 _Figure 2. Both programs go through Charon and Aeneas into one Lake project. Aeneas reads a
-subset of safe Rust, so some sources need edits. Each edit is recorded._
+subset of safe Rust, so some sources need edits. We record each edit._
 
 After the translation, a question about two Rust programs is a question about two Lean
 functions, `S.f` and `I.f` (Figure 2).
@@ -208,7 +208,7 @@ One track relates no single steps of the two programs. The project
 [curve25519-dalek-fork](https://github.com/Beneficial-AI-Foundation/curve25519-dalek-fork)
 proves that the Aeneas translation of dalek computes a model written by hand in Lean. The
 fork track proves that the reference computes the same model. The two results compose into
-a refinement theorem. So the proof of the dalek code is reused, not done again.
+a refinement theorem. So we reuse the proof of the dalek code and do not do it again.
 
 :::heading "5. From a unit to full refinement"
 :::
@@ -300,7 +300,7 @@ libsignal versions.
 :::
 
 Old hacspec does not go through Aeneas as is. Each reference needs a port or a shim, and
-both are trusted. Full refinement covers some public functions, not all. Loops of
+we trust both. Full refinement covers some public functions, not all. Loops of
 different shapes need hand-written invariants, and no generic lockstep tactic exists yet.
 Each proof depends on one Aeneas version. The fork track uses a different version from
 the other tracks.
