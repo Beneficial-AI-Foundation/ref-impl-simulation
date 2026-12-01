@@ -71,8 +71,9 @@ Each track states its trusted base in four parts:
 1. Premises. They appear in the theorem statement.
 2. Trusted definitions. These are hand-written Lean models of functions that Aeneas leaves
    opaque, and Rust shims or ports. `#print axioms` does not show them.
-3. Axioms. `#print axioms` lists them for every main theorem. Each track names every axiom
-   outside `propext`, `Classical.choice` and `Quot.sound`.
+3. Axioms. `#print axioms` lists them for every main theorem. Each track names or counts
+   every axiom outside `propext`, `Classical.choice` and `Quot.sound`, and gives its
+   origin.
 4. Tools. rustc's MIR, Charon, Aeneas, the Aeneas Lean library and the Lean kernel.
 
 The shared library `shared/dalek/` adds a fifth part:
@@ -143,15 +144,16 @@ which proves its Aeneas translation of curve25519-dalek 5.0.0 against Lean defin
 written by hand. It proves the track B reference equal to the fork's `x25519`. Composed
 with the fork's specs, this gives `MontgomeryPoint::mul_base_clamped` and `mul_clamped` of
 that translation against the reference. It also proves the track D reference `decode` and
-`encode` equal to the fork's `decodeRep` and `encodeRep`. It proves that the reference
-`point_mul s` multiplies by the representative of `s` below `l` in the fork's group.
-Composed with the fork's specs, this gives `CompressedRistretto::decompress`,
-`RistrettoPoint::compress` and `Mul<&Scalar> for &RistrettoPoint` of 5.0.0 against the
-reference. It also gives decode, `Scalar::from_bytes_mod_order`, multiplication and encode
-end to end, on every pair of 32-byte inputs. If the scalar is below `l`, the dalek product
-and the reference product are the same point. For an even point they have the same
-encoding. The translation covers four builds with the `serial` backend, after the fork's
-translation patches.
+`encode` equal to the fork's `decodeRep` and `encodeRep`. For `encode`, this holds on
+every representative `(X, Y, Z, T)` of a point, with `Z ≠ 0` and `X Y = Z T`. It proves
+that the reference `point_mul s` multiplies by the representative of `s` below `l` in the
+fork's group. Composed with the fork's specs, this gives
+`CompressedRistretto::decompress`, `RistrettoPoint::compress` and `Mul<&Scalar> for
+&RistrettoPoint` of 5.0.0 against the reference. It also gives decode,
+`Scalar::from_bytes_mod_order`, multiplication and encode end to end, on every pair of
+32-byte inputs. If the scalar is below `l`, the dalek product and the reference product
+are the same point. For an even point they have the same encoding. The translation covers
+four builds with the `serial` backend, after the fork's translation patches.
 
 On top of these results, it translates x25519-dalek 3.0.0, the version in libsignal, with
 the fork's toolchain. It states each function that x25519-dalek defines or derives, with

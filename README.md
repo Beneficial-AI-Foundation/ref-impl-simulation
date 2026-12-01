@@ -59,9 +59,9 @@ place.
    are trusted.
 2. Where the control flows match, the proof is mechanical. In track A, the two sides match
    call for call, and one lockstep rule handles 16 of the 18 calls. The last call of each
-   function closes directly. Where the flows differ, the proof needs a hand-written
-   invariant. The track B ladder needed a scaling argument, because the two states agree
-   only up to a projective factor.
+   function closes directly. Where the flows differ, the proof needs a hand-written lemma
+   or invariant. The track B ladder needed a scaling argument, because the two states
+   agree only up to a projective factor.
 3. The method finds real differences between implementations. hpke-rs uses a different
    HKDF salt from RFC 9180 (C). dalek computes one ladder value with a different formula
    from RFC 7748 (B). A lemma shows that a difference is harmless, or a premise excludes

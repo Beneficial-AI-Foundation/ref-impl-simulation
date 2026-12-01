@@ -94,8 +94,9 @@ meets the fork's contracts for it: `RustAx.core` for `core`, `RustAx.subtle` for
 and `RustAx.zeroize` for `zeroize`. A check in `lean/Checks/` pins the axioms of each
 theorem. It compares the names, not the contracts. The theorems also trust:
 
-1. The fork's model, and the definitions that the Ristretto statements use to relate dalek
-   points to reference points.
+1. The fork's model, its hand-written Rust model types
+   (`Curve25519Dalek/TypesExternal.lean` and `Subtle/Types.lean`), and the definitions
+   that the Ristretto statements use to relate dalek points to reference points.
 2. The fork's translation: its patches to the dalek source, which review alone links to
    the published crate, Charon, Aeneas and the four builds.
 3. The track B and D field models, the track D scalar model, and the `ref-plain`

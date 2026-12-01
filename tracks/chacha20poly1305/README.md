@@ -73,8 +73,9 @@ Three kinds of argument close the proved layers:
 ## What the theorems trust
 
 No axioms beyond `propext`, `Classical.choice` and `Quot.sound`, and no `native_decide` or
-`bv_decide`. Both sides are extracted, and no primitive is opaque. The theorems use no
-hand-written definition. They rest on these points, which `#print axioms` does not show:
+`bv_decide`. Both sides are extracted, and no primitive is opaque. No hand-written
+definition is trusted. The proof defines `coreTail` by hand, and `rfl` shows that it
+equals the extracted code. They rest on these points, which `#print axioms` does not show:
 
 1. The reference is the hax-style port of the hacspec spec, because the old hacspec spec
    fails in Aeneas. One `sed` command edits 33 lines of it. Nothing checks that the edit

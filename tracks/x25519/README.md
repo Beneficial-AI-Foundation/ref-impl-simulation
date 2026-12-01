@@ -29,7 +29,9 @@ theorem x25519_refines (k u : Array U8 32#usize) :
 ```
 
 `⦃ ⦄` is the Aeneas total-correctness triple. The relation on inputs and outputs is
-equality of bytes. The theorem for the call that libsignal makes:
+equality of bytes. The next theorem covers the call that libsignal makes,
+from `StaticSecret::diffie_hellman` on. Review links the step before it, `PublicKey::from(u)`
+(trust item 5):
 
 ```lean
 theorem static_diffie_hellman_as_bytes_refines (s u : Array U8 32#usize) :
@@ -105,8 +107,8 @@ arithmetic mod p. The theorems rest on these points, which `#print axioms` does 
    arithmetic and the basepoint table. Parts of the proof exist
    ([appendix section 7](appendix.md#7-proof-structure)). The
    [fork track](../fork/README.md) proves it for curve25519-dalek 5.0.0.
-2. Key generation. The reference has none, and functional refinement cannot state that
-   bytes are random.
+2. Key generation. The reference has none, the extraction does not model the RNG, and
+   functional refinement cannot state that bytes are random.
 3. The `From` and `AsRef` conversions, the trait impls, constant-time behavior and the
    erasure of secrets.
 

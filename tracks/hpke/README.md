@@ -82,8 +82,9 @@ argument close the proved layers:
    fails. Its key, nonce and hash lengths are the RFC values (`LengthsStd`). Its random
    generator call succeeds. No extracted provider discharges them, because the RustCrypto
    provider does not extract.
-2. The HKDF model (`lean/Shared/Hkdf.lean`). Only HMAC on a block and the hash of a long
-   key are opaque. The theorem says nothing about HMAC or SHA-2.
+2. The HKDF model (`lean/Shared/Hkdf.lean`). Only HMAC, on a key normalized to the block
+   size and a message of any length, and the hash of a long key are opaque. The theorem
+   says nothing about HMAC or SHA-2.
 3. The cryptolib model. Hand-written Lean wrappers connect the reference's HKDF calls to the
    shared HKDF model (`lean/Ref/FunsExternal.lean`).
 4. The library shim. A 119-line plain-Rust shim replaces `hacspec_lib`, which Aeneas cannot
@@ -115,7 +116,8 @@ HPKE needs five more results:
 5. Composition of all layers into theorems for `seal` and `open`.
 
 The PSK, Auth and AuthPSK modes need the same chain with their own setup functions. For
-HKDF-SHA384 and HKDF-SHA512 the reference fails, so no theorem can relate the two sides.
+HKDF-SHA384 and HKDF-SHA512 the reference returns an error, so a theorem with the current
+relation `KsRel`, which needs `Ok` on both sides, cannot relate the two sides.
 [Appendix section 2](appendix.md#2-full-refinement-what-is-missing) gives the details.
 
 ## Relation to libsignal
