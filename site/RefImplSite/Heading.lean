@@ -66,7 +66,9 @@ block_extension Block.codeSide (label : String) where
   -- text at the normal width when the page has a card.
   extraCss := [r#"
 main:has(.rfc-card) .titlepage > p, main:has(.rfc-card) .titlepage > ul,
-main:has(.rfc-card) .titlepage > ol { max-width: 62rem; }
+main:has(.rfc-card) .titlepage > ol { max-width: 66rem; }
+/* The code card of the first page also keeps the text width. */
+.titlepage > .rfc-card { max-width: 66rem; }
 "#]
 
 structure LabelArg where

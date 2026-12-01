@@ -22,11 +22,11 @@ def siteCss : String := r#"
 }
 /* Wider pages than the Verso default of 47rem. Pages with side-by-side cards get most of
    the window, because each card has two columns. */
-html:root { --verso-content-max-width: 62rem; }
+html:root { --verso-content-max-width: 66rem; }
 main:has(.rfc-card) { --verso-content-max-width: 92rem; }
 /* On those pages, the text outside the cards keeps the normal width. */
 main:has(.rfc-card) section > p, main:has(.rfc-card) section > ul,
-main:has(.rfc-card) section > ol { max-width: 62rem; }
+main:has(.rfc-card) section > ol { max-width: 66rem; }
 body { font-family: "Inter", "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif; }
 main p, main li { line-height: 1.6; }
 main img { display: block; max-width: 100%; margin: 1.5em auto; }
