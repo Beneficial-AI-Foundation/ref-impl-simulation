@@ -1,0 +1,256 @@
+# Does the shipped code compute what the RFC reference computes?
+
+A cryptographic RFC fixes a function in English text, pseudocode and test vectors. Often a
+small reference program accompanies it. The reference reads like the RFC, so a reviewer
+can compare the two line by line. The code that ships in products is a different program.
+It uses other data layouts, unrolled loops and other formulas, and it is difficult to
+compare with the RFC by eye.
+
+Take X25519 as an example. Section 5 of [RFC 7748](https://www.rfc-editor.org/rfc/rfc7748#section-5)
+gives one step of the Montgomery ladder in pseudocode. The lines that compute the
+coordinate $z_2$ of the doubled point are:
+
+```
+A = x_2 + z_2
+AA = A^2
+B = x_2 - z_2
+BB = B^2
+E = AA - BB
+...
+z_2 = E * (AA + a24 * E)
+```
+
+The RFC sets `a24` to $(486662 - 2)/4 = 121665$. curve25519-dalek computes the same
+coordinate in
+[`differential_add_and_double`](https://github.com/Beneficial-AI-Foundation/curve25519-dalek-lean-verify/blob/26d49052347e52cb3923952ea225d28faf48fe72/curve25519-dalek/src/montgomery.rs#L352-L390).
+Without its comments, the code is:
+
+```rust
+let t0 = &P.U + &P.W;
+let t1 = &P.U - &P.W;
+...
+let t4 = t0.square();
+let t5 = t1.square();
+let t6 = &t4 - &t5;
+...
+let t13 = &APLUS2_OVER_FOUR * &t6;
+...
+let t15 = &t13 + &t5;
+let t16 = &t6 * &t15;
+```
+
+`P.U` is $x_2$ and `P.W` is $z_2$. Thus `t4` is $AA$, `t5` is $BB$ and `t6` is $E$.
+`APLUS2_OVER_FOUR` is $(486662 + 2)/4 = 121666$. So dalek computes
+$E \cdot (121666\,E + BB)$, and the RFC computes $E \cdot (AA + 121665\,E)$. The constant
+and one term differ. The two values agree because $AA = BB + E$. The RFC allows this: it
+states that implementations can use any correct formulas. The X25519 reference of this
+post keeps the formula of the RFC. A line-by-line comparison does not show that the
+reference and dalek agree. A proof can.
+
+This post describes a method to prove, in Lean, that the shipped program computes what the
+reference computes. Both programs are Rust, and Aeneas translates both to Lean. The
+repository
+[ref-impl-simulation](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation)
+applies the method in five tracks. Three of them prove full refinement of public functions
+of curve25519-dalek and x25519-dalek, one of them for the versions in libsignal. A
+[companion post](x25519-full-refinement.md) gives the X25519 proof in
+detail.
+
+![The setting](figures/fig1-setting.svg)
+
+*Figure 1. Two Rust programs for one RFC. Review and, where they run, test vectors relate
+the reference to the RFC. A Lean proof relates the implementation to the reference.*
+
+## 1. Setting
+
+Fix an RFC and two Rust programs:
+
+- the reference $S$, a small program written to follow the RFC or a draft of it,
+- the implementation $I$, the program that ships.
+
+Aeneas does not read every Rust program as is, so $I$ can be an edited copy of the shipped
+code. The theorem then holds for the copy. A source comparison, not a proof, relates the
+copy to the shipped code.
+
+The trust in $S$ comes from review and, in some studies, from the RFC test vectors. A proof that $I$ computes
+what $S$ computes moves this trust from $S$ to $I$. Figure 1 shows the setting.
+
+The reference does not have to be written for this purpose. hacspec is a subset of Rust for
+executable specifications, and the hacspec project has specifications for many RFCs. Three
+of the four RFCs in the repository reuse such a specification as $S$.
+
+## 2. From Rust to Lean
+
+Charon reads the MIR of the Rust compiler and writes LLBC. Aeneas reads LLBC and writes
+Lean. Each Rust function $f : A \to B$ becomes a pure Lean function
+$f : A \to \mathrm{Result}\ B$. A value of $\mathrm{Result}\ B$ is $\mathrm{ok}\ b$, a
+failure or divergence. A failure is, for example, a panic, an arithmetic overflow or an
+index out of bounds. Some Rust functions take a mutable reference. The Lean function then
+also returns the new value of the referenced data, or a function that computes it.
+
+![The pipeline](figures/fig2-pipeline.svg)
+
+*Figure 2. Both programs go through Charon and Aeneas into one Lake project. Aeneas reads a
+subset of safe Rust, so some sources need edits. Each edit is recorded.*
+
+After the translation, a question about two Rust programs is a question about two Lean
+functions, `S.f` and `I.f` (Figure 2).
+
+## 3. Refinement
+
+**Definition (refinement).** Let $f_S : A_S \to \mathrm{Result}\ B_S$ and
+$f_I : A_I \to \mathrm{Result}\ B_I$. Let $R = (R_{in}, R_{out})$ with
+$R_{in} \subseteq A_I \times A_S$ and $R_{out} \subseteq B_I \times B_S$. Assume the
+following for all $x \in A_I$ and $y \in A_S$ with $R_{in}(x, y)$. There are $r$ and $s$
+with these three properties.
+
+$$f_I(x) = \mathrm{ok}\ r, \qquad f_S(y) = \mathrm{ok}\ s, \qquad R_{out}(r, s).$$
+
+Then the implementation refines the reference under $R$. We write $S \sqsubseteq_R I$.
+
+![The commuting square](figures/fig3-square.svg)
+
+*Figure 3. The refinement square. $R_{in}$ is the premise and $R_{out}$ is the conclusion.*
+
+In Lean, the definition is a total-correctness triple of the Aeneas library:
+
+```lean
+theorem I_refines_S (x : I.In) (y : S.In) (h : R_in x y) :
+    I.f x ⦃ r => ∃ s, S.f y = .ok s ∧ R_out r s ⦄
+```
+
+The triple states that `I.f x` returns `ok r`, with no panic, no overflow and no
+divergence, and that the postcondition holds for `r`. Both functions are deterministic.
+Thus the theorem states that the results agree on every input that satisfies $R_{in}$.
+
+The relation usually has the form
+
+$$R(x, y) \iff \mathrm{abs}(x) = y \wedge \mathrm{inv}(x).$$
+
+$\mathrm{abs}$ maps the data of $I$ to the data of $S$. $\mathrm{inv}$ states that the data
+of $I$ is well formed. For example, the 64-bit serial backend of curve25519-dalek stores a field
+element as five 64-bit limbs in radix $2^{51}$. The X25519 reference uses `ZMod (2^255 - 19)`. Here
+$\mathrm{abs}$ reads the limbs and reduces modulo $p = 2^{255} - 19$, and $\mathrm{inv}$
+bounds every limb, for example below $2^{52}$.
+
+## 4. Proof method
+
+The proof follows the call path of the two programs. Each side is split at its calls, and
+one lemma relates each pair of calls that match. The main theorem composes the lemmas. The
+composition rule is the bind of the $\mathrm{Result}$ monad.
+
+**Lemma (composition).** Assume $S \sqsubseteq_{(R_0, R_1)} I$ for $g$. Assume
+$S \sqsubseteq_{(R_1, R_2)} I$ for $h$. Then $S \sqsubseteq_{(R_0, R_2)} I$ for
+$h \circ g$. Here $\circ$ is composition in $\mathrm{Result}$.
+
+![Lockstep and divergent control flow](figures/fig4-lockstep.svg)
+
+*Figure 4. Left: the control flows match, and $R$ holds at each matching point. Right: the control
+flows differ. The proof needs a hand-written invariant.*
+
+### Matching control flow
+
+If the two control flows reach matching points, the proof
+proceeds in lockstep (Figure 4, left). A matching point is a call, a field operation or a
+shared primitive. In the curve proofs, a tactic steps through $I$ one operation at a time.
+Each step uses a contract stated over $\mathrm{abs}$. One lemma computes $S$ in closed
+form, and ring identities match the two results. This part of the proof is mechanical.
+
+### Different control flow
+
+Figure 4 (right) shows the other case. Here the proof needs a hand-written argument. Three
+cases occur:
+
+1. The two programs compute a value with different formulas. A ring identity closes the
+   goal.
+2. The loops have different lengths. The proof accounts for the extra steps.
+3. The states agree only up to a factor. The loop invariant is a weaker relation $R'$
+   that allows the factor. A later step restores $R$, for example an encoding that
+   cancels the factor.
+
+Most of the effort goes into this second kind of proof. The
+[X25519 post](x25519-full-refinement.md) shows all three cases in the Montgomery ladder.
+
+### Through a shared model
+
+One track relates no single steps of the two programs. The project
+[curve25519-dalek-fork](https://github.com/Beneficial-AI-Foundation/curve25519-dalek-fork)
+proves that the Aeneas translation of dalek computes a model written by hand in Lean. The
+fork track proves that the reference computes the same model. The two results compose into
+a refinement theorem. So the proof of the dalek code is reused, not done again.
+
+## 5. From a unit to full refinement
+
+![Layers](figures/fig5-layers.svg)
+
+*Figure 5. A unit theorem relates one small part of the call path. Full refinement relates
+the public functions. A proof that steps through the code needs one result for each layer
+in between.*
+
+A unit is a small part of the code below one public function. A unit theorem tests the
+method at a low cost. Full refinement relates one public function of $I$ to one public
+function of $S$. It holds on all inputs, or on all inputs that satisfy a stated premise.
+A proof that steps through the code needs the unit theorem and one result for each layer
+between the unit and the API (Figure 5). A proof through a shared model composes the
+specifications of the public functions instead.
+
+For X25519, the full theorem has no premises, and the relation is equality of bytes. The
+[X25519 post](x25519-full-refinement.md) gives the theorem and its layers.
+
+## 6. What a theorem trusts
+
+The Lean kernel checks each theorem. The theorem also rests on a trusted base in four
+parts:
+
+1. Premises. They appear in the statement.
+2. Trusted definitions. These are hand-written Lean models of functions that Aeneas leaves
+   opaque, and Rust ports or shims of the reference. `#print axioms` does not show them,
+   so each study lists them.
+3. Axioms. `#print axioms` lists them. Each study names or counts every axiom beyond
+   `propext`, `Classical.choice` and `Quot.sound`, and gives its origin.
+4. Tools. The MIR of rustc, Charon, Aeneas, the Aeneas Lean library and Lean.
+
+Some studies add a fifth part: edits of the generated Lean, for example a patch that fixes
+a name clash. Lean does not check these edits against the Aeneas output.
+
+The reference itself is a further assumption. No study proves that the reference as a whole
+reads the RFC correctly. Studies run RFC test vectors and some edge tests, and track B
+proves two rules of RFC 7748 for its reference, under the trusted field model. The HPKE reference behind
+its shim runs no test vectors. The ristretto255 reference follows a draft of RFC 9496, and it is
+modelled on dalek. If the reference is modelled on the implementation, a shared
+error of the two is not found.
+
+The proofs contain no `sorry`. No hand-written proof raises the heartbeat limit.
+
+## 7. Results
+
+| RFC | Reference $S$ | Implementation $I$ | Proved |
+|---|---|---|---|
+| [RFC 8439](https://www.rfc-editor.org/rfc/rfc8439) (ChaCha20) | hax-style spec | libcrux HACL | unit: the block core, for a 16-word output buffer and matching input states |
+| [RFC 7748](https://www.rfc-editor.org/rfc/rfc7748) (X25519) | hacspec, ported to plain Rust | x25519-dalek 2.0.1 | full: `x25519`, the three `diffie_hellman` methods, `was_contributory` after `diffie_hellman` |
+| [RFC 9180](https://www.rfc-editor.org/rfc/rfc9180) (HPKE) | hacspec, behind a shim | hpke-rs | unit, with premises: the key schedule, base mode, HKDF-SHA256 |
+| [RFC 9496](https://www.rfc-editor.org/rfc/rfc9496) (ristretto255) | hacspec, ported to plain Rust | curve25519-dalek 4.2.0, a copy | full: `decompress`. `compress` under a limb bound |
+| RFC 7748 and RFC 9496 (fork track) | the two references above | x25519-dalek 3.0.0, curve25519-dalek 5.0.0 | full: the libsignal agreement and public key, `decompress`, `compress` and scalar multiplication, the last two under premises |
+
+The HPKE theorem assumes that the crypto provider agrees with a shared model of HKDF. No
+extracted provider discharges this premise. The X25519 and ristretto255 theorems of the first
+four rows use only the three standard axioms. The fork track proves the dalek versions
+that libsignal uses, for four builds. It adds three axioms of the fork, which state that
+the crates `core`, `subtle` and `zeroize` meet the fork's contracts. It proves the fork's
+patched source, and only review links that source to the published crates. For the older
+versions, a source comparison, not a proof, relates the proved code to the libsignal
+versions.
+
+## 8. Limits
+
+Old hacspec does not go through Aeneas as is. Each reference needs a port or a shim, and
+both are trusted. Full refinement covers some public functions, not all. Loops of
+different shapes need hand-written invariants, and no generic lockstep tactic exists yet.
+Each proof depends on one Aeneas version. The fork track uses a different version from
+the other tracks.
+
+The track READMEs give the sources, the exact theorems and the trusted base of each study:
+[ChaCha20](../tracks/chacha20poly1305/README.md), [X25519](../tracks/x25519/README.md)
+(with a [companion post](x25519-full-refinement.md)),
+[HPKE](../tracks/hpke/README.md), [ristretto255](../tracks/ristretto/README.md) and the
+[fork track](../tracks/fork/README.md).

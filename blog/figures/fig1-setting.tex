@@ -1,0 +1,22 @@
+\documentclass[border=8pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}[every node/.append style={font=\scriptsize}]
+  \node[doc, minimum width=3cm] (rfc) at (0, 0.5) {\textbf{RFC}\\English text, pseudocode,\\test vectors};
+  \node[spec, text width=5cm, align=flush left] (s) at (-4.8, -2.6)
+    {\textbf{reference} $S$\\[2pt]
+     written to read like the RFC\\
+     small, direct, slow\\
+     easy to check by eye};
+  \node[impl, text width=5cm, align=flush left] (i) at (4.8, -2.6)
+    {\textbf{implementation} $I$\\[2pt]
+     written to be fast and safe\\
+     other data layouts\\
+     unrolled loops\\
+     ships in products\\
+     (or an edited copy of it)};
+  \draw[flow] (rfc) -- node[left=4pt, label, text=refc, pos=0.5] {review, some\\test vectors} (s);
+  \draw[flow, dashed] (rfc) -- node[right=4pt, label, text=realc, pos=0.5] {tests only} (i);
+  \draw[proved, ->] (i) -- node[below, label, text=proofc] {$S \refines_R I$, proved in Lean} (s);
+\end{tikzpicture}
+\end{document}

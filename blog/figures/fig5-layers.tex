@@ -1,0 +1,21 @@
+\documentclass[border=8pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}[
+    lay/.style={box, minimum width=2.4cm, minimum height=0.5cm, font=\scriptsize}]
+  \foreach \k/\n in {0/public API, 1/layer 1, 2/layer 2, 3/unit} {
+    \node[spec, lay] (s\k) at (0, -\k*0.95) {\n};
+    \node[impl, lay] (i\k) at (7, -\k*0.95) {\n};
+  }
+  \node[label, text=refc, above=0.1cm of s0] {reference $S$};
+  \node[label, text=realc, above=0.1cm of i0] {implementation $I$};
+  \foreach \a/\b in {0/1, 1/2, 2/3} {
+    \draw[flow, refc] (s\a) -- (s\b);
+    \draw[flow, realc] (i\a) -- (i\b);
+  }
+  \draw[proved] (s3) -- node[label, fill=paper, text=proofc] {unit theorem: start here} (i3);
+  \draw[proved] (s2) -- node[label, fill=paper, text=proofc] {one result per layer} (i2);
+  \draw[proved] (s1) -- node[label, fill=paper, text=proofc] {one result per layer} (i1);
+  \draw[proved] (s0) -- node[label, fill=paper, text=proofc] {$S \refines_R I$: full refinement} (i0);
+\end{tikzpicture}
+\end{document}
