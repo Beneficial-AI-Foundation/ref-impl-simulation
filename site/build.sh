@@ -16,7 +16,8 @@ else
 fi
 lake build Checks
 lake build
-rm -rf _out/figures
+# Verso copies into the existing output and keeps old files, so clear the figures there too.
+rm -rf _out/figures _out/html-multi/figures
 mkdir -p _out/figures
 cp ../blog/figures/*.svg _out/figures/
 lake exe refImplSite

@@ -28,8 +28,9 @@ for page in pages:
         continue
     html = page.read_text()
     base = re.search(r'<base href="([^"]*)"', html)
-    page_url = urljoin("http://site/" + rel, base.group(1) if base else "")
-    for attr, url in re.findall(r'<(?:a|img)\b[^>]*?\b(href|src)="([^"]*)"', html):
+    # The site is served below a project path on GitHub Pages. The prefix /r/ stands for it.
+    page_url = urljoin("http://site/r/" + rel, base.group(1) if base else "")
+    for attr, url in re.findall(r'<(?:a|img)\b[^>]*?\s(href|src)="([^"]*)"', html):
         if url.startswith(("http:", "https:", "mailto:", "javascript:", "data:")):
             continue
         count += 1
@@ -38,7 +39,10 @@ for page in pages:
             bad.append(f"{rel}: {url} (root-relative)")
             continue
         target = urlparse(urljoin(page_url, url))
-        path = target.path.lstrip("/")
+        if not target.path.startswith("/r/"):
+            bad.append(f"{rel}: {url} (outside the site)")
+            continue
+        path = unquote(target.path[len("/r/"):])
         file = root / path if "." in Path(path).name else root / path / "index.html"
         if not file.exists():
             bad.append(f"{rel}: {url} (no file)")
