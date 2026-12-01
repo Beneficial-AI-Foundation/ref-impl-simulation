@@ -30,13 +30,20 @@ main:has(.rfc-card) section > ol { max-width: 62rem; }
 body { font-family: "Inter", "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif; }
 main p, main li { line-height: 1.6; }
 main img { display: block; max-width: 100%; margin: 1.5em auto; }
-/* The blog figures: 1.35 times their natural size, so a small figure stays small and its
-   text does not grow too much. The percentage max-width resolves in zoomed units, so it
-   keeps the zoomed figure within the text width. */
-main img[src^="figures/"] { zoom: 1.35; max-width: 100%; }
-/* Figures 3 to 5 of the method page are small drawings: show them at the full text width. */
+/* The blog figures. Each figure is zoomed so that its main text has the size of the body
+   text (16px). At natural size, 1pt of the SVG is 4/3 px, so text of F pt needs the zoom
+   12 / F. The main text is \small (9pt) in figures 1 and 2, \scriptsize (7pt) in figures 3
+   to 5 and in the X25519 ladder, and \scriptsize in DejaVu Sans Mono at scale 0.9 (6.3pt) in
+   the X25519 call path and ladder step (blog/figures/style.tex). The percentage max-width
+   resolves in zoomed units, so it keeps a figure within the text width. */
+main img[src^="figures/"] { max-width: 100%; }
+main img[src="figures/fig1-setting.svg"], main img[src="figures/fig2-pipeline.svg"] {
+  zoom: 1.333; }
 main img[src="figures/fig3-square.svg"], main img[src="figures/fig4-lockstep.svg"],
-main img[src="figures/fig5-layers.svg"] { zoom: 1; width: 100%; max-width: 62rem; }
+main img[src="figures/fig5-layers.svg"], main img[src="figures/x25519-fig3-ladder.svg"] {
+  zoom: 1.714; }
+main img[src="figures/x25519-fig1-callpath.svg"], main img[src="figures/x25519-fig2-step.svg"] {
+  zoom: 1.905; }
 
 /* Lead paragraph and chapter links of the front page. */
 .site-lead { font-size: 1.12em; color: #333; border-left: 4px solid var(--site-accent);
