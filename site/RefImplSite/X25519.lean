@@ -136,9 +136,7 @@ number := false
 %%%
 
 Let $`f` be a dalek field element and $`y` an element of the reference field. Inside the
-proof, the relation is the following.
-
-$$`R(f, y) \iff \mathrm{toZ}(f) = y \wedge \mathrm{Bnd}_k(f).`
+proof, the relation is $`R(f, y) \iff \mathrm{toZ}(f) = y \wedge \mathrm{Bnd}_k(f)`.
 
 $`\mathrm{toZ}` reads the five limbs in radix $`2^{51}` and reduces mod $`p`.
 $`\mathrm{Bnd}_k(f)` states that every limb is below $`2^k`.

@@ -145,17 +145,14 @@ conclusion._
 In Lean, the definition is a total-correctness triple of the Aeneas library:
 
 ```
-theorem I_refines_S (x : I.In) (y : S.In) (h : R_in x y) :
-    I.f x ⦃ r => ∃ s, S.f y = .ok s ∧ R_out r s ⦄
+theorem I_refines_S (x : I.In) (y : S.In) (h : R_in x y) : I.f x ⦃ r => ∃ s, S.f y = .ok s ∧ R_out r s ⦄
 ```
 
 The triple states that `I.f x` returns `ok r`, with no panic, no overflow and no
 divergence, and that the postcondition holds for `r`. Both functions are deterministic.
 Thus the theorem states that the results agree on every input that satisfies $`R_{in}`.
 
-The relation usually has the form
-
-$$`R(x, y) \iff \mathrm{abs}(x) = y \wedge \mathrm{inv}(x).`
+The relation usually has the form $`R(x, y) \iff \mathrm{abs}(x) = y \wedge \mathrm{inv}(x)`.
 
 $`\mathrm{abs}` maps the data of $`I` to the data of $`S`. $`\mathrm{inv}` states that
 the data of $`I` is well formed. For example, the 64-bit serial backend of curve25519-dalek
