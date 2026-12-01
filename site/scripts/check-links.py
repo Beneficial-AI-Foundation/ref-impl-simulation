@@ -10,11 +10,13 @@ that the target page has an element with the id of the fragment. A link to the t
 the path of the page. It exits with 1 if a target is missing.
 """
 
+import posixpath
 import re
 import sys
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlparse
 
+SITE_URL = "https://beneficial-ai-foundation.github.io/ref-impl-simulation/"
 root = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).parents[1] / "_out/html-multi")
 pages = sorted(root.rglob("index.html"))
 if not pages:
@@ -31,7 +33,10 @@ for page in pages:
     # The site is served below a project path on GitHub Pages. The prefix /r/ stands for it.
     page_url = urljoin("http://site/r/" + rel, base.group(1) if base else "")
     for attr, url in re.findall(r'<(?:a|img)\b[^>]*?\s(href|src)="([^"]*)"', html):
-        if url.startswith(("http:", "https:", "mailto:", "javascript:", "data:")):
+        if url.startswith(SITE_URL):
+            # A full URL into the published site. Check it as a path from the site root.
+            url = "http://site/r/" + url[len(SITE_URL):]
+        elif url.startswith(("http:", "https:", "mailto:", "javascript:", "data:")):
             continue
         count += 1
         if url.startswith("/"):
@@ -39,10 +44,12 @@ for page in pages:
             bad.append(f"{rel}: {url} (root-relative)")
             continue
         target = urlparse(urljoin(page_url, url))
-        if not target.path.startswith("/r/"):
+        # A browser also reads %2e%2e as "..", so normalize the decoded path.
+        full = posixpath.normpath(unquote(target.path))
+        if not (full + "/").startswith("/r/"):
             bad.append(f"{rel}: {url} (outside the site)")
             continue
-        path = unquote(target.path[len("/r/"):])
+        path = full[len("/r/"):]
         file = root / path if "." in Path(path).name else root / path / "index.html"
         if not file.exists():
             bad.append(f"{rel}: {url} (no file)")
