@@ -52,6 +52,6 @@ python3 -m http.server 8765 --directory site/_out/html-multi
 ## CI
 
 `.github/workflows/docs.yml` builds the site for each pull request to `main` that touches
-the site, track B or the shared dalek library. It deploys the site to GitHub Pages from
+`site/`, `blog/figures/`, `tracks/x25519/lean/`, `shared/dalek/lean/` or the workflow. It deploys the site to GitHub Pages from
 `main`. It caches the build folders of the project packages, not Mathlib, which
 comes from `lake exe cache get`.

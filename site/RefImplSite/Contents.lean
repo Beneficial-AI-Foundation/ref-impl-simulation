@@ -163,8 +163,8 @@ $`p = 2^{255} - 19`, and $`\mathrm{inv}` bounds every limb, for example below $`
 :::heading "4. Proof method"
 :::
 
-The proof follows the call path of the two programs. Each side is split at its calls, and
-one lemma relates each pair of calls that match. The main theorem composes the lemmas. The
+The proof follows the call path of the two programs. We split each program at its calls,
+and one lemma relates each pair of calls that match. The main theorem composes the lemmas. The
 composition rule is the bind of the $`\mathrm{Result}` monad.
 
 *Lemma (composition).* Assume $`S \sqsubseteq_{(R_0, R_1)} I` for $`g`. Assume
