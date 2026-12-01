@@ -123,9 +123,9 @@ The proof follows the call path of the two programs (Figure 1). Most layers are 
 5. The all-zero check. dalek's
    {name x25519_dalek.x25519.SharedSecret.was_contributory}`was_contributory`
    decodes the shared secret, compares it with 0 in $`\mathbb{Z}/p` and returns true if it
-   is not 0. `x25519_is_all_zero` ORs the 32 bytes and returns true if the result is 0. So
-   `was_contributory` matches the negation of `x25519_is_all_zero`. The two tests agree on
-   bytes that read as a number below $`p`, and the reference returns such bytes.
+   is not 0. `x25519_is_all_zero` ORs the 32 bytes and returns true if the result is 0. On
+   bytes that read as a number below $`p`, `was_contributory` returns the negation of
+   `x25519_is_all_zero`, and the reference returns such bytes.
 
 The two layers that take real work are the ladder step and the ladder.
 

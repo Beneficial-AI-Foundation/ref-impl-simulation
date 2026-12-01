@@ -250,8 +250,8 @@ The reference itself is a further assumption. No study proves that the reference
 whole reads the RFC correctly. Studies run RFC test vectors and some edge tests, and track
 B proves two rules of RFC 7748 for its reference, under the trusted field model. The HPKE
 reference behind its shim runs no test vectors. The ristretto255 reference follows a draft
-of RFC 9496, and it is modelled on dalek. If the reference is modelled on the
-implementation, a shared error of the two is not found.
+of RFC 9496, and we modelled it on dalek. If a reference copies the implementation, the
+proof cannot find an error that the two share.
 
 The proofs contain no `sorry`. No hand-written proof raises the heartbeat limit.
 

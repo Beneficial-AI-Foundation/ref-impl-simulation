@@ -250,7 +250,8 @@ The encoder writes the canonical value as 32 little-endian bytes.
 The reference {name x25519_ref.encode_point}`encode_point` returns the bytes of
 $`x \cdot z^{-1}` ({name X25519Sim.encode_point_eq}`encode_point_eq`). dalek's `invert`
 computes $`z^{p-2}`, which is $`z^{-1}` with $`0^{-1} = 0`, and `to_bytes` returns the
-canonical value ({name X25519Sim.as_affine_spec}`as_affine_spec`).
+canonical value, for limbs below $`2^{52}` ({name X25519Sim.as_affine_spec}`as_affine_spec`).
+The ladder keeps its limbs below this bound.
 
 :::fold "Lean: the reference and the two theorems"
 {docstring x25519_ref.encode_point}
@@ -405,8 +406,9 @@ abort if it is. One way is to OR all bytes and compare the result with 0.
 The hacspec reference has no such check. The port adds
 {name x25519_ref.x25519_is_all_zero}`x25519_is_all_zero`: the OR of all bytes, compared
 with 0. dalek's {name x25519_dalek.x25519.SharedSecret.was_contributory}`was_contributory`
-compares the decoded value with 0 mod $`p`, and returns the negation. The two agree on
-canonical bytes, and `diffie_hellman` returns canonical bytes. So the theorems state the
+compares the decoded value with 0 mod $`p`, and returns the negation. On canonical
+bytes, `was_contributory` returns the negation of `x25519_is_all_zero`, and
+`diffie_hellman` returns canonical bytes. So the theorems state the
 composition: `diffie_hellman` followed by `was_contributory` returns the negation of
 `x25519_is_all_zero` on the reference result. That the added check matches the RFC rests on
 review and tests. The RFC's rule not to leak the value is a side-channel property, out of
