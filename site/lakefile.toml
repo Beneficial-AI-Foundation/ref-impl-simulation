@@ -1,0 +1,19 @@
+name = "refImplSite"
+defaultTargets = ["refImplSite"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+# Verso at the tag of the Lean version of track B (tracks/x25519/lean/lean-toolchain).
+[[require]]
+name = "verso"
+git = "https://github.com/leanprover/verso"
+rev = "v4.31.0"
+
+[[lean_lib]]
+name = "RefImplSite"
+
+[[lean_exe]]
+name = "refImplSite"
+root = "Main"

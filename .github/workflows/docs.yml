@@ -1,0 +1,84 @@
+name: Docs site
+
+# Builds the Verso site in site/ and deploys it to GitHub Pages from main.
+# The site reads the Markdown files and links to the Lean files. It does not build the tracks.
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "site/**"
+      - "blog/**"
+      - "README.md"
+      - "tracks/x25519/**"
+      - "shared/dalek/lean/**"
+      - ".github/workflows/docs.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "site/**"
+      - "blog/**"
+      - "README.md"
+      - "tracks/x25519/**"
+      - "shared/dalek/lean/**"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "docs-${{ github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Restore Lake cache
+        uses: actions/cache@v4
+        with:
+          path: site/.lake
+          key: site-lake-${{ runner.os }}-${{ hashFiles('site/lean-toolchain', 'site/lake-manifest.json') }}-${{ hashFiles('site/Main.lean', 'site/RefImplSite.lean', 'site/RefImplSite/**/*.lean') }}
+          restore-keys: |
+            site-lake-${{ runner.os }}-${{ hashFiles('site/lean-toolchain', 'site/lake-manifest.json') }}-
+
+      # The links to GitHub use the commit of the branch, not the merge commit of a pull request.
+      - name: Build the site
+        run: site/build.sh --rev "${{ github.event.pull_request.head.sha || github.sha }}"
+
+      - name: Check the output
+        run: |
+          test -f site/_out/html-multi/index.html
+          test -f site/_out/html-multi/method/index.html
+          test -f site/_out/html-multi/x25519/blog-post/index.html
+          test -f site/_out/html-multi/x25519/appendix/3-gaps-rfc-7748-the-reference-and-x25519-dalek/index.html
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site/_out/html-multi
+
+  deploy:
+    name: Deploy Pages
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

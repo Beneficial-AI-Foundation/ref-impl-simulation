@@ -1,0 +1,59 @@
+# Side-by-side cards for the table of tracks/x25519/appendix.md, section 3.
+# One [[table.row]] per table row, in order. `match` must start the first cell of the row.
+# `sections` are RFC 7748 sections (links to rfc-editor.org). `lean` are declaration names
+# under `roots`, and `files` are other files of the repository to link.
+
+[[table]]
+doc = "tracks/x25519/appendix.md"
+header = "RFC 7748"
+rfc = 7748
+roots = ["tracks/x25519/lean", "shared/dalek/lean"]
+
+[[table.row]]
+match = "Section 5: the function"
+sections = ["5"]
+lean = ["x25519_refines", "decode_point_spec"]
+
+[[table.row]]
+match = "Section 6.1: the shared secret"
+sections = ["6.1"]
+lean = ["static_diffie_hellman_refines", "ephemeral_diffie_hellman_refines",
+        "reusable_diffie_hellman_refines", "static_diffie_hellman_as_bytes_refines"]
+
+[[table.row]]
+match = "Section 6.1: the public key"
+sections = ["6.1"]
+lean = ["basepoint_table"]
+
+[[table.row]]
+match = "Section 6.1: the base point"
+sections = ["6.1"]
+lean = ["basepoint_eq", "x25519_basepoint_refines"]
+
+[[table.row]]
+match = "Section 6.1: Alice generates"
+sections = ["6.1"]
+
+[[table.row]]
+match = "Sections 6.1 and 7: check for the all-zero"
+sections = ["6.1", "7"]
+lean = ["x25519_is_all_zero", "static_diffie_hellman_was_contributory_refines",
+        "ephemeral_diffie_hellman_was_contributory_refines",
+        "reusable_diffie_hellman_was_contributory_refines"]
+
+[[table.row]]
+match = "Sections 6.1 and 7: a key-derivation"
+sections = ["6.1", "7"]
+
+[[table.row]]
+match = "Sections 5.1 and 7: side channels"
+sections = ["5.1", "7"]
+
+[[table.row]]
+match = "Sections 5.2 and 6.1: test vectors"
+sections = ["5.2", "6.1"]
+files = ["tracks/x25519/lean/Sim/RefVectors.lean"]
+
+[[table.row]]
+match = "Sections 4.2, 5 and 6.2: X448"
+sections = ["4.2", "5", "6.2"]

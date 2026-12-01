@@ -29,3 +29,6 @@ tracks/hpke/ref-shim/
 
 # Agent instructions (local only)
 CLAUDE.md
+
+# Docs site build output (site/build.sh)
+site/_out/
