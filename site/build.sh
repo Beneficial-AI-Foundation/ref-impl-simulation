@@ -15,6 +15,10 @@ else
   echo "flock not found: do not run a check of track B or D at the same time" >&2
 fi
 lake build Checks
+# The highlighted source of the two small modules whose definitions the RFC 7748 chapter
+# shows ({leanSource}, RefImplSite/Source.lean). Curve25519Dalek.Funs is not among them:
+# its extraction takes more than 10 minutes.
+lake build +X25519Ref.Funs:highlighted +X25519Dalek.Funs:highlighted
 lake build
 # Verso writes into the existing output and keeps old files, so start from an empty output.
 rm -rf _out/figures _out/html-multi
