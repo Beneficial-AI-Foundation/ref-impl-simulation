@@ -1,33 +1,30 @@
 name: Docs site
 
 # Builds the Verso site in site/ and deploys it to GitHub Pages from main.
-# The site reads the Markdown files and links to the Lean files. It does not build the tracks.
+# The site imports track B, so the build also builds the shared dalek library, track B and
+# its checks. Mathlib comes from its own cache (`lake exe cache get`).
 
 on:
   push:
     branches: ["main"]
     paths:
       - "site/**"
-      - "blog/**"
-      - "README.md"
-      - "tracks/x25519/**"
+      - "blog/figures/**"
+      - "tracks/x25519/lean/**"
       - "shared/dalek/lean/**"
       - ".github/workflows/docs.yml"
   pull_request:
     branches: ["main"]
     paths:
       - "site/**"
-      - "blog/**"
-      - "README.md"
-      - "tracks/x25519/**"
+      - "blog/figures/**"
+      - "tracks/x25519/lean/**"
       - "shared/dalek/lean/**"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: "docs-${{ github.ref }}"
@@ -40,41 +37,86 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Install elan
+      - name: Free disk space
         run: |
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
-            | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          df -h /
 
+      - name: Fetch the Aeneas backend and PrimeCert
+        run: site/bootstrap.sh
+
+      # The build outputs of the project packages. Mathlib and the other git packages are
+      # not in this cache: `lake exe cache get` restores Mathlib, and Verso builds in about
+      # a minute.
       - name: Restore Lake cache
-        uses: actions/cache@v4
+        id: lake-cache
+        uses: actions/cache/restore@v4
         with:
-          path: site/.lake
-          key: site-lake-${{ runner.os }}-${{ hashFiles('site/lean-toolchain', 'site/lake-manifest.json') }}-${{ hashFiles('site/Main.lean', 'site/RefImplSite.lean', 'site/RefImplSite/**/*.lean') }}
+          path: |
+            shared/dalek/lean/.lake/build
+            shared/dalek/lean/aeneas-backend/.lake
+            shared/dalek/lean/primecert/.lake
+            tracks/x25519/lean/.lake
+            site/.lake
+          key: docs-lake-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('site/lean-toolchain', 'site/lake-manifest.json', 'site/bootstrap.sh') }}-${{ github.sha }}
           restore-keys: |
-            site-lake-${{ runner.os }}-${{ hashFiles('site/lean-toolchain', 'site/lake-manifest.json') }}-
+            docs-lake-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('site/lean-toolchain', 'site/lake-manifest.json', 'site/bootstrap.sh') }}-
 
-      # The links to GitHub use the commit of the branch, not the merge commit of a pull request.
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: site
+          auto-config: "false"
+          use-github-cache: "false"
+          use-mathlib-cache: "true"
+          build: "false"
+
       - name: Build the site
-        run: site/build.sh --rev "${{ github.event.pull_request.head.sha || github.sha }}"
-
-      - name: Check the output
+        id: build
         run: |
-          test -f site/_out/html-multi/index.html
-          test -f site/_out/html-multi/method/index.html
-          test -f site/_out/html-multi/x25519/blog-post/index.html
-          test -f site/_out/html-multi/x25519/appendix/3-gaps-rfc-7748-the-reference-and-x25519-dalek/index.html
+          start=$(date +%s)
+          site/build.sh
+          echo "Build time: $(( $(date +%s) - start )) s"
+          df -h /
+
+      - name: Check links and images
+        run: python3 site/scripts/check-links.py
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
         with:
           path: site/_out/html-multi
 
+      # Save the cache when the build succeeds, this commit has no entry yet, and either the
+      # run is on main or no entry exists for this toolchain and manifest.
+      - name: Save Lake cache
+        if: >-
+          ${{
+            !cancelled()
+            && steps.build.outcome == 'success'
+            && steps.lake-cache.outputs.cache-hit != 'true'
+            && (github.ref == 'refs/heads/main'
+                || steps.lake-cache.outputs.cache-matched-key == '')
+          }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            shared/dalek/lean/.lake/build
+            shared/dalek/lean/aeneas-backend/.lake
+            shared/dalek/lean/primecert/.lake
+            tracks/x25519/lean/.lake
+            site/.lake
+          key: ${{ steps.lake-cache.outputs.cache-primary-key }}
+
   deploy:
     name: Deploy Pages
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    if: >-
+      github.ref == 'refs/heads/main'
+      && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

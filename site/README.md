@@ -3,38 +3,41 @@
 This folder builds the documentation site of the repository with
 [Verso](https://github.com/leanprover/verso). For now, the site covers track B (X25519):
 
-1. The front page is the first section of the top `README.md`.
-2. The method is the post `blog/refinement-through-aeneas.md`.
-3. Track B is `tracks/x25519/README.md`, the post `blog/x25519-full-refinement.md` and
-   `tracks/x25519/appendix.md`.
+1. `RefImplSite/Contents.lean` is the front page.
+2. `RefImplSite/X25519.lean` is the chapter "Full refinement of X25519". It is the
+   canonical text of the post `blog/x25519-full-refinement.md`. Change the chapter first.
+3. `RefImplSite/Rfc7748.lean` is the chapter "RFC 7748 and the Lean proofs". It goes through
+   the X25519 part of RFC 7748. Each card shows a part of the RFC next to the Lean
+   declarations of track B, with a status badge.
 
-The Markdown files are the source of the text. `Main.lean` reads them when the site is
-rendered, so a change to them needs no change here. The links between these files become
-links inside the site. Links to other files go to GitHub at the commit of the build.
+The site imports track B. `{docstring}` and `{name}` show the real declarations, with their
+types on hover. If a name is wrong, the build fails.
 
-## Side-by-side cards
+`RefImplSite/Card.lean` defines the blocks of the site (`card`, `rfc`, `formal`, `fold`,
+`box`), the role `badge` and the style sheet.
 
-A side-by-side card shows one requirement of an RFC next to the Lean declarations for it.
-The table in section 3 of `tracks/x25519/appendix.md` is shown as cards.
-`cards/x25519.toml` gives, for each row of that table, the RFC sections and the Lean names.
-`scripts/resolve-cards.py` finds each name in the Lean files, and fails if a name is
-missing or not unique, or if the rows do not match the table. The left side of a card
-links to the RFC section on rfc-editor.org. The right side shows the docstring and the
-statement of each declaration, with a link to its lines on GitHub.
+## Badges
 
-The site does not import the Lean code of the tracks. It shows the statements as source
-text, and it does not build Mathlib or the dalek translation.
+The badges name the claim of a card:
+
+1. `proved`: a Lean theorem relates x25519-dalek to the reference. That the reference
+   matches the RFC rests on review and tests.
+2. `tested`: tests run the reference on the RFC vectors.
+3. `open`: no theorem covers the code.
+4. `out`: functional refinement cannot state it, or neither program has it.
 
 ## Build
 
-The site uses Lean `v4.31.0`, the version of track B. Run from the repository root:
+The site uses Lean `v4.31.0` and the Lake packages of `shared/dalek/lean`, like track B.
 
-```bash
-site/build.sh
-```
+1. Run `site/bootstrap.sh` once. It creates `shared/dalek/lean/aeneas-backend` from the
+   Aeneas release and `shared/dalek/lean/primecert` at the recorded commit.
+2. In `site/`, run `lake exe cache get` to download Mathlib.
+3. Run `site/build.sh`. It builds the shared library, track B, its checks and the site,
+   and renders the site to `site/_out/html-multi`.
 
-The output is in `site/_out/html-multi`. `site/build.sh --rev <commit>` makes the GitHub
-links use another commit. The default is `git rev-parse HEAD`.
+`build.sh` takes the lock of the track checks (`shared/dalek/lean/.lake/check.lock`),
+because the site writes to the same build folders as tracks B and D.
 
 To view the site, serve the output folder:
 
@@ -42,14 +45,10 @@ To view the site, serve the output folder:
 python3 -m http.server 8765 --directory site/_out/html-multi
 ```
 
-The workflow `.github/workflows/docs.yml` builds the site for each pull request and
-deploys it to GitHub Pages from `main`.
+`scripts/check-links.py` checks the links and images of the output.
 
-## Add a track
+## CI
 
-1. Add its Markdown files to `docs` in `Main.lean`, and add their parts in `site`.
-2. If the track has an RFC table, add a TOML file in `cards/`. `build.sh` reads all files
-   in `cards/`.
-
-A track on another Lean version needs no change of the site version, because the site
-does not import the track.
+`.github/workflows/docs.yml` builds the site for each pull request and deploys it to GitHub
+Pages from `main`. It caches the build folders of the project packages, not Mathlib, which
+comes from `lake exe cache get`.

@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Check the internal links and images of the rendered site.
+
+Usage: python3 site/scripts/check-links.py [site/_out/html-multi]
+
+Each page sets `<base href>`, so a relative URL resolves against the site root. For each
+link or image that stays in the site, the script checks that the target file exists, and
+that the target page has an element with the id of the fragment. A link to the top of a page
+(`page/#<tag of the page>`) has no such element, so the script accepts a fragment that ends
+the path of the page. It exits with 1 if a target is missing.
+"""
+
+import re
+import sys
+from pathlib import Path
+from urllib.parse import urljoin, urlparse
+
+root = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).parents[1] / "_out/html-multi")
+bad = []
+count = 0
+for page in sorted(root.rglob("index.html")):
+    rel = page.relative_to(root).as_posix()
+    if rel.startswith(("search/", "find/")):
+        continue
+    html = page.read_text()
+    base = re.search(r'<base href="([^"]*)"', html)
+    page_url = urljoin("http://site/" + rel, base.group(1) if base else "")
+    for attr, url in re.findall(r'<(?:a|img)\b[^>]*?\b(href|src)="([^"]*)"', html):
+        if url.startswith(("http:", "https:", "mailto:", "javascript:", "data:")):
+            continue
+        count += 1
+        target = urlparse(urljoin(page_url, url))
+        path = target.path.lstrip("/")
+        file = root / path if "." in Path(path).name else root / path / "index.html"
+        if not file.exists():
+            bad.append(f"{rel}: {url} (no file)")
+            continue
+        frag = target.fragment
+        if not frag or frag == Path(path.rstrip("/")).name or frag in ("x25519", "rfc7748"):
+            continue
+        if f'id="{frag}"' not in file.read_text():
+            bad.append(f"{rel}: {url} (no id)")
+for b in bad:
+    print(f"error: {b}", file=sys.stderr)
+print(f"{count} internal links and images, {len(bad)} broken")
+sys.exit(1 if bad else 0)
