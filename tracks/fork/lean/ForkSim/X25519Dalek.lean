@@ -10,13 +10,14 @@ import Zeroize.Instances
 
 x25519-dalek calls curve25519-dalek for all curve arithmetic. Its Lean translation
 (`X25519Dalek/Funs.lean`) calls the fork's translation of curve25519-dalek 5.0.0 through
-`X25519Dalek/FunsExternal.lean`. This file states each function that x25519-dalek 3.0.0
-defines or derives in its module `x25519`, with the features of section 8.2 of the track
-README, except the `Debug` and `Hash` impls. It does not state the default trait methods that
-the impls inherit, such as `PartialEq::ne` and `Clone::clone_from`. It proves the curve
-operations against the reference from `ForkSim.mul_clamped_refines` and from the fork's specs. The theorems state
-return values. They do not state the ownership rules of Rust, for example that
-`EphemeralSecret::diffie_hellman` consumes the secret. The Rust compiler enforces these rules. -/
+`X25519Dalek/FunsExternal.lean`. This file states each function that x25519-dalek 3.0.0 defines
+or derives in its module `x25519`, with the features of section 8.2 of the track appendix
+(`tracks/fork/appendix.md`), except the `Debug` and `Hash` impls. It does not state the default
+trait methods that the impls inherit, such as `PartialEq::ne` and `Clone::clone_from`. It proves
+the curve operations against the reference from `ForkSim.mul_clamped_refines` and from the
+fork's specs. The theorems state return values. They do not state the ownership rules of Rust,
+for example that `EphemeralSecret::diffie_hellman` consumes the secret. The Rust compiler
+enforces these rules. -/
 
 open Aeneas Aeneas.Std Result Aeneas.Std.WP
 

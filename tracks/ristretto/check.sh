@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs every check of track D and stops at the first failure.
-# The dalek 5.0.0 comparison needs the crate source (README section 8). Set DALEK5 to its
+# The dalek 5.0.0 comparison needs the crate source (appendix section 8). Set DALEK5 to its
 # directory, or SKIP_DALEK5=1 to skip that check.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)

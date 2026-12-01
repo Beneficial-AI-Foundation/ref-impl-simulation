@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs every check of track B and stops at the first failure.
 # The comparison with libsignal's versions needs the sources of curve25519-dalek 5.0.0 and
-# x25519-dalek 3.0.0 (README section 8). Set DALEK5 and X25519_DALEK3 to their directories,
+# x25519-dalek 3.0.0 (appendix.md, section 9). Set DALEK5 and X25519_DALEK3 to their directories,
 # or SKIP_DALEK5=1 to skip that check. Set LIBSIGNAL_LOCK to libsignal's Cargo.lock to also
 # check that it locks the same `subtle` version as real-dalek/Cargo.lock. Set
 # REPLAY_EXTRACTION=1 to also run Charon and Aeneas again on x25519-dalek and on the shared
