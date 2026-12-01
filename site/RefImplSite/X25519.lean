@@ -26,8 +26,9 @@ htmlSplit := .never
 *In short.* We proved in Lean that x25519-dalek 2.0.1 gives the same 32 bytes as the
 reference for any scalar and any u-coordinate. This holds for
 {name x25519_dalek.x25519.x25519}`x25519` and for `diffie_hellman` on `EphemeralSecret`,
-`ReusableSecret` and `StaticSecret`. libsignal uses the last one. It also holds for
-`was_contributory` when it is called after `diffie_hellman`. The proofs need no premises,
+`ReusableSecret` and `StaticSecret`. libsignal uses the last one. When
+`was_contributory` runs after `diffie_hellman`, it returns the negation of the all-zero
+check that our port adds to the reference. The proofs need no premises,
 and no axioms beyond the usual three of Lean.
 
 Some things are trusted. The reference is our port of the hacspec code to plain Rust, and
@@ -86,7 +87,7 @@ equality of the output bytes. Neither theorem has a premise. Theorems of the sam
 cover `diffie_hellman` on `EphemeralSecret` and `ReusableSecret`, `x25519` on the base
 point, and the six accessors `to_bytes` and `as_bytes`. Three more theorems cover
 `was_contributory` after each `diffie_hellman` ({ref "x25519-not-covered"}[section 7]).
-{ref "rfc7748"}[The next chapter] lists all of them next to the parts of the RFC.
+{ref "rfc7748"}[The next chapter] lists them next to the parts of the RFC.
 
 libsignal computes an X25519 agreement as
 `secret.diffie_hellman(&PublicKey::from(u)).as_bytes()`. The second theorem covers this

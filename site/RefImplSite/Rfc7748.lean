@@ -93,9 +93,9 @@ number := false
 
 :::::card
 ::::rfc (sections := "5")
-_Summary._ The 32 bytes of the scalar are decoded as an integer after three bit edits:
-clear the three low bits of the first byte, clear the top bit of the last byte, and set its
-second bit. The result is $`2^{254}` plus eight times a value below $`2^{251}`.
+_Summary._ The decoder reads the 32 bytes of the scalar as an integer after three bit
+edits: clear the three low bits of the first byte, clear the top bit of the last byte, and
+set its second most significant bit. The result is $`2^{254}` plus eight times a value below $`2^{251}`.
 
 > "set the three least significant bits of the first byte and the most significant bit of the last to zero, set the second most significant bit of the last byte to 1"
 
@@ -209,7 +209,7 @@ last conditional swap ends the loop. The cswap "SHOULD be implemented in constan
 
 The reference {name x25519_ref.montgomery_ladder}`montgomery_ladder` runs 256 steps from
 bit 255. dalek runs 255 steps from bit 254, with lazy swaps. The two runs agree up to a
-nonzero factor on each point: {name X25519Sim.LadderMath.ladder_rel}`ladder_rel` for the
+nonzero factor on each point if $`u \neq 0`: {name X25519Sim.LadderMath.ladder_rel}`ladder_rel` for the
 loop, {name X25519Sim.LadderMath.enc_ladder_extra_step}`enc_ladder_extra_step` for the
 extra step of the reference, and {name X25519Sim.LadderMath.ladder_zero}`ladder_zero` for
 $`u = 0`. {name X25519Sim.mul_clamped_refines}`mul_clamped_refines` puts them together for
@@ -238,7 +238,7 @@ number := false
 :::::card
 ::::rfc (sections := "5")
 _Summary._ The ladder returns $`x_2 \cdot z_2^{p-2}`, which is $`x_2 / z_2` in the field.
-The result is encoded as 32 little-endian bytes of the canonical value.
+The encoder writes the canonical value as 32 little-endian bytes.
 
 > "For X25519, the unused, most significant bit MUST be zero."
 
@@ -371,10 +371,11 @@ _Summary._ Alice transmits $`K_A = X25519(a, 9)` to Bob.
 {badge "open"}[open]
 
 x25519-dalek computes the public key with `PublicKey::from(&secret)`. That call goes through
-`EdwardsPoint::mul_base_clamped` and the precomputed base point table, not through the
-ladder. The shared library proves the table
-({name DalekSim.BasepointTable.basepoint_table}`basepoint_table`). The specs of the other
-functions on the path are open, so no theorem covers this API in track B. The fork track
+`EdwardsPoint::mul_base_clamped`, not through the ladder. With the feature
+`precomputed-tables`, it uses the precomputed base point table. The shared library proves the
+table ({name DalekSim.BasepointTable.basepoint_table}`basepoint_table`), after an edit by
+`shared/dalek/inline-table.py` that Lean does not check. It also proves a spec of
+`to_montgomery`. `mul_base_clamped` has no spec, so no theorem covers this API in track B. The fork track
 proves it for curve25519-dalek 5.0.0.
 
 :::fold "Lean: the base point table"
@@ -391,8 +392,8 @@ number := false
 
 :::::card
 ::::rfc (sections := "6.1, 7")
-_Summary._ Both parties may check whether the shared secret is all zero and abort if so.
-The check may OR all bytes and compare the result with 0.
+_Summary._ The RFC lets both parties check whether the shared secret is all zero, and
+abort if it is. One way is to OR all bytes and compare the result with 0.
 
 > "Both MAY check, without leaking extra information about the value of K, whether K is the all-zero value and abort if so"
 
