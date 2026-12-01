@@ -13,7 +13,7 @@ the path of the page. It exits with 1 if a target is missing.
 import re
 import sys
 from pathlib import Path
-from urllib.parse import urljoin, urlparse
+from urllib.parse import unquote, urljoin, urlparse
 
 root = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).parents[1] / "_out/html-multi")
 pages = sorted(root.rglob("index.html"))
@@ -33,16 +33,20 @@ for page in pages:
         if url.startswith(("http:", "https:", "mailto:", "javascript:", "data:")):
             continue
         count += 1
+        if url.startswith("/"):
+            # The site is served below /ref-impl-simulation/, so such a link leaves it.
+            bad.append(f"{rel}: {url} (root-relative)")
+            continue
         target = urlparse(urljoin(page_url, url))
         path = target.path.lstrip("/")
         file = root / path if "." in Path(path).name else root / path / "index.html"
         if not file.exists():
             bad.append(f"{rel}: {url} (no file)")
             continue
-        frag = target.fragment
+        frag = unquote(target.fragment)
         if not frag or frag == Path(path.rstrip("/")).name:
             continue
-        if f'id="{frag}"' not in file.read_text():
+        if not re.search(r'\sid="' + re.escape(frag) + '"', file.read_text()):
             bad.append(f"{rel}: {url} (no id)")
 for b in bad:
     print(f"error: {b}", file=sys.stderr)

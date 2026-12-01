@@ -16,6 +16,7 @@ else
 fi
 lake build Checks
 lake build
+rm -rf _out/figures
 mkdir -p _out/figures
 cp ../blog/figures/*.svg _out/figures/
 lake exe refImplSite
