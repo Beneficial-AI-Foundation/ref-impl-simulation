@@ -30,6 +30,10 @@ main:has(.rfc-card) section > ol { max-width: 62rem; }
 body { font-family: "Inter", "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif; }
 main p, main li { line-height: 1.6; }
 main img { display: block; max-width: 100%; margin: 1.5em auto; }
+/* The blog figures: 1.35 times their natural size, so a small figure stays small and its
+   text does not grow too much. The percentage max-width resolves in zoomed units, so it
+   keeps the zoomed figure within the text width. */
+main img[src^="figures/"] { zoom: 1.35; max-width: 100%; }
 
 /* Lead paragraph and chapter links of the front page. */
 .site-lead { font-size: 1.12em; color: #333; border-left: 4px solid var(--site-accent);
