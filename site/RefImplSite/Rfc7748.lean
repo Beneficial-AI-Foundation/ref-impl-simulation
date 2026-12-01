@@ -1,5 +1,6 @@
 import VersoManual
 import RefImplSite.Card
+import RefImplSite.Source
 import Sim.X25519
 import Sim.Contributory
 import Sim.Discharge
@@ -108,9 +109,11 @@ dalek's {name curve25519_dalek.scalar.clamp_integer}`clamp_integer` and the refe
 {name x25519_ref.mask_scalar}`mask_scalar` have the same code, and their Lean translations
 are equal by `rfl`: {name X25519Sim.clamp_eq_mask}`clamp_eq_mask`.
 
-:::fold "Lean: the reference, dalek and the theorem"
-{docstring x25519_ref.mask_scalar}
+_The reference in Lean, as Aeneas translates it from the Rust port:_
 
+{leanSource "X25519Ref.Funs" "x25519_ref.mask_scalar"}
+
+:::fold "Lean: dalek's clamp_integer and the theorem"
 {docstring curve25519_dalek.scalar.clamp_integer}
 
 {docstring X25519Sim.clamp_eq_mask}
@@ -143,6 +146,10 @@ The reference {name x25519_ref.decode_point}`decode_point` returns $`(u \bmod 2^
 the field model ({name X25519Sim.decode_point_spec}`decode_point_spec`). This proves both
 MUST rules for the translated reference, under the trusted field model. dalek's decoding
 gives the same field element: {name X25519Sim.from_bytes_z}`from_bytes_z`.
+
+_The reference in Lean, as Aeneas translates it from the Rust port:_
+
+{leanSource "X25519Ref.Funs" "x25519_ref.decode_point"}
 
 :::fold "Lean: the decoded value and the two theorems"
 {docstring X25519Sim.decodeU}
@@ -180,9 +187,11 @@ next: {name X25519Sim.differential_add_and_double_refines_proved}`differential_a
 dalek computes $`z_2 = E \cdot (121666\,E + BB)`. The two agree because $`AA = BB + E`.
 The {ref "x25519-ladder-step"}[previous chapter] explains the proof.
 
-:::fold "Lean: the reference, dalek and the theorem"
-{docstring x25519_ref.point_add_and_double}
+_The reference in Lean, as Aeneas translates it from the Rust port:_
 
+{leanSource "X25519Ref.Funs" "x25519_ref.point_add_and_double"}
+
+:::fold "Lean: dalek's differential_add_and_double and the theorem"
 {docstring curve25519_dalek.montgomery.differential_add_and_double}
 
 {docstring X25519Sim.differential_add_and_double_refines_proved}
@@ -215,8 +224,14 @@ extra step of the reference, and {name X25519Sim.LadderMath.ladder_zero}`ladder_
 $`u = 0`. {name X25519Sim.mul_clamped_refines}`mul_clamped_refines` puts them together for
 dalek's `mul_clamped`. The constant-time rule is a side-channel property, out of scope.
 
-:::fold "Lean: the reference, the invariant and the ladder theorem"
-{docstring x25519_ref.montgomery_ladder}
+_The reference in Lean, as Aeneas translates it from the Rust port:_
+
+{leanSource "X25519Ref.Funs" "x25519_ref.montgomery_ladder"}
+
+:::fold "Lean: the loop and the step of the reference, the invariant and the ladder theorem"
+{leanSource "X25519Ref.Funs" "x25519_ref.ladder_loop"}
+
+{leanSource "X25519Ref.Funs" "x25519_ref.ladder_step"}
 
 {docstring X25519Sim.LadderMath.ladder_rel}
 
@@ -253,8 +268,11 @@ computes $`z^{p-2}`, which is $`z^{-1}` with $`0^{-1} = 0`, and `to_bytes` retur
 canonical value, for limbs below $`2^{52}` ({name X25519Sim.as_affine_spec}`as_affine_spec`).
 The ladder keeps its limbs below this bound.
 
-:::fold "Lean: the reference and the two theorems"
-{docstring x25519_ref.encode_point}
+_The reference in Lean, as Aeneas translates it from the Rust port:_
+
+{leanSource "X25519Ref.Funs" "x25519_ref.encode_point"}
+
+:::fold "Lean: the two theorems"
 
 {docstring X25519Sim.encode_point_eq}
 
@@ -285,10 +303,12 @@ overflow and no divergence: {name X25519Sim.x25519_refines}`x25519_refines`.
 
 {docstring X25519Sim.x25519_refines}
 
-:::fold "Lean: the reference and dalek"
-{docstring x25519_ref.x25519_scalarmult}
+_The reference in Lean, as Aeneas translates it from the Rust port:_
 
-{docstring x25519_dalek.x25519.x25519}
+{leanSource "X25519Ref.Funs" "x25519_ref.x25519_scalarmult"}
+
+:::fold "Lean: x25519-dalek's x25519"
+{leanSource "X25519Dalek.Funs" "x25519_dalek.x25519.x25519"}
 :::
 ::::
 :::::
@@ -316,7 +336,8 @@ the arguments of `diffie_hellman` on. The extraction leaves out the conversion
 
 {docstring X25519Sim.static_diffie_hellman_as_bytes_refines}
 
-:::fold "Lean: the three secret types"
+:::fold "Lean: x25519-dalek's StaticSecret::diffie_hellman and the three theorems"
+{leanSource "X25519Dalek.Funs" "x25519_dalek.x25519.StaticSecret.diffie_hellman"}
 {docstring X25519Sim.static_diffie_hellman_refines}
 
 {docstring X25519Sim.ephemeral_diffie_hellman_refines}
@@ -347,6 +368,10 @@ dalek's constant `X25519_BASEPOINT_BYTES` is the base point of the reference
 reference {name x25519_ref.x25519_secret_to_public}`x25519_secret_to_public`
 ({name X25519Sim.x25519_basepoint_refines}`x25519_basepoint_refines`). This covers the bare
 `x25519` call, not `PublicKey::from(&secret)`: see the {ref "rfc-public-key"}[next card].
+
+_The reference in Lean, as Aeneas translates it from the Rust port:_
+
+{leanSource "X25519Ref.Funs" "x25519_ref.x25519_secret_to_public"}
 
 :::fold "Lean: the two theorems"
 {docstring X25519Sim.basepoint_eq}
@@ -416,10 +441,14 @@ scope.
 
 {docstring X25519Sim.static_diffie_hellman_was_contributory_refines}
 
-:::fold "Lean: the check, dalek and the other two secret types"
-{docstring x25519_ref.x25519_is_all_zero}
+_The reference in Lean, as Aeneas translates it from the check that the port adds:_
 
-{docstring x25519_dalek.x25519.SharedSecret.was_contributory}
+{leanSource "X25519Ref.Funs" "x25519_ref.x25519_is_all_zero"}
+
+{leanSource "X25519Ref.Funs" "x25519_ref.x25519_is_all_zero_loop"}
+
+:::fold "Lean: dalek's was_contributory and the other two secret types"
+{leanSource "X25519Dalek.Funs" "x25519_dalek.x25519.SharedSecret.was_contributory"}
 
 {docstring X25519Sim.ephemeral_diffie_hellman_was_contributory_refines}
 

@@ -18,6 +18,13 @@ types on hover. If a name is wrong, the build fails.
 `RefImplSite/Card.lean` defines the blocks of the site (`card`, `rfc`, `formal`, `fold`,
 `box`), the role `badge` and the style sheet.
 
+`{leanSource "Module" "name"}` (`RefImplSite/Source.lean`) shows the full source of a
+definition, with highlighting and hovers. It reads the file that
+`lake build +Module:highlighted` writes, and `build.sh` runs that command for
+`X25519Ref.Funs` and `X25519Dalek.Funs`. The RFC 7748 chapter uses it to show the bodies of
+the reference functions. The definitions of `Curve25519Dalek.Funs` show only their
+signature, because the extraction of that module takes more than 10 minutes.
+
 ## Badges
 
 The badges name the claim of a card:
