@@ -34,6 +34,9 @@ main img { display: block; max-width: 100%; margin: 1.5em auto; }
    text does not grow too much. The percentage max-width resolves in zoomed units, so it
    keeps the zoomed figure within the text width. */
 main img[src^="figures/"] { zoom: 1.35; max-width: 100%; }
+/* Figures 3 to 5 of the method page are small drawings: show them at the full text width. */
+main img[src="figures/fig3-square.svg"], main img[src="figures/fig4-lockstep.svg"],
+main img[src="figures/fig5-layers.svg"] { zoom: 1; width: 100%; max-width: 62rem; }
 
 /* Lead paragraph and chapter links of the front page. */
 .site-lead { font-size: 1.12em; color: #333; border-left: 4px solid var(--site-accent);
