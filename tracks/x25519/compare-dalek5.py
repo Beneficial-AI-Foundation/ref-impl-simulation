@@ -111,7 +111,7 @@ ITEMS = [
 
 # The items of x25519-dalek: those on the paths of the theorems, the three
 # `PublicKey::from(&secret)` and the structs. The two `From<[u8; 32]>` functions are not in
-# the extraction (README, section 2, "Real wrapper").
+# the extraction (appendix.md, section 4, "Real wrapper").
 X_ITEMS = [
     ("src/x25519.rs", None, "fn", "x25519"),
     ("src/x25519.rs", ["impl StaticSecret {"], "fn", "diffie_hellman"),

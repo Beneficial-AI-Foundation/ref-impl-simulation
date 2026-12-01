@@ -15,7 +15,7 @@ Aeneas translates `StaticSecret`, `EphemeralSecret`, `ReusableSecret`, `PublicKe
 `self.secret.diffie_hellman(&PublicKey::from(u)).as_bytes()`. In the theorems, `s` is the
 bytes that `self.secret` wraps and `u` is the argument of `PublicKey::from`. The
 `From<[u8; 32]>` impls are not extracted. Their bodies are tuple constructors, so they are the
-identity on these bytes. This step rests on review of the Rust source (README section 4).
+identity on these bytes. This step rests on review of the Rust source (appendix.md, section 6).
 `EphemeralSecret::diffie_hellman` takes `self` by value. The extraction has no call to the
 `Drop` impl of `EphemeralSecret`, so its Lean body is that of `StaticSecret`. -/
 
