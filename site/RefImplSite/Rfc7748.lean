@@ -311,8 +311,8 @@ Bob's public key, and Bob computes $`X25519(b, K_A)`.
 
 `diffie_hellman` returns the bytes of `x25519_scalarmult` on each of the three secret types.
 The theorem for `StaticSecret` followed by `as_bytes` covers libsignal's agreement call from
-the arguments of `diffie_hellman` on. The conversion `PublicKey::from([u8; 32])` is not
-extracted. Review shows that it is the identity on the bytes.
+the arguments of `diffie_hellman` on. The extraction leaves out the conversion
+`PublicKey::from([u8; 32])`. Review shows that it is the identity on the bytes.
 
 {docstring X25519Sim.static_diffie_hellman_as_bytes_refines}
 
