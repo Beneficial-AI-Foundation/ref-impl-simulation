@@ -20,6 +20,13 @@ def siteCss : String := r#"
   --site-lean-bg: #f7f8fc;
   --site-border: #dde1ea;
 }
+/* Wider pages than the Verso default of 47rem. Pages with side-by-side cards get most of
+   the window, because each card has two columns. */
+html:root { --verso-content-max-width: 62rem; }
+main:has(.rfc-card) { --verso-content-max-width: 92rem; }
+/* On those pages, the text outside the cards keeps the normal width. */
+main:has(.rfc-card) section > p, main:has(.rfc-card) section > ul,
+main:has(.rfc-card) section > ol { max-width: 62rem; }
 body { font-family: "Inter", "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif; }
 main p, main li { line-height: 1.6; }
 main img { display: block; max-width: 100%; margin: 1.5em auto; }
@@ -52,7 +59,9 @@ main img { display: block; max-width: 100%; margin: 1.5em auto; }
 /* Lean signatures wrap inside the cards and the folds instead of scrolling. */
 .lean-side .namedocs pre.signature, details.site-fold .namedocs pre.signature {
   white-space: pre-wrap; overflow-x: visible; }
-@media (max-width: 900px) {
+/* Stack the two sides when the content area, not the window, is narrow. Verso makes
+   <main> a container named main. */
+@container main (width < 52rem) {
   .rfc-card { grid-template-columns: minmax(0, 1fr); }
   .rfc-side { border-right: none; border-bottom: 1px solid var(--site-border); }
 }
