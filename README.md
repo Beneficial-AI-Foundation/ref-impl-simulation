@@ -34,7 +34,7 @@ cost.
 
 ## Results
 
-| Track | RFC | Proved | Trusted base |
+| Track | RFC | Proved | Main trusted items |
 |---|---|---|---|
 | [A](tracks/chacha20poly1305/README.md) | RFC 8439 (ChaCha20) | unit: the block core of libcrux | two premises on the buffer and the state, no models, no extra axioms |
 | [B](tracks/x25519/README.md) | RFC 7748 (X25519) | full refinement: x25519-dalek 2.0.1 `x25519`, the three `diffie_hellman` methods, and `was_contributory` after `diffie_hellman` | a plain-Rust port of the reference, a field model, 10 `subtle` and `zeroize` models, a dalek copy edited for extraction |
@@ -42,21 +42,24 @@ cost.
 | [D](tracks/ristretto/README.md) | RFC 9496 (ristretto255) | full refinement: curve25519-dalek 4.2.0 `decompress` on all inputs, `compress` on points whose limbs are below `2^53` | a plain-Rust port of the reference, a field model, 7 `subtle` models, the dalek copy of track B |
 | [fork](tracks/fork/README.md) | RFC 7748, RFC 9496 | the B and D references against curve25519-dalek 5.0.0 and x25519-dalek 3.0.0, the versions in libsignal, through the proofs of curve25519-dalek-fork | the fork's definitions, its translation patches and its 3 axioms on `core`, `subtle` and `zeroize`, plus the ports and models of tracks B and D |
 
-Each track README gives the main theorems, what they trust, what the track does not cover
-and the lessons of the track. Next to it, `appendix.md` has the sources, the translation
-edits, all statements, the proof structure, the checks and the steps to reproduce.
-[docs/method.md](docs/method.md) has the per-track numbers in one place.
+Each track README gives the main theorems, the full list of what they trust, what the
+track does not cover and the lessons of the track. Next to it, `appendix.md` has the
+sources, the translation edits, all statements, the proof structure, the checks and the
+steps to reproduce. [docs/method.md](docs/method.md) has the per-track numbers in one
+place.
 
 ## Findings
 
 1. Real code goes through Aeneas with few edits. Old references in hacspec, a Rust dialect
-   for specifications, do not. The real side of track A needs 0 edited lines and track C
-   needs 1. Track B uses a copy of dalek that `curve25519-dalek-lean-verify` changed in
-   361 lines to make it extractable. Each reference needs a rewrite. Track A uses a port
-   in hax style, a Rust subset with plain arrays, tracks B and D a port to plain Rust, and
-   track C a library shim. These rewrites are trusted.
-2. Where the control flows match, the proof is mechanical. In track A, one lockstep rule
-   closes all 18 call steps. Where the flows differ, the proof needs a hand-written
+   for specifications, do not. The HACL ChaCha20 code of track A needs 0 edited lines, and
+   the real code of track C needs 1. Track B uses a copy of dalek that
+   `curve25519-dalek-lean-verify` changed in 361 lines to make it extractable. Each
+   reference needs a rewrite. Track A uses a port in hax style, a Rust subset with plain
+   arrays, tracks B and D a port to plain Rust, and track C a library shim. These rewrites
+   are trusted.
+2. Where the control flows match, the proof is mechanical. In track A, the two sides match
+   call for call, and one lockstep rule handles 16 of the 18 calls. The last call of each
+   function closes directly. Where the flows differ, the proof needs a hand-written
    invariant. The track B ladder needed a scaling argument, because the two states agree
    only up to a projective factor.
 3. The method finds real differences between implementations. hpke-rs uses a different

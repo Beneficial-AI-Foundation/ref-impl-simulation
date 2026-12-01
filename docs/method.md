@@ -27,6 +27,9 @@ separate namespaces. Tracks A to D use one tool version: Aeneas
 `v4.31.0`. `tracks/fork/` uses the versions that curve25519-dalek-fork pins. Each track
 records every source edit and every hand-written Lean definition.
 
+Each study started from one unit below one API pair, a small part that tests the method at
+a low cost.
+
 ## 2. Relation
 
 Each track defines its own relation between the two representations. Track A compares
@@ -40,8 +43,9 @@ The proofs use the Aeneas `step` tactics. A matching point is a call, a field op
 a shared primitive that both programs reach. The tracks relate the two sides at these
 points in three ways:
 
-1. Lockstep rule. Track A has one rule, `lockstep_bind`. It takes one step on each side and
-   relates the results. It closes all 18 call steps of the block core.
+1. Lockstep rule. Track A has one rule, `lockstep_bind`. It takes one step on each side
+   and relates the results. It handles 16 of the 18 calls of the block core. The last call
+   of the double round and of the rounds closes directly by the theorem for that call.
 2. Real side by contracts, reference in closed form. In the track B ladder step and in
    track D, the proof steps through the real side one field operation at a time. Each step
    uses a contract stated over the relation. One lemma computes the reference in closed
@@ -119,11 +123,11 @@ proved](../tracks/x25519/appendix.md#2-how-each-layer-is-proved) in its appendix
 | | A ChaCha20 | B X25519 | C HPKE | D Ristretto |
 |---|---|---|---|---|
 | Main theorem | `Sim.core_refines` | `X25519Sim.x25519_refines`, `X25519Sim.static_diffie_hellman_as_bytes_refines` and `X25519Sim.static_diffie_hellman_was_contributory_refines`, with `X25519Sim.mul_clamped_refines` and the ladder step `X25519Sim.differential_add_and_double_refines_proved` as layers | `Sim.key_schedule_base_refines` | `RistrettoSim.decompress_refines` and `RistrettoSim.compress_refines` |
-| Premises | output buffer of 16 words, `ctx` equals the reference state | none | the provider computes the shared HKDF model and the RFC lengths, and its PRNG call succeeds. Base mode with empty PSK and empty PSK identifiers on both sides, HKDF-SHA256, matching identifiers, equal shared secrets and `info` bytes, a bound on the length of `info` | none for decoding. For encoding, every limb of the point is below `2^53` |
+| Premises | output buffer of 16 words, `ctx` equals the reference state | none for the API theorems. The ladder step theorem needs limb bounds below `2^53` and `2^54` | the provider computes the shared HKDF model and the RFC lengths, and its PRNG call succeeds. Base mode with empty PSK and empty PSK identifiers on both sides, HKDF-SHA256, matching identifiers, equal shared secrets and `info` bytes, a bound on the length of `info` | none for decoding. For encoding, every limb of the point is below `2^53` |
 | Trusted definitions | none | the plain-Rust port, the `ZMod p` field model, 10 `subtle` and `zeroize` models, 4 of them only for `was_contributory`. For libsignal's use, the review of two `From<[u8; 32]>` impls | the shared HKDF model (HMAC opaque), the cryptolib model, the `hacspec_lib` shim, 6 `std` models | the plain-Rust port, the `ZMod p` field model, 7 `subtle` models and the type `Choice` from the shared library |
 | Axioms beyond the standard 3 | none | none | 4 formatting declarations, 24 `native_decide` auxiliary axioms | none |
-| Source edits | reference 33 lines, real 0 lines | reference port: 229 changed lines and a 32-line field module. Of the 229 lines, 166 are the port and 63 are our 9-line all-zero check and the new tests. Real: 0 lines here, 361 lines in `curve25519-dalek-lean-verify`, 0 in x25519-dalek | reference 0 lines (shim 179 lines), real 1 line | reference port of 172 lines with a 50-line field module, real 0 lines here (the copy of track B) |
-| Matching steps | lockstep at the call level: 18 of 18 calls | in the ladder step, at the level of field operations: 19 steps (18 field operations and one constant). The ladder needs a hand-written invariant | only at the shared HKDF calls | at the level of field operations, in `sqrt_ratio_i`, `decompress` and `compress`. The rejection tests need two hand-written arguments |
+| Source edits | reference 33 lines, real 0 lines | reference port: 229 changed lines and a 32-line field module. Of the 229 lines, 166 are the port and 63 are our 9-line all-zero check and the new tests. Real: 0 lines here, 361 lines in `curve25519-dalek-lean-verify`, 0 in x25519-dalek | reference 0 lines (shim 179 lines), real 1 line | reference port: a 175-line `lib.rs`, a 50-line field module, a 52-line `edwards.rs` and a 22-line `scalar.rs`, real 0 lines here (the copy of track B) |
+| Matching steps | lockstep at the call level: all 18 calls match, 16 through the lockstep rule | in the ladder step, at the level of field operations: 19 steps (18 field operations and one constant). The ladder needs a hand-written invariant | only at the shared HKDF calls | at the level of field operations, in `sqrt_ratio_i`, `decompress` and `compress`. The rejection tests need two hand-written arguments |
 
 All main theorems are proved. Every relation is total. Each theorem proves that both
 programs succeed on the premise domain, with no panic or overflow, and that the results

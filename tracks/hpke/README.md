@@ -77,9 +77,11 @@ argument close the proved layers:
 ## What the theorems trust
 
 1. Premises on the provider. Its `kdf_extract` and `kdf_expand` return the shared HKDF
-   model for the suite's KDF (`ExtractIsShared`, `ExpandIsShared`). Its key, nonce and
-   hash lengths are the RFC values (`LengthsStd`). Its random generator call succeeds. No
-   extracted provider discharges them, because the RustCrypto provider does not extract.
+   model for the suite's KDF (`ExtractIsShared`, `ExpandIsShared`). For expansion this
+   holds for keys of hash length, and the provider returns some error when the model
+   fails. Its key, nonce and hash lengths are the RFC values (`LengthsStd`). Its random
+   generator call succeeds. No extracted provider discharges them, because the RustCrypto
+   provider does not extract.
 2. The HKDF model (`lean/Shared/Hkdf.lean`). Only HMAC on a block and the hash of a long
    key are opaque. The theorem says nothing about HMAC or SHA-2.
 3. The cryptolib model. Hand-written Lean wrappers connect the reference's HKDF calls to the

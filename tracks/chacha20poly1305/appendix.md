@@ -156,7 +156,8 @@ Axioms. `lake env lean Sim/Axioms.lean` gives only `propext`, `Classical.choice`
 One generic rule, `lockstep_bind` (`Sim/Basic.lean`), takes one bind on each side and links
 the results by a relation. At the call level the two sides match exactly. The double round
 is 8 quarter-round calls on both sides, and the rounds are 10 double-round calls. Two
-macros, `qr_bind` and `dr_bind`, close all 18 call steps.
+macros, `qr_bind` and `dr_bind`, handle 16 of the 18 calls. The last call of the double
+round and of the rounds closes directly by the theorem for that call.
 
 Below the call level, the proof is not lockstep:
 

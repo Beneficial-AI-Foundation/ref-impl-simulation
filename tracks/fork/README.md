@@ -57,12 +57,13 @@ condition. Track B has a theorem of the same name, but its statement starts at
 `StaticSecret::diffie_hellman` and leaves out `PublicKey::from(u)`.
 
 Ristretto decoding has no premise. Encoding needs a dalek point on the curve with limbs
-below `2^52`. Multiplication also needs a scalar below `2^255` whose value equals the
-reference scalar. It relates the two results only if the scalar is below `l` or `l • P =
-0`. Other theorems cover the curve25519-dalek functions under x25519-dalek, the public
-keys, the all-zero check, the accessors, `PartialEq` and the `Drop` impls that zero the
-secrets. The reference theorems relate each reference to the fork's model. The
-[appendix](appendix.md#1-statement) gives all statements, in sections 1, 7.1 and 8.1.
+below `2^52` (below `2^26` on the 32-bit builds). Multiplication also needs a scalar below
+`2^255` whose value mod `l` equals the reference scalar. It relates the two results only
+if the scalar is below `l` or `l • P = 0`. Other theorems cover the curve25519-dalek
+functions under x25519-dalek, the public keys, the all-zero check, the accessors,
+`PartialEq` and the `Drop` impls that zero the secrets. The reference theorems relate each
+reference to the fork's model. The [appendix](appendix.md#1-statement) gives all
+statements, in sections 1, 7.1 and 8.1.
 
 ## How the proof goes
 

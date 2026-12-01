@@ -93,8 +93,9 @@ arithmetic mod p. The theorems rest on these points, which `#print axioms` does 
    changed in 361 lines to make it extractable. One patch also edits the generated Lean of
    `mul` to fix a name clash, and Lean does not check it against the Aeneas output.
 5. libsignal builds `StaticSecret` and `PublicKey` with two `From<[u8; 32]>` impls that
-   Charon cannot extract. Review of the Rust source, not a proof, shows that they are the
-   identity on the bytes.
+   are not extracted. Charon cannot start from them, and a start from the whole module
+   adds 28 opaque functions as axioms. Review of the Rust source, not a proof, shows that
+   they are the identity on the bytes.
 
 [Appendix section 6](appendix.md#6-trusted-base) gives the details and the axiom checks.
 

@@ -57,7 +57,8 @@ Three kinds of argument close the proved layers:
 
 1. Lockstep, which means that the two sides match call for call. The double round is 8
    quarter-round calls on both sides, and the rounds are 10 double-round calls. One
-   generic rule, `lockstep_bind`, and two macros close all 18 call steps.
+   generic rule, `lockstep_bind`, and two macros handle 16 of the 18 calls. The last call
+   of the double round and of the rounds closes directly by the theorem for that call.
 2. Local glue in the quarter round. HACL reads three words and then writes twice. The
    reference writes a word and then reads a word again. The two orders agree only if the
    word it writes is not the word it reads, so the theorem has two premises on the four
