@@ -10,7 +10,7 @@
    indentation relative to the first column of the block, without empty lines.
 3. The other columns hold only the commands that extract code from the sources (rustItem,
    rustOf, leanSource, leanText, sourceLines) and notes in a `:::box "col-none"` block of
-   one line.
+   one line. No column is empty.
 
 Exits with status 1 and lists every item that fails.
 """
@@ -102,8 +102,10 @@ def check_rfc(body, prose, code_lines, bad):
     return count
 
 
-def check_other(body, bad):
+def check_other(body, bad, col_line):
     lines = [(n, l) for n, l in body if l.strip()]
+    if not lines:
+        bad.append((col_line, "the column is empty: it needs a command or a col-none note"))
     i = 0
     while i < len(lines):
         n, line = lines[i]
@@ -137,11 +139,13 @@ def main():
         kinds = [k for k, _, _ in cols]
         if kinds != KINDS:
             bad.append((n, f"card has the columns {kinds}, not {KINDS}"))
-        for kind, _, body in cols:
+        for kind, col_line, body in cols:
             if kind == "rfc":
+                if not any(l.strip() for _, l in body):
+                    bad.append((col_line, "the rfc column is empty"))
                 quotes += check_rfc(body, prose, code_lines, bad)
             else:
-                check_other(body, bad)
+                check_other(body, bad, col_line)
     for n, why in sorted(bad):
         print(f"{CHAPTER.relative_to(SITE)}:{n}: {why}")
     if not cards or quotes == 0:
