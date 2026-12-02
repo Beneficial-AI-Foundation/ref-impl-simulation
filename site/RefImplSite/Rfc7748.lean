@@ -1,6 +1,7 @@
 import VersoManual
 import RefImplSite.Card
 import RefImplSite.Source
+import RefImplSite.Extract
 import Sim.X25519
 import Sim.Contributory
 import Sim.Discharge
@@ -25,10 +26,25 @@ htmlSplit := .never
 %%%
 
 This chapter walks through the X25519 part of
-[RFC 7748](https://www.rfc-editor.org/rfc/rfc7748), section by section. Each card has the
-RFC on the left, in our own summary with a few short quotes, and the Lean code of track B
-on the right. The Lean is the real code of the track, and Lean checks it when the site
-builds. Open a fold to see the declarations, and hover over a name to see its type.
+[RFC 7748](https://www.rfc-editor.org/rfc/rfc7748), section by section. Each card has five
+columns:
+
+1. RFC 7748: unchanged quotes from the RFC.
+2. Reference, Rust: the function of the hacspec specification
+   (`tracks/x25519/ref-hacspec`), then the same function in our port to plain Rust
+   (`tracks/x25519/ref-plain`). Aeneas translates the port, not the hacspec file.
+3. Reference, Lean: the Aeneas translation of the port.
+4. dalek, Rust: the function in x25519-dalek 2.0.1 or curve25519-dalek 4.2.0.
+5. dalek, Lean: the Aeneas translation of that function.
+
+The columns hold only code and text copied from the sources when the site builds. Each piece
+of code names its crate or module, its file and its lines, with a link to the file. Below the
+columns, each card shows the theorems that relate the reference and dalek, or says that there
+are none.
+
+Click the head of a column to fold or expand it. The buttons below do this for all cards.
+Hover over a name in the highlighted Lean to see its type. The Lean of curve25519-dalek is
+plain text, because its highlighting takes more than 10 minutes to build.
 
 The badges name the claim:
 
@@ -86,40 +102,50 @@ of the hacspec specification of curve25519, with a field model in `ZMod (2^255 -
   * {badge "out"}[out of scope]
 :::
 
+{colBar}
+
 # Clamping the scalar
 %%%
 tag := "rfc-clamp"
 number := false
 %%%
 
-:::::card
-::::rfc (sections := "5")
-_Summary._ The decoder reads the 32 bytes of the scalar as an integer after three bit
-edits: clear the three low bits of the first byte, clear the top bit of the last byte, and
-set its second most significant bit. The result is $`2^{254}` plus eight times a value below $`2^{251}`.
-
+:::::::card
+::::::cols
+:::::col "rfc" (sections := "5")
 > "set the three least significant bits of the first byte and the most significant bit of the last to zero, set the second most significant bit of the last byte to 1"
+:::::
+:::::col "ref-rust"
+{rustItem "tracks/x25519/ref-hacspec/src/lib.rs" "fn mask_scalar("}
 
-(A. Langley, M. Hamburg, S. Turner, RFC 7748, section 5, `decodeScalar25519`.)
-::::
-::::formal
+{rustItem "tracks/x25519/ref-hacspec/src/lib.rs" "fn decode_scalar("}
+
+{rustOf "x25519_ref.mask_scalar"}
+
+{rustOf "x25519_ref.decode_scalar"}
+:::::
+:::::col "ref-lean"
+{leanSource "X25519Ref.Funs" "x25519_ref.mask_scalar"}
+
+{leanSource "X25519Ref.Funs" "x25519_ref.decode_scalar"}
+:::::
+:::::col "real-rust"
+{rustOf "curve25519_dalek.scalar.clamp_integer"}
+:::::
+:::::col "real-lean"
+{leanText "curve25519_dalek.scalar.clamp_integer"}
+:::::
+::::::
+::::results
 {badge "proved"}[proved against the reference]
 
 dalek's {name curve25519_dalek.scalar.clamp_integer}`clamp_integer` and the reference
 {name x25519_ref.mask_scalar}`mask_scalar` have the same code, and their Lean translations
-are equal by `rfl`: {name X25519Sim.clamp_eq_mask}`clamp_eq_mask`.
-
-_The reference in Lean, as Aeneas translates it from the Rust port:_
-
-{leanSource "X25519Ref.Funs" "x25519_ref.mask_scalar"}
-
-:::fold "Lean: dalek's clamp_integer and the theorem"
-{docstring curve25519_dalek.scalar.clamp_integer}
+are equal by `rfl`.
 
 {docstring X25519Sim.clamp_eq_mask}
-:::
 ::::
-:::::
+:::::::
 
 # Decoding the u-coordinate
 %%%
@@ -127,19 +153,31 @@ tag := "rfc-decode"
 number := false
 %%%
 
-:::::card
-::::rfc (sections := "5")
-_Summary._ The u-coordinate is 32 little-endian bytes. The decoder masks the top bit of the
-last byte, and it accepts values from $`p` to $`2^{255} - 1` as if they were reduced
-modulo $`p`.
-
+:::::::card
+::::::cols
+:::::col "rfc" (sections := "5")
 > "implementations of X25519 (but not X448) MUST mask the most significant bit in the final byte."
 
 > "Implementations MUST accept non-canonical values and process them as if they had been reduced modulo the field prime."
+:::::
+:::::col "ref-rust"
+{rustItem "tracks/x25519/ref-hacspec/src/lib.rs" "fn decode_point("}
 
-(A. Langley, M. Hamburg, S. Turner, RFC 7748, section 5, `decodeUCoordinate`.)
-::::
-::::formal
+{rustOf "x25519_ref.decode_point"}
+:::::
+:::::col "ref-lean"
+{leanSource "X25519Ref.Funs" "x25519_ref.decode_point"}
+:::::
+:::::col "real-rust"
+{rustOf "curve25519_dalek.backend.serial.u64.field.FieldElement51.from_bytes"}
+:::::
+:::::col "real-lean"
+{leanText "curve25519_dalek.backend.serial.u64.field.FieldElement51.from_bytes"}
+
+{leanText "curve25519_dalek.backend.serial.u64.field.FieldElement51.from_bytes.load8_at"}
+:::::
+::::::
+::::results
 {badge "proved"}[proved against the reference]
 
 The reference {name x25519_ref.decode_point}`decode_point` returns $`(u \bmod 2^{255}, 1)` in
@@ -147,19 +185,13 @@ the field model ({name X25519Sim.decode_point_spec}`decode_point_spec`). This pr
 MUST rules for the translated reference, under the trusted field model. dalek's decoding
 gives the same field element: {name X25519Sim.from_bytes_z}`from_bytes_z`.
 
-_The reference in Lean, as Aeneas translates it from the Rust port:_
-
-{leanSource "X25519Ref.Funs" "x25519_ref.decode_point"}
-
-:::fold "Lean: the decoded value and the two theorems"
 {docstring X25519Sim.decodeU}
 
 {docstring X25519Sim.decode_point_spec}
 
 {docstring X25519Sim.from_bytes_z}
-:::
 ::::
-:::::
+:::::::
 
 # The ladder step
 %%%
@@ -167,37 +199,55 @@ tag := "rfc-step"
 number := false
 %%%
 
-:::::card
-::::rfc (sections := "5")
-_Summary._ One step of the Montgomery ladder doubles one projective point and adds the two
-points, with the constant $`a_{24} = 121665`. The RFC computes the new $`z_2` as follows.
+:::::::card
+::::::cols
+:::::col "rfc" (sections := "5")
+> "The constant a24 is (486662 - 2) / 4 = 121665 for curve25519/X25519"
 
-> `z_2 = E * (AA + a24 * E)`
+```
+A = x_2 + z_2
+AA = A^2
+B = x_2 - z_2
+BB = B^2
+E = AA - BB
+C = x_3 + z_3
+D = x_3 - z_3
+DA = D * A
+CB = C * B
+x_3 = (DA + CB)^2
+z_3 = x_1 * (DA - CB)^2
+x_2 = AA * BB
+z_2 = E * (AA + a24 * E)
+```
+:::::
+:::::col "ref-rust"
+{rustItem "tracks/x25519/ref-hacspec/src/lib.rs" "fn point_add_and_double("}
 
-(A. Langley, M. Hamburg, S. Turner, RFC 7748, section 5.)
-::::
-::::formal
+{rustOf "x25519_ref.point_add_and_double"}
+:::::
+:::::col "ref-lean"
+{leanSource "X25519Ref.Funs" "x25519_ref.point_add_and_double"}
+:::::
+:::::col "real-rust"
+{rustOf "curve25519_dalek.montgomery.differential_add_and_double"}
+:::::
+:::::col "real-lean"
+{leanText "curve25519_dalek.montgomery.differential_add_and_double"}
+:::::
+::::::
+::::results
 {badge "proved"}[proved against the reference]
 
 dalek's
 {name curve25519_dalek.montgomery.differential_add_and_double}`differential_add_and_double`
 and the reference {name x25519_ref.point_add_and_double}`point_add_and_double` compute the
 same four coordinates in $`\mathbb{Z}/p`, under limb bounds that carry from one step to the
-next: {name X25519Sim.differential_add_and_double_refines_proved}`differential_add_and_double_refines_proved`.
-dalek computes $`z_2 = E \cdot (121666\,E + BB)`. The two agree because $`AA = BB + E`.
-The {ref "x25519-ladder-step"}[previous chapter] explains the proof.
-
-_The reference in Lean, as Aeneas translates it from the Rust port:_
-
-{leanSource "X25519Ref.Funs" "x25519_ref.point_add_and_double"}
-
-:::fold "Lean: dalek's differential_add_and_double and the theorem"
-{docstring curve25519_dalek.montgomery.differential_add_and_double}
+next. dalek computes $`z_2 = E \cdot (121666\,E + BB)`. The two agree because
+$`AA = BB + E`. The {ref "x25519-ladder-step"}[previous chapter] explains the proof.
 
 {docstring X25519Sim.differential_add_and_double_refines_proved}
-:::
 ::::
-:::::
+:::::::
 
 # The ladder
 %%%
@@ -205,44 +255,94 @@ tag := "rfc-ladder"
 number := false
 %%%
 
-:::::card
-::::rfc (sections := "5")
-_Summary._ The ladder starts from $`(1, 0)` and $`(u, 1)` and reads the scalar bits from
-the top. For each bit, it swaps the two points when the bit changes, and runs one step. A
-last conditional swap ends the loop. The cswap "SHOULD be implemented in constant time".
+:::::::card
+::::::cols
+:::::col "rfc" (sections := "5")
+```
+x_1 = u
+x_2 = 1
+z_2 = 0
+x_3 = u
+z_3 = 1
+swap = 0
 
-(A. Langley, M. Hamburg, S. Turner, RFC 7748, section 5.)
-::::
-::::formal
+For t = bits-1 down to 0:
+    k_t = (k >> t) & 1
+    swap ^= k_t
+    // Conditional swap; see text below.
+    (x_2, x_3) = cswap(swap, x_2, x_3)
+    (z_2, z_3) = cswap(swap, z_2, z_3)
+    swap = k_t
+```
+
+```
+// Conditional swap; see text below.
+(x_2, x_3) = cswap(swap, x_2, x_3)
+(z_2, z_3) = cswap(swap, z_2, z_3)
+```
+
+> "The cswap function SHOULD be implemented in constant time"
+:::::
+:::::col "ref-rust"
+{rustItem "tracks/x25519/ref-hacspec/src/lib.rs" "fn swap("}
+
+{rustItem "tracks/x25519/ref-hacspec/src/lib.rs" "fn montgomery_ladder("}
+
+{rustOf "x25519_ref.swap"}
+
+{rustOf "x25519_ref.scalar_bit"}
+
+{rustOf "x25519_ref.ladder_step"}
+
+{rustOf "x25519_ref.ladder_loop"}
+
+{rustOf "x25519_ref.montgomery_ladder"}
+:::::
+:::::col "ref-lean"
+{leanSource "X25519Ref.Funs" "x25519_ref.swap"}
+
+{leanSource "X25519Ref.Funs" "x25519_ref.scalar_bit"}
+
+{leanSource "X25519Ref.Funs" "x25519_ref.ladder_step"}
+
+{leanSource "X25519Ref.Funs" "x25519_ref.ladder_loop"}
+
+{leanSource "X25519Ref.Funs" "x25519_ref.montgomery_ladder"}
+:::::
+:::::col "real-rust"
+{rustOf "curve25519_dalek.montgomery.MontgomeryPoint.mul_clamped"}
+
+{rustOf "curve25519_dalek.Shared1MontgomeryPoint.Insts.CoreOpsArithMulShared0ScalarMontgomeryPoint.mul"}
+:::::
+:::::col "real-lean"
+{leanText "curve25519_dalek.montgomery.MontgomeryPoint.mul_clamped"}
+
+{leanText "curve25519_dalek.Shared1MontgomeryPoint.Insts.CoreOpsArithMulShared0ScalarMontgomeryPoint.mul"}
+
+{leanText "curve25519_dalek.Shared1MontgomeryPoint.Insts.CoreOpsArithMulShared0ScalarMontgomeryPoint.mul_loop"}
+:::::
+::::::
+::::results
 {badge "proved"}[proved against the reference]
 
 The reference {name x25519_ref.montgomery_ladder}`montgomery_ladder` runs 256 steps from
 bit 255. dalek runs 255 steps from bit 254, with lazy swaps. The two runs agree up to a
-nonzero factor on each point if $`u \neq 0`: {name X25519Sim.LadderMath.ladder_rel}`ladder_rel` for the
-loop, {name X25519Sim.LadderMath.enc_ladder_extra_step}`enc_ladder_extra_step` for the
-extra step of the reference, and {name X25519Sim.LadderMath.ladder_zero}`ladder_zero` for
-$`u = 0`. {name X25519Sim.mul_clamped_refines}`mul_clamped_refines` puts them together for
-dalek's `mul_clamped`. The constant-time rule is a side-channel property, out of scope.
+nonzero factor on each point if $`u \neq 0`: `ladder_rel` for the loop,
+`enc_ladder_extra_step` for the extra step of the reference, and `ladder_zero` for $`u = 0`.
+`mul_clamped_refines` puts them together for dalek's `mul_clamped`. The constant-time rule is
+a side-channel property, out of scope.
 
-_The reference in Lean, as Aeneas translates it from the Rust port:_
+{docstring X25519Sim.mul_clamped_refines}
 
-{leanSource "X25519Ref.Funs" "x25519_ref.montgomery_ladder"}
-
-:::fold "Lean: the loop and the step of the reference, the invariant and the ladder theorem"
-{leanSource "X25519Ref.Funs" "x25519_ref.ladder_loop"}
-
-{leanSource "X25519Ref.Funs" "x25519_ref.ladder_step"}
-
+:::fold "The three ladder theorems"
 {docstring X25519Sim.LadderMath.ladder_rel}
 
 {docstring X25519Sim.LadderMath.enc_ladder_extra_step}
 
 {docstring X25519Sim.LadderMath.ladder_zero}
-
-{docstring X25519Sim.mul_clamped_refines}
 :::
 ::::
-:::::
+:::::::
 
 # Encoding the result
 %%%
@@ -250,16 +350,35 @@ tag := "rfc-encode"
 number := false
 %%%
 
-:::::card
-::::rfc (sections := "5")
-_Summary._ The ladder returns $`x_2 \cdot z_2^{p-2}`, which is $`x_2 / z_2` in the field.
-The encoder writes the canonical value as 32 little-endian bytes.
+:::::::card
+::::::cols
+:::::col "rfc" (sections := "5")
+```
+Return x_2 * (z_2^(p - 2))
+```
 
 > "For X25519, the unused, most significant bit MUST be zero."
+:::::
+:::::col "ref-rust"
+{rustItem "tracks/x25519/ref-hacspec/src/lib.rs" "fn encode_point("}
 
-(A. Langley, M. Hamburg, S. Turner, RFC 7748, section 5, `encodeUCoordinate`.)
-::::
-::::formal
+{rustOf "x25519_ref.encode_point"}
+:::::
+:::::col "ref-lean"
+{leanSource "X25519Ref.Funs" "x25519_ref.encode_point"}
+:::::
+:::::col "real-rust"
+{rustOf "curve25519_dalek.montgomery.ProjectivePoint.as_affine"}
+
+{rustOf "curve25519_dalek.backend.serial.u64.field.FieldElement51.to_bytes"}
+:::::
+:::::col "real-lean"
+{leanText "curve25519_dalek.montgomery.ProjectivePoint.as_affine"}
+
+{leanText "curve25519_dalek.backend.serial.u64.field.FieldElement51.to_bytes"}
+:::::
+::::::
+::::results
 {badge "proved"}[proved against the reference]
 
 The reference {name x25519_ref.encode_point}`encode_point` returns the bytes of
@@ -268,18 +387,11 @@ computes $`z^{p-2}`, which is $`z^{-1}` with $`0^{-1} = 0`, and `to_bytes` retur
 canonical value, for limbs below $`2^{52}` ({name X25519Sim.as_affine_spec}`as_affine_spec`).
 The ladder keeps its limbs below this bound.
 
-_The reference in Lean, as Aeneas translates it from the Rust port:_
-
-{leanSource "X25519Ref.Funs" "x25519_ref.encode_point"}
-
-:::fold "Lean: the two theorems"
-
 {docstring X25519Sim.encode_point_eq}
 
 {docstring X25519Sim.as_affine_spec}
-:::
 ::::
-:::::
+:::::::
 
 # The function X25519(k, u)
 %%%
@@ -287,31 +399,38 @@ tag := "rfc-x25519"
 number := false
 %%%
 
-:::::card
-::::rfc (sections := "5")
-_Summary._ X25519 takes a 32-byte scalar and a 32-byte u-coordinate. It decodes both, runs
-the ladder and encodes the result.
+:::::::card
+::::::cols
+:::::col "rfc" (sections := "5")
+> "first decode k and u and then perform the following procedure"
 
-(A. Langley, M. Hamburg, S. Turner, RFC 7748, section 5.)
-::::
-::::formal
+> "Finally, encode the resulting value as 32 or 56 bytes in little-endian order."
+:::::
+:::::col "ref-rust"
+{rustItem "tracks/x25519/ref-hacspec/src/lib.rs" "pub fn x25519_scalarmult("}
+
+{rustOf "x25519_ref.x25519_scalarmult"}
+:::::
+:::::col "ref-lean"
+{leanSource "X25519Ref.Funs" "x25519_ref.x25519_scalarmult"}
+:::::
+:::::col "real-rust"
+{rustOf "x25519_dalek.x25519.x25519"}
+:::::
+:::::col "real-lean"
+{leanSource "X25519Dalek.Funs" "x25519_dalek.x25519.x25519"}
+:::::
+::::::
+::::results
 {badge "proved"}[proved against the reference]
 
 For all inputs, x25519-dalek's {name x25519_dalek.x25519.x25519}`x25519` returns the bytes of
 the reference {name x25519_ref.x25519_scalarmult}`x25519_scalarmult`, with no panic, no
-overflow and no divergence: {name X25519Sim.x25519_refines}`x25519_refines`.
+overflow and no divergence.
 
 {docstring X25519Sim.x25519_refines}
-
-_The reference in Lean, as Aeneas translates it from the Rust port:_
-
-{leanSource "X25519Ref.Funs" "x25519_ref.x25519_scalarmult"}
-
-:::fold "Lean: x25519-dalek's x25519"
-{leanSource "X25519Dalek.Funs" "x25519_dalek.x25519.x25519"}
-:::
 ::::
-:::::
+:::::::
 
 # The shared secret
 %%%
@@ -319,14 +438,39 @@ tag := "rfc-shared"
 number := false
 %%%
 
-:::::card
-::::rfc (sections := "6.1")
-_Summary._ Alice computes the shared secret as $`X25519(a, K_B)` from her private bytes and
-Bob's public key, and Bob computes $`X25519(b, K_A)`.
+:::::::card
+::::::cols
+:::::col "rfc" (sections := "6.1")
+> "Using their generated values and the received input, Alice computes X25519(a, K\_B) and Bob computes X25519(b, K\_A)."
+:::::
+:::::col "ref-rust"
+{rustItem "tracks/x25519/ref-hacspec/src/lib.rs" "pub fn x25519_scalarmult("}
 
-(A. Langley, M. Hamburg, S. Turner, RFC 7748, section 6.1.)
-::::
-::::formal
+{rustOf "x25519_ref.x25519_scalarmult"}
+:::::
+:::::col "ref-lean"
+{leanSource "X25519Ref.Funs" "x25519_ref.x25519_scalarmult"}
+:::::
+:::::col "real-rust"
+{rustOf "x25519_dalek.x25519.StaticSecret.diffie_hellman"}
+
+{rustOf "x25519_dalek.x25519.SharedSecret.as_bytes"}
+
+{rustOf "x25519_dalek.x25519.EphemeralSecret.diffie_hellman"}
+
+{rustOf "x25519_dalek.x25519.ReusableSecret.diffie_hellman"}
+:::::
+:::::col "real-lean"
+{leanSource "X25519Dalek.Funs" "x25519_dalek.x25519.StaticSecret.diffie_hellman"}
+
+{leanSource "X25519Dalek.Funs" "x25519_dalek.x25519.SharedSecret.as_bytes"}
+
+{leanSource "X25519Dalek.Funs" "x25519_dalek.x25519.EphemeralSecret.diffie_hellman"}
+
+{leanSource "X25519Dalek.Funs" "x25519_dalek.x25519.ReusableSecret.diffie_hellman"}
+:::::
+::::::
+::::results
 {badge "proved"}[proved against the reference]
 
 `diffie_hellman` returns the bytes of `x25519_scalarmult` on each of the three secret types.
@@ -336,8 +480,7 @@ the arguments of `diffie_hellman` on. The extraction leaves out the conversion
 
 {docstring X25519Sim.static_diffie_hellman_as_bytes_refines}
 
-:::fold "Lean: x25519-dalek's StaticSecret::diffie_hellman and the three theorems"
-{leanSource "X25519Dalek.Funs" "x25519_dalek.x25519.StaticSecret.diffie_hellman"}
+:::fold "The theorems for the three secret types"
 {docstring X25519Sim.static_diffie_hellman_refines}
 
 {docstring X25519Sim.ephemeral_diffie_hellman_refines}
@@ -345,7 +488,7 @@ the arguments of `diffie_hellman` on. The extraction leaves out the conversion
 {docstring X25519Sim.reusable_diffie_hellman_refines}
 :::
 ::::
-:::::
+:::::::
 
 # The base point 9
 %%%
@@ -353,14 +496,27 @@ tag := "rfc-basepoint"
 number := false
 %%%
 
-:::::card
-::::rfc (sections := "6.1")
-_Summary._ The public key is $`X25519(a, 9)`, where 9 is the u-coordinate of the base point,
-encoded as a byte 9 followed by 31 zero bytes.
+:::::::card
+::::::cols
+:::::col "rfc" (sections := "6.1")
+> "9 is the u-coordinate of the base point and is encoded as a byte with value 9, followed by 31 zero bytes."
+:::::
+:::::col "ref-rust"
+{rustItem "tracks/x25519/ref-hacspec/src/lib.rs" "pub fn x25519_secret_to_public("}
 
-(A. Langley, M. Hamburg, S. Turner, RFC 7748, section 6.1.)
-::::
-::::formal
+{rustOf "x25519_ref.x25519_secret_to_public"}
+:::::
+:::::col "ref-lean"
+{leanSource "X25519Ref.Funs" "x25519_ref.x25519_secret_to_public"}
+:::::
+:::::col "real-rust"
+{rustOf "x25519_dalek.x25519.X25519_BASEPOINT_BYTES"}
+:::::
+:::::col "real-lean"
+{leanSource "X25519Dalek.Funs" "x25519_dalek.x25519.X25519_BASEPOINT_BYTES"}
+:::::
+::::::
+::::results
 {badge "proved"}[proved against the reference]
 
 dalek's constant `X25519_BASEPOINT_BYTES` is the base point of the reference
@@ -369,17 +525,11 @@ reference {name x25519_ref.x25519_secret_to_public}`x25519_secret_to_public`
 ({name X25519Sim.x25519_basepoint_refines}`x25519_basepoint_refines`). This covers the bare
 `x25519` call, not `PublicKey::from(&secret)`: see the {ref "rfc-public-key"}[next card].
 
-_The reference in Lean, as Aeneas translates it from the Rust port:_
-
-{leanSource "X25519Ref.Funs" "x25519_ref.x25519_secret_to_public"}
-
-:::fold "Lean: the two theorems"
 {docstring X25519Sim.basepoint_eq}
 
 {docstring X25519Sim.x25519_basepoint_refines}
-:::
 ::::
-:::::
+:::::::
 
 # The public key of a secret
 %%%
@@ -387,28 +537,52 @@ tag := "rfc-public-key"
 number := false
 %%%
 
-:::::card
-::::rfc (sections := "6.1")
-_Summary._ Alice transmits $`K_A = X25519(a, 9)` to Bob.
+:::::::card
+::::::cols
+:::::col "rfc" (sections := "6.1")
+> "Alice generates 32 random bytes in a\[0\] to a\[31\] and transmits K\_A = X25519(a, 9) to Bob"
+:::::
+:::::col "ref-rust"
+{rustItem "tracks/x25519/ref-hacspec/src/lib.rs" "pub fn x25519_secret_to_public("}
 
-(A. Langley, M. Hamburg, S. Turner, RFC 7748, section 6.1.)
-::::
-::::formal
+{rustOf "x25519_ref.x25519_secret_to_public"}
+:::::
+:::::col "ref-lean"
+{leanSource "X25519Ref.Funs" "x25519_ref.x25519_secret_to_public"}
+:::::
+:::::col "real-rust"
+{rustItem "tracks/x25519/real-x25519/x25519-dalek/src/x25519.rs" "impl<'a> From<&'a StaticSecret> for PublicKey"}
+
+{rustOf "curve25519_dalek.edwards.EdwardsPoint.mul_base_clamped"}
+
+{rustOf "curve25519_dalek.edwards.EdwardsPoint.to_montgomery"}
+:::::
+:::::col "real-lean"
+:::box "col-none"
+Aeneas did not translate `From<&StaticSecret> for PublicKey`.
+:::
+
+{leanText "curve25519_dalek.edwards.EdwardsPoint.mul_base_clamped"}
+
+{leanText "curve25519_dalek.edwards.EdwardsPoint.to_montgomery"}
+:::::
+::::::
+::::results
 {badge "open"}[open]
 
-x25519-dalek computes the public key with `PublicKey::from(&secret)`. That call goes through
+No theorem relates `PublicKey::from(&secret)` to the reference. That call goes through
 `EdwardsPoint::mul_base_clamped`, not through the ladder. With the feature
 `precomputed-tables`, it uses the precomputed base point table. The shared library proves the
 table ({name DalekSim.BasepointTable.basepoint_table}`basepoint_table`), after an edit by
 `shared/dalek/inline-table.py` that Lean does not check. It also proves a spec of
-`to_montgomery`. `mul_base_clamped` has no spec, so no theorem covers this API in track B. The fork track
-proves it for curve25519-dalek 5.0.0.
+`to_montgomery`. `mul_base_clamped` has no spec, so no theorem covers this API in track B. The
+fork track proves it for curve25519-dalek 5.0.0.
 
-:::fold "Lean: the base point table"
+:::fold "The base point table"
 {docstring DalekSim.BasepointTable.basepoint_table}
 :::
 ::::
-:::::
+:::::::
 
 # The all-zero check
 %%%
@@ -416,16 +590,37 @@ tag := "rfc-all-zero"
 number := false
 %%%
 
-:::::card
-::::rfc (sections := "6.1, 7")
-_Summary._ The RFC lets both parties check whether the shared secret is all zero, and
-abort if it is. One way is to OR all bytes and compare the result with 0.
-
+:::::::card
+::::::cols
+:::::col "rfc" (sections := "6.1, 7")
 > "Both MAY check, without leaking extra information about the value of K, whether K is the all-zero value and abort if so"
 
-(A. Langley, M. Hamburg, S. Turner, RFC 7748, section 6.1.)
-::::
-::::formal
+> "The check may be performed by ORing all the bytes together and checking whether the result is zero, as this eliminates standard side-channels in software implementations."
+:::::
+:::::col "ref-rust"
+:::box "col-none"
+hacspec-curve25519 has no function for this part.
+:::
+
+{rustOf "x25519_ref.x25519_is_all_zero"}
+:::::
+:::::col "ref-lean"
+{leanSource "X25519Ref.Funs" "x25519_ref.x25519_is_all_zero"}
+
+{leanSource "X25519Ref.Funs" "x25519_ref.x25519_is_all_zero_loop"}
+:::::
+:::::col "real-rust"
+{rustOf "x25519_dalek.x25519.SharedSecret.was_contributory"}
+
+{rustOf "x25519_dalek.curve25519_dalek.traits.IsIdentity.Blanket.is_identity"}
+:::::
+:::::col "real-lean"
+{leanSource "X25519Dalek.Funs" "x25519_dalek.x25519.SharedSecret.was_contributory"}
+
+{leanSource "X25519Dalek.Funs" "x25519_dalek.curve25519_dalek.traits.IsIdentity.Blanket.is_identity"}
+:::::
+::::::
+::::results
 {badge "proved"}[proved against the added check]
 
 The hacspec reference has no such check. The port adds
@@ -441,21 +636,13 @@ scope.
 
 {docstring X25519Sim.static_diffie_hellman_was_contributory_refines}
 
-_The reference in Lean, as Aeneas translates it from the check that the port adds:_
-
-{leanSource "X25519Ref.Funs" "x25519_ref.x25519_is_all_zero"}
-
-{leanSource "X25519Ref.Funs" "x25519_ref.x25519_is_all_zero_loop"}
-
-:::fold "Lean: dalek's was_contributory and the other two secret types"
-{leanSource "X25519Dalek.Funs" "x25519_dalek.x25519.SharedSecret.was_contributory"}
-
+:::fold "The theorems for the other two secret types"
 {docstring X25519Sim.ephemeral_diffie_hellman_was_contributory_refines}
 
 {docstring X25519Sim.reusable_diffie_hellman_was_contributory_refines}
 :::
 ::::
-:::::
+:::::::
 
 # Test vectors
 %%%
@@ -463,25 +650,55 @@ tag := "rfc-vectors"
 number := false
 %%%
 
-:::::card
-::::rfc (sections := "5.2, 6.1")
-_Summary._ Section 5.2 gives two input and output pairs, and an iterated test after 1, 1,000
-and 1,000,000 iterations. Section 6.1 gives the private keys, public keys and shared secret
-of Alice and Bob.
+:::::::card
+::::::cols
+:::::col "rfc" (sections := "5.2, 6.1")
+```
+Input scalar:
+  a546e36bf0527c9d3b16154b82465edd62144c0ac1fc5a18506a2244ba449ac4
+Input scalar as a number (base 10):
+  31029842492115040904895560451863089656
+  472772604678260265531221036453811406496
+Input u-coordinate:
+  e6db6867583030db3594c1a424b15f7c726624ec26b3353b10a903a6d0ab1c4c
+Input u-coordinate as a number (base 10):
+  34426434033919594451155107781188821651
+  316167215306631574996226621102155684838
+Output u-coordinate:
+  c3da55379de9c6908e94ea4df28d084f32eccf03491c71f754b4075577a28552
+```
+:::::
+:::::col "ref-rust"
+:::box "col-none"
+hacspec-curve25519 has no tests in this repository.
+:::
 
-(A. Langley, M. Hamburg, S. Turner, RFC 7748, sections 5.2 and 6.1.)
-::::
-::::formal
+{rustItem "tracks/x25519/ref-plain/src/lib.rs" "fn rfc7748_5_2_vector1("}
+:::::
+:::::col "ref-lean"
+{sourceLines "tracks/x25519/lean/Sim/RefVectors.lean" "-- RFC 7748 section 5.2, first vector."}
+:::::
+:::::col "real-rust"
+{rustItem "tracks/x25519/real-x25519/x25519-dalek/tests/x25519_tests.rs" "fn rfc7748_ladder_test1_vectorset1("}
+
+{rustItem "tracks/x25519/real-x25519/x25519-dalek/tests/x25519_tests.rs" "fn do_rfc7748_ladder_test1("}
+:::::
+:::::col "real-lean"
+:::box "col-none"
+No Lean code runs dalek on the vectors.
+:::
+:::::
+::::::
+::::results
 {badge "tested"}[tested]
 
-The Lean reference runs all vectors of section 6.1, the two pairs of section 5.2 and the
-iterated test after 1 and 1,000 iterations, with `#guard` in
+No theorem. The Lean reference runs all vectors of section 6.1, the two pairs of section 5.2
+and the iterated test after 1 and 1,000 iterations, with `#guard` in
 [`Sim/RefVectors.lean`](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/x25519/lean/Sim/RefVectors.lean).
 The Rust tests of the port run the same vectors. The test after 1,000,000 iterations is an
-ignored Rust test, because it runs for hours. These are tests, not theorems. The site build
-runs the `#guard` checks.
+ignored Rust test, because it runs for hours. The site build runs the `#guard` checks.
 ::::
-:::::
+:::::::
 
 # Not covered
 %%%
@@ -489,15 +706,40 @@ tag := "rfc-not-covered"
 number := false
 %%%
 
-:::::card
-::::rfc (sections := "4.2, 5.1, 6.1, 6.2, 7")
-_Summary._ The RFC also describes X448, side-channel considerations, the generation of 32
-random private bytes, and a key-derivation function of $`K`, $`K_A` and $`K_B`.
+:::::::card
+::::::cols
+:::::col "rfc" (sections := "4.2, 5.1, 6.1, 6.2, 7")
+> "Alice generates 32 random bytes in a\[0\] to a\[31\]"
 
-(A. Langley, M. Hamburg, S. Turner, RFC 7748.)
-::::
-::::formal
+> "Alice and Bob can then use a key-derivation function that includes K, K\_A, and K\_B to derive a symmetric key."
+
+> "It is important that the pattern of memory accesses and jumps not depend on the values of any of the bits of k."
+:::::
+:::::col "ref-rust"
+:::box "col-none"
+No code for this part.
+:::
+:::::
+:::::col "ref-lean"
+:::box "col-none"
+No code for this part.
+:::
+:::::
+:::::col "real-rust"
+:::box "col-none"
+No code for this part on this page.
+:::
+:::::
+:::::col "real-lean"
+:::box "col-none"
+No code for this part.
+:::
+:::::
+::::::
+::::results
 {badge "out"}[out of scope]
+
+No theorem.
 
 * Key generation. The reference does not describe it, and functional refinement cannot
   state that bytes are random.
@@ -506,7 +748,7 @@ random private bytes, and a key-derivation function of $`K`, $`K_A` and $`K_B`.
   uses `subtle` for constant-time code.
 * X448. Neither program has it.
 ::::
-:::::
+:::::::
 
 # Source of the RFC text
 %%%
@@ -516,6 +758,6 @@ number := false
 
 The quotes come from RFC 7748, _Elliptic Curves for Security_, by A. Langley, M. Hamburg
 and S. Turner, January 2016, an IRTF-stream RFC. Copyright (c) 2016 IETF Trust and the
-persons identified as the document authors. The quotes are short and unchanged, with the
-section of each one. The summaries are ours. Read the
+persons identified as the document authors. The quotes and the pseudocode are unchanged, and each
+card links to its sections. Read the
 [full text](https://www.rfc-editor.org/rfc/rfc7748) on rfc-editor.org.

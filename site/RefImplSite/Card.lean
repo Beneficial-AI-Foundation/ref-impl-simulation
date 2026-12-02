@@ -1,7 +1,7 @@
 import VersoManual
 
-/-! Blocks and inlines for the site: side-by-side cards of RFC text and Lean, folds and
-status badges. The site style sheet is attached to the card block. -/
+/-! Blocks and inlines for the site: cards with five foldable columns, folds and status badges.
+The site style sheet and the script of the columns are attached to the card block. -/
 
 open Lean (Json ToJson FromJson)
 open Verso Doc Elab ArgParse
@@ -20,8 +20,8 @@ def siteCss : String := r#"
   --site-lean-bg: #f7f8fc;
   --site-border: #dde1ea;
 }
-/* Wider pages than the Verso default of 47rem. Pages with side-by-side cards get most of
-   the window, because each card has two columns. */
+/* Wider pages than the Verso default of 47rem. Pages with cards get most of the window,
+   because each card has five columns. */
 html:root { --verso-content-max-width: 66rem; }
 main:has(.rfc-card) { --verso-content-max-width: 92rem; }
 /* On those pages, the text outside the cards keeps the normal width. */
@@ -55,28 +55,95 @@ main img[src="figures/x25519-fig1-callpath.svg"], main img[src="figures/x25519-f
 .site-tile:hover { border-color: var(--site-accent); }
 .site-tile p:first-child { font-weight: 600; font-size: 1.1em; }
 
-/* Side-by-side cards. */
-.rfc-card { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  border: 1px solid var(--site-border); border-radius: 10px; overflow: hidden;
-  margin: 1em 0 1.5em; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+/* Cards with five foldable columns: the RFC, the reference in Rust and in Lean, dalek in Rust
+   and in Lean. Open columns share the width. A folded column is a narrow strip. */
+.rfc-card { border: 1px solid var(--site-border); border-radius: 10px; overflow: hidden;
+  margin: 1em 0 1.5em; box-shadow: 0 1px 3px rgba(0,0,0,0.05); background: #fff; }
+.cols { display: flex; align-items: stretch; border-bottom: 1px solid var(--site-border); }
+.col { --col-fg: #555; --col-bg: #fff; flex: 1 1 0; min-width: 0; display: flex;
+  flex-direction: column; background: var(--col-bg);
+  border-right: 1px solid var(--site-border); }
+.col:last-child { border-right: none; }
+.col-rfc { --col-fg: var(--site-rfc); --col-bg: var(--site-rfc-bg); }
+.col-ref-rust, .col-ref-lean { --col-fg: #0b7285; }
+.col-real-rust, .col-real-lean { --col-fg: #6741d9; }
+.col-ref-lean, .col-real-lean { --col-bg: var(--site-lean-bg); }
+.col-head { all: unset; box-sizing: border-box; display: flex; align-items: center;
+  gap: 0.45em; width: 100%; padding: 0.5em 0.8em; cursor: pointer; font-size: 0.78em;
+  font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--col-fg);
+  border-bottom: 1px solid var(--site-border); }
+.col-head:hover { background: rgba(0,0,0,0.03); }
+.col-head:focus-visible { outline: 2px solid var(--site-accent); outline-offset: -2px; }
+.col-dot { width: 0.65em; height: 0.65em; border-radius: 50%; background: var(--col-fg);
+  flex: none; }
+.col-toggle { margin-left: auto; font-size: 1.25em; line-height: 1; font-weight: 400; }
+.col-toggle::before { content: "−"; }
+.col.folded .col-toggle::before { content: "+"; }
+.col-sub { font-size: 0.78em; color: #555; padding: 0.4em 1em 0; }
+.col-sub a { margin-right: 0.5em; }
+.col-body { padding: 0.3em 1em 0.8em; max-height: 46rem; overflow: auto; }
+.col-body blockquote { margin: 0.6em 0; padding: 0.1em 0 0.1em 0.9em;
+  border-left: 3px solid #e2c48a; color: #3d3d3d; }
+.col-body pre { font-size: 0.8em; white-space: pre-wrap; overflow-x: auto; }
+/* The highlighted Lean of {leanSource} has the size of the other code and wraps. */
+.col-body code.hl.lean.block { font-size: 0.8em; white-space: pre-wrap; }
+.col.folded { flex: 0 0 2.3rem; }
+.col.folded .col-sub, .col.folded .col-body { display: none; }
+.col.folded .col-head { writing-mode: vertical-rl; height: 100%; min-height: 9rem;
+  padding: 0.7em 0; justify-content: flex-start; border-bottom: none; }
+.col.folded .col-toggle { order: -1; margin: 0 0 0.3em; }
+/* A note that a column has no code for this part. */
+.col-none { font-style: italic; color: #666; margin: 0.8em 0; }
+/* The source of a piece of code: crate or module, file and lines. */
+figure.src { margin: 0.6em 0 1em; }
+figure.src figcaption { font-size: 0.75em; color: #666; margin-bottom: 0.25em;
+  overflow-wrap: anywhere; }
+figure.src figcaption a { color: inherit; text-decoration: none;
+  border-bottom: 1px dotted #999; }
+pre.src-code .cm { color: #7a7f87; }
+pre.src-code { background: #fff; border: 1px solid var(--site-border); border-radius: 6px;
+  padding: 0.5em 0.7em; margin: 0; line-height: 1.45; }
+/* The results under the columns. */
+.card-results { padding: 0.5em 1.1em 0.9em; }
+.side-label { font-size: 0.78em; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.06em; margin: 0.3em 0 0.6em; color: #2b8a3e; }
+/* Lean signatures wrap inside the cards and the folds instead of scrolling. */
+.rfc-card .namedocs pre.signature, details.site-fold .namedocs pre.signature {
+  white-space: pre-wrap; overflow-x: visible; }
+/* The buttons that fold or expand a column in all cards. */
+.col-bar { display: flex; flex-wrap: wrap; gap: 0.4em; align-items: center; font-size: 0.88em;
+  margin: 1em 0; }
+.col-bar button { border: 1px solid var(--site-border); background: #fff; color: #333;
+  border-radius: 999px; padding: 0.2em 0.9em; cursor: pointer; font: inherit; }
+.col-bar button[aria-pressed="true"] { background: #e7ecff; border-color: var(--site-accent); }
+/* When the content area, not the window, is narrow, the columns stack. A folded column is
+   one line. Verso makes <main> a container named main. */
+@container main (width < 52rem) {
+  .cols { flex-direction: column; }
+  .col { border-right: none; border-bottom: 1px solid var(--site-border); }
+  .col:last-child { border-bottom: none; }
+  .col.folded { flex: none; }
+  .col.folded .col-head { writing-mode: horizontal-tb; height: auto; min-height: 0;
+    padding: 0.5em 0.8em; }
+  .col.folded .col-toggle { order: 0; margin: 0 0 0 auto; }
+  .col-body { max-height: none; }
+}
+
+/* The two-sided card of the first page: RFC text on the left, code on the right
+   (`:::rfc` and `:::impl`). */
+.rfc-card:has(> .rfc-side) { display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 .rfc-side, .lean-side { padding: 0.6em 1.1em 0.9em; min-width: 0; }
 .rfc-side { background: var(--site-rfc-bg); border-right: 1px solid var(--site-border); }
 .lean-side { background: var(--site-lean-bg); }
-.side-label { font-size: 0.78em; font-weight: 700; text-transform: uppercase;
-  letter-spacing: 0.06em; margin: 0.3em 0 0.6em; }
 .rfc-side .side-label { color: var(--site-rfc); }
 .lean-side .side-label { color: var(--site-accent); }
 .side-label a { font-weight: 600; text-transform: none; letter-spacing: 0; margin-left: 0.5em; }
 .rfc-side blockquote { margin: 0.6em 0; padding: 0.1em 0 0.1em 0.9em;
   border-left: 3px solid #e2c48a; color: #3d3d3d; }
 .rfc-side pre, .lean-side pre { font-size: 0.85em; white-space: pre-wrap; overflow-x: auto; }
-/* Lean signatures wrap inside the cards and the folds instead of scrolling. */
-.lean-side .namedocs pre.signature, details.site-fold .namedocs pre.signature {
-  white-space: pre-wrap; overflow-x: visible; }
-/* Stack the two sides when the content area, not the window, is narrow. Verso makes
-   <main> a container named main. */
 @container main (width < 52rem) {
-  .rfc-card { grid-template-columns: minmax(0, 1fr); }
+  .rfc-card:has(> .rfc-side) { grid-template-columns: minmax(0, 1fr); }
   .rfc-side { border-right: none; border-bottom: 1px solid var(--site-border); }
 }
 
@@ -100,7 +167,55 @@ details.site-fold > .site-fold-body { padding: 0 0.8em 0.4em; }
 table.tabular { display: block; overflow-x: auto; max-width: 100%; }
 "#
 
--- A two-column card: an RFC side and a Lean side.
+/-- The script of the columns: a click on the head of a column folds or expands it, and a
+button of the bar does this for one column in all cards. -/
+def colsJs : String := r##"
+(function () {
+  function sync() {
+    document.querySelectorAll('.col-bar button[data-col]').forEach(function (b) {
+      var cs = document.querySelectorAll('.col[data-col="' + b.dataset.col + '"]');
+      var open = Array.prototype.every.call(cs, function (c) { return !c.classList.contains('folded'); });
+      b.setAttribute('aria-pressed', open ? 'true' : 'false');
+    });
+  }
+  function set(c, open) {
+    c.classList.toggle('folded', !open);
+    c.querySelector('.col-head').setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  function init() {
+    document.querySelectorAll('.col-head').forEach(function (h) {
+      h.addEventListener('click', function () {
+        var c = h.closest('.col');
+        set(c, c.classList.contains('folded'));
+        sync();
+      });
+    });
+    document.querySelectorAll('.col-bar button[data-col]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var cs = document.querySelectorAll('.col[data-col="' + b.dataset.col + '"]');
+        var open = Array.prototype.some.call(cs, function (c) { return c.classList.contains('folded'); });
+        cs.forEach(function (c) { set(c, open); });
+        sync();
+      });
+    });
+    sync();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+"##
+
+/-- The five columns: kind, title, the text under the title, and whether the column is open
+when the page loads. -/
+def colKinds : List (String × String × String × Bool) := [
+  ("rfc", "RFC 7748", "", true),
+  ("ref-rust", "Reference · Rust", "hacspec-curve25519 (ref-hacspec) and its port to plain Rust, x25519-ref (ref-plain), the input of Aeneas", true),
+  ("ref-lean", "Reference · Lean", "Aeneas translation of x25519-ref, module X25519Ref.Funs", false),
+  ("real-rust", "dalek · Rust", "x25519-dalek 2.0.1 and curve25519-dalek 4.2.0 as edited for extraction", true),
+  ("real-lean", "dalek · Lean", "Aeneas translation: modules X25519Dalek.Funs and Curve25519Dalek.Funs", false)
+]
+
+-- A card: five columns, then the results.
 block_extension Block.card where
   data := Json.null
   traverse _ _ _ := pure none
@@ -110,8 +225,77 @@ block_extension Block.card where
     some <| fun _ goB _ _ content => do
       pure {{<div class="rfc-card">{{← content.mapM goB}}</div>}}
   extraCss := [siteCss]
+  extraJs := [colsJs]
 
--- The RFC side of a card. The data is the RFC number and its sections.
+-- The row of columns of a card.
+block_extension Block.cols where
+  data := Json.null
+  traverse _ _ _ := pure none
+  toTeX := none
+  toHtml :=
+    open Verso.Output.Html in
+    some <| fun _ goB _ _ content => do
+      pure {{<div class="cols">{{← content.mapM goB}}</div>}}
+
+-- One column. The data is its kind and, for the RFC column, the RFC sections.
+block_extension Block.col (kind : String) (sections : List String) where
+  data := ToJson.toJson (kind, sections)
+  traverse _ _ _ := pure none
+  toTeX := none
+  toHtml :=
+    open Verso.Output.Html in
+    some <| fun _ goB _ data content => do
+      let .ok ((kind, sections) : String × List String) := FromJson.fromJson? data
+        | Verso.reportError "Bad data for a column"; pure .empty
+      let some (_, title, sub, open?) := colKinds.find? (·.1 == kind)
+        | Verso.reportError s!"Unknown column kind {kind}"; pure .empty
+      let links : Array Html := sections.toArray.map fun s =>
+        {{<a href={{s!"https://www.rfc-editor.org/rfc/rfc7748#section-{s}"}}>{{s!"§{s}"}}</a>}}
+      let subHtml : Html :=
+        if kind == "rfc" then {{<div class="col-sub">{{links}}</div>}}
+        else {{<div class="col-sub">{{sub}}</div>}}
+      let cls := s!"col col-{kind}" ++ (if open? then "" else " folded")
+      pure {{
+        <section class={{cls}} data-col={{kind}}>
+          <button type="button" class="col-head" aria-expanded={{if open? then "true" else "false"}}
+            title="Fold or expand this column">
+            <span class="col-dot"></span>
+            <span class="col-title">{{title}}</span>
+            <span class="col-toggle" aria-hidden="true"></span>
+          </button>
+          {{subHtml}}
+          <div class="col-body">{{← content.mapM goB}}</div>
+        </section>
+      }}
+
+-- The results under the columns of a card.
+block_extension Block.results where
+  data := Json.null
+  traverse _ _ _ := pure none
+  toTeX := none
+  toHtml :=
+    open Verso.Output.Html in
+    some <| fun _ goB _ _ content => do
+      pure {{
+        <div class="card-results">
+          <div class="side-label">"Results that relate the reference and dalek"</div>
+          {{← content.mapM goB}}
+        </div>
+      }}
+
+-- The bar of buttons that fold or expand one column in all cards.
+block_extension Block.colBar where
+  data := Json.null
+  traverse _ _ _ := pure none
+  toTeX := none
+  toHtml :=
+    open Verso.Output.Html in
+    some <| fun _ _ _ _ _ => do
+      let buttons : Array Html := colKinds.toArray.map fun (kind, title, _, _) =>
+        {{<button type="button" data-col={{kind}}>{{Html.text true title}}</button>}}
+      pure {{<div class="col-bar"><span>"Columns in all cards:"</span>{{buttons}}</div>}}
+
+-- The RFC side of a two-sided card. The data is the RFC number and its sections.
 block_extension Block.rfcSide (rfc : Nat) (sections : List String) where
   data := ToJson.toJson (rfc, sections)
   traverse _ _ _ := pure none
@@ -126,21 +310,6 @@ block_extension Block.rfcSide (rfc : Nat) (sections : List String) where
       pure {{
         <div class="rfc-side">
           <div class="side-label">{{s!"RFC {rfc}"}}{{links}}</div>
-          {{← content.mapM goB}}
-        </div>
-      }}
-
--- The Lean side of a card.
-block_extension Block.leanSide where
-  data := Json.null
-  traverse _ _ _ := pure none
-  toTeX := none
-  toHtml :=
-    open Verso.Output.Html in
-    some <| fun _ goB _ _ content => do
-      pure {{
-        <div class="lean-side">
-          <div class="side-label">"Lean"</div>
           {{← content.mapM goB}}
         </div>
       }}
@@ -183,6 +352,45 @@ inline_extension Inline.badge (kind : String) where
       let .str k := data | Verso.reportError "Bad data for a badge"; pure .empty
       pure {{<span class={{s!"badge badge-{k}"}}>{{← content.mapM goI}}</span>}}
 
+structure StringArg where
+  value : String
+
+instance : FromArgs StringArg DocElabM where
+  fromArgs := StringArg.mk <$> .positional' `value
+
+structure ColConfig where
+  kind : String
+  sections : String
+
+instance : FromArgs ColConfig DocElabM where
+  fromArgs := ColConfig.mk <$> .positional' `kind <*> .namedD' `sections ""
+
+/-- `:::card` holds a `:::cols` block and a `:::results` block, or the two sides `:::rfc` and
+`:::impl`. -/
+@[directive]
+def card : DirectiveExpanderOf Unit
+  | (), stxs => do
+    let args ← stxs.mapM elabBlock
+    ``(Verso.Doc.Block.other Block.card #[$args,*])
+
+/-- `:::cols` holds the five `:::col` blocks of a card, in order. -/
+@[directive]
+def cols : DirectiveExpanderOf Unit
+  | (), stxs => do
+    let args ← stxs.mapM elabBlock
+    ``(Verso.Doc.Block.other Block.cols #[$args,*])
+
+/-- `:::col "rfc" (sections := "5, 6.1")` is one column. The kinds are `rfc`, `ref-rust`,
+`ref-lean`, `real-rust` and `real-lean`. -/
+@[directive]
+def col : DirectiveExpanderOf ColConfig
+  | cfg, stxs => do
+    unless colKinds.any (·.1 == cfg.kind) do
+      throwError "unknown column kind {cfg.kind}"
+    let sections := cfg.sections.splitOn "," |>.map (·.trimAscii.toString) |>.filter (!·.isEmpty)
+    let args ← stxs.mapM elabBlock
+    ``(Verso.Doc.Block.other (Block.col $(Lean.quote cfg.kind) $(Lean.quote sections)) #[$args,*])
+
 structure RfcConfig where
   rfc : Nat
   sections : String
@@ -190,20 +398,8 @@ structure RfcConfig where
 instance : FromArgs RfcConfig DocElabM where
   fromArgs := RfcConfig.mk <$> .namedD' `rfc 7748 <*> .namedD' `sections ""
 
-structure StringArg where
-  value : String
-
-instance : FromArgs StringArg DocElabM where
-  fromArgs := StringArg.mk <$> .positional' `value
-
-/-- `:::card` holds an `:::rfc` block and a `:::formal` block. -/
-@[directive]
-def card : DirectiveExpanderOf Unit
-  | (), stxs => do
-    let args ← stxs.mapM elabBlock
-    ``(Verso.Doc.Block.other Block.card #[$args,*])
-
-/-- `:::rfc (sections := "5, 6.1")` is the RFC side of a card. -/
+/-- `:::rfc (sections := "5, 6.1")` is the RFC side of a two-sided card, next to an `:::impl`
+side. -/
 @[directive]
 def rfc : DirectiveExpanderOf RfcConfig
   | cfg, stxs => do
@@ -211,12 +407,17 @@ def rfc : DirectiveExpanderOf RfcConfig
     let args ← stxs.mapM elabBlock
     ``(Verso.Doc.Block.other (Block.rfcSide $(Lean.quote cfg.rfc) $(Lean.quote sections)) #[$args,*])
 
-/-- `:::formal` is the Lean side of a card. -/
+/-- `:::results` holds the theorems that relate the reference and dalek for a card. -/
 @[directive]
-def formal : DirectiveExpanderOf Unit
+def results : DirectiveExpanderOf Unit
   | (), stxs => do
     let args ← stxs.mapM elabBlock
-    ``(Verso.Doc.Block.other Block.leanSide #[$args,*])
+    ``(Verso.Doc.Block.other Block.results #[$args,*])
+
+/-- `{colBar}` shows the buttons that fold or expand one column in all cards. -/
+@[block_command]
+def colBar : BlockCommandOf Unit
+  | () => ``(Verso.Doc.Block.other Block.colBar #[])
 
 /-- `:::fold "summary"` hides its content under the summary. -/
 @[directive]

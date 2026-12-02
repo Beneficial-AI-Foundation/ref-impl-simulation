@@ -1,0 +1,287 @@
+import VersoManual
+
+/-! Rust and Lean source text, read from the files of the repository when the site builds.
+
+The block commands of this file copy code from the real files, so the site cannot drift from
+them. Each one fails the build if it does not find the code.
+
+* `{rustItem "path" "start"}` shows the Rust item whose first line starts with `start`, up to
+  its closing brace, with the `///` and `#[...]` lines above it.
+* `{rustOf "lean.name"}` shows the Rust function that Aeneas translated to the Lean
+  definition `lean.name`. It reads the `Source:` line that Aeneas writes in the docstring.
+* `{leanText "lean.name"}` shows the source text of a Lean declaration, without highlighting.
+* `{sourceLines "path" "start"}` shows the lines of any file from the line that starts with
+  `start` to the next empty line.
+
+Paths are relative to the repository root. Lake runs Lean in `site/`, so the files are read
+from `../`. -/
+
+open Lean Elab
+open Verso Doc Elab ArgParse
+open Verso.Genre (Manual)
+open Verso.Genre.Manual
+open Verso.Output (Html)
+
+namespace RefImplSite
+
+/-- The repository on GitHub, for the links to the source files. -/
+def repoBlob : String := "https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/"
+
+/-- The repository root, relative to the folder in which Lake runs Lean. -/
+def repoRoot : System.FilePath := ".."
+
+/-- The lines of the code, with the comment lines in a `span` of class `cm`: Rust lines that
+start with `//`, and Lean block comments that start a line with `/-` and end a line with
+`-/`. Only the style changes, not the text. -/
+def commentSpans (code : String) : Verso.Output.Html := Id.run do
+  let mut out : Array Verso.Output.Html := #[]
+  let mut inBlock := false
+  for l in code.splitOn "\n" do
+    let t := l.trimAscii.toString
+    let start := !inBlock && t.startsWith "/-"
+    let isComment := inBlock || start || t.startsWith "//" || t.startsWith "--"
+    if start then inBlock := true
+    if inBlock && (t.endsWith "-/") then inBlock := false
+    let line : Verso.Output.Html := .text true l
+    out := out.push (if isComment then .tag "span" #[("class", "cm")] line else line)
+    out := out.push (.text true "\n")
+  return .seq (out.pop)
+
+-- A block of source code with a caption that names its origin. The data is the caption, the
+-- link to the source and the code. Without code, the block wraps its content (highlighted Lean).
+block_extension Block.source (caption : String) (url : String) (code : String) where
+  data := ToJson.toJson (caption, url, code)
+  traverse _ _ _ := pure none
+  toTeX := none
+  toHtml :=
+    open Verso.Output.Html in
+    some <| fun _ goB _ data content => do
+      let .ok ((caption, url, code) : String × String × String) := FromJson.fromJson? data
+        | Verso.reportError "Bad data for a source block"; pure .empty
+      let body : Html ←
+        if code.isEmpty then Html.seq <$> content.mapM goB
+        else pure {{<pre class="src-code"><code>{{commentSpans code}}</code></pre>}}
+      pure {{
+        <figure class="src">
+          <figcaption><a href={{url}}>{{caption}}</a></figcaption>
+          {{body}}
+        </figure>
+      }}
+
+/-- Lines `first` to `last` (1-based, inclusive) of a text. -/
+def sliceLines (lines : Array String) (first last : Nat) : Array String :=
+  lines.extract (first - 1) last
+
+/-- Remove the indentation that all non-empty lines share. -/
+def dedent (lines : Array String) : String :=
+  let indent (l : String) : Nat := (l.toList.takeWhile (· == ' ')).length
+  let ws := lines.filter (!·.trimAscii.isEmpty) |>.map indent
+  let n := ws.foldl min (ws[0]?.getD 0)
+  "\n".intercalate (lines.map (fun l => String.ofList (l.toList.drop n))).toList
+
+/-- The first line of the item: move up over the doc comments and attributes above `line`
+(1-based). -/
+def itemStart (lines : Array String) (line : Nat) : Nat := Id.run do
+  let mut i := line
+  while i > 1 do
+    let prev := (lines[i - 2]!).trimAscii.toString
+    if prev.startsWith "///" || prev.startsWith "#[" then i := i - 1 else break
+  return i
+
+/-- The last line of the item that starts at `line` (1-based): the line of the brace that
+closes the first opening brace, or the first `;` at depth 0 if no brace comes before it. Skips
+`//` comments, strings and character literals. -/
+def itemEnd (lines : Array String) (line : Nat) : Option Nat := Id.run do
+  let mut depth : Nat := 0
+  let mut opened := false
+  for i in [line - 1:lines.size] do
+    let cs := (lines[i]!).toList.toArray
+    let mut j := 0
+    let mut inStr := false
+    while j < cs.size do
+      let c := cs[j]!
+      if inStr then
+        if c == '\\' then j := j + 1
+        else if c == '"' then inStr := false
+      else if c == '/' && cs[j + 1]? == some '/' then break
+      else if c == '"' then inStr := true
+      else if c == '\'' && cs[j + 2]? == some '\'' then j := j + 2
+      else if c == '{' then depth := depth + 1; opened := true
+      else if c == '}' then
+        depth := depth - 1
+        if opened && depth == 0 then return some (i + 1)
+      else if c == ';' && !opened && depth == 0 then return some (i + 1)
+      j := j + 1
+  return none
+
+/-- The crate name and version of the `Cargo.toml` nearest to `file` (a path relative to the
+repository root), and the path of the crate folder. -/
+partial def crateOf (file : System.FilePath) : IO (Option (String × String)) := do
+  let rec go (dir : System.FilePath) : IO (Option (String × String)) := do
+    let toml := repoRoot / dir / "Cargo.toml"
+    if ← toml.pathExists then
+      let text ← IO.FS.readFile toml
+      let pkg := (text.splitOn "[package]")[1]?.getD ""
+      let field (k : String) : Option String :=
+        (pkg.splitOn "\n").findSome? fun l =>
+          let l := l.trimAscii.toString
+          if l.startsWith (k ++ " ") || l.startsWith (k ++ "=") then
+            (l.splitOn "\"")[1]?
+          else none
+      if let (some n, some v) := (field "name", field "version") then
+        return some (n, v)
+    match dir.parent with
+    | some p => if p.toString.isEmpty || p == dir then pure none else go p
+    | none => pure none
+  go (file.parent.getD ".")
+
+/-- The caption and the link of lines `first` to `last` of the Rust file `file`. -/
+def rustCaption (file : String) (first last : Nat) : IO (String × String) := do
+  let crate ← match ← crateOf file with
+    | some (n, v) => pure s!"{n} {v}"
+    | none => pure "no crate"
+  pure (s!"{crate} · {file}, lines {first}–{last}", s!"{repoBlob}{file}#L{first}-L{last}")
+
+def readLines (file : String) : DocElabM (Array String) := do
+  let path := repoRoot / file
+  unless ← path.pathExists do throwError "{file} does not exist"
+  return (← IO.FS.readFile path).splitOn "\n" |>.toArray
+
+/-- Lines `first` to `last` of a Rust file, extended up over doc comments and attributes, as a
+source block. Fails if the text does not contain `needle`. -/
+def rustBlock (file : String) (first last : Nat) (needle : String) : DocElabM Term := do
+  let lines ← readLines file
+  unless last ≤ lines.size do throwError "{file} has fewer than {last} lines"
+  let first := itemStart lines first
+  let code := dedent (sliceLines lines first last)
+  unless (code.splitOn needle).length > 1 do
+    throwError "{file}, lines {first}-{last}, does not contain `{needle}`"
+  let (caption, url) ← rustCaption file first last
+  ``(Verso.Doc.Block.other (Block.source $(quote caption) $(quote url) $(quote code)) #[])
+
+structure RustItemArgs where
+  file : String
+  start : String
+
+instance : FromArgs RustItemArgs DocElabM where
+  fromArgs := RustItemArgs.mk <$> .positional' `file <*> .positional' `start
+
+/-- `{rustItem "tracks/x25519/ref-hacspec/src/lib.rs" "fn mask_scalar("}` shows the Rust item
+whose first line, without indentation, starts with the given text. Exactly one line must
+match. -/
+@[block_command]
+def rustItem : BlockCommandOf RustItemArgs
+  | args => do
+    let lines ← readLines args.file
+    let hits := (List.range lines.size).filter fun i =>
+      (lines[i]!).trimAsciiStart.toString.startsWith args.start
+    let i ← match hits with
+      | [i] => pure (i + 1)
+      | [] => throwError "no line of {args.file} starts with `{args.start}`"
+      | _ => throwError "{hits.length} lines of {args.file} start with `{args.start}`"
+    let some last := itemEnd lines i
+      | throwError "{args.file}: the item at line {i} does not end"
+    rustBlock args.file i last args.start
+
+structure NameArg where
+  name : String
+
+instance : FromArgs NameArg DocElabM where
+  fromArgs := NameArg.mk <$> .positional' `name
+
+/-- The module of an imported declaration, or of the current module. -/
+def moduleOf (n : Name) : DocElabM Name := do
+  let env ← getEnv
+  match env.getModuleIdxFor? n with
+  | some idx => pure env.header.moduleNames[idx.toNat]!
+  | none => throwError "{n} is not imported"
+
+/-- The folder, relative to the repository root, that holds the Lean files of a module root. -/
+def leanRoot : String → Option String
+  | "Curve25519Dalek" | "DalekSim" => some "shared/dalek/lean"
+  | "X25519Ref" | "X25519Dalek" | "Sim" => some "tracks/x25519/lean"
+  | _ => none
+
+/-- The folder, relative to the repository root, against which Aeneas wrote the `Source:`
+paths of the modules under a module root. -/
+def rustRoot : String → Option String
+  | "Curve25519Dalek" => some "tracks/x25519/real-dalek"
+  | "X25519Ref" => some "tracks/x25519/ref-plain"
+  | "X25519Dalek" => some "tracks/x25519/real-x25519"
+  | _ => none
+
+def moduleRoot (mod : Name) : String :=
+  (mod.components.head?.map (·.toString)).getD ""
+
+/-- `{rustOf "curve25519_dalek.scalar.clamp_integer"}` shows the Rust function that Aeneas
+translated to this Lean definition. The docstring that Aeneas writes names the function and
+its lines: `[curve25519_dalek::scalar::clamp_integer]: Source: 'path', lines 1415:0-1420:1`. -/
+@[block_command]
+def rustOf : BlockCommandOf NameArg
+  | arg => do
+    let name := arg.name.toName
+    let mod ← moduleOf name
+    let some doc ← findDocString? (← getEnv) name
+      | throwError "{name} has no docstring"
+    let rustName := ((doc.splitOn "[")[1]?.bind (·.splitOn "]" |>.head?)).getD ""
+    let fnName := (rustName.splitOn "::").getLast!
+    let some src := (doc.splitOn "Source: '")[1]?
+      | throwError "the docstring of {name} has no `Source:` line"
+    let path := (src.splitOn "'").head!
+    let range := ((src.splitOn "lines ")[1]?.getD "").trimAscii.toString
+    let first := ((range.splitOn ":").head!).toNat!
+    let last := (((range.splitOn "-")[1]?.getD "").splitOn ":").head!.toNat!
+    if first == 0 || last < first then throwError "{name}: bad source range `{range}`"
+    let base ← match rustRoot (moduleRoot mod) with
+      | some b => pure b
+      | none => throwError "no Rust folder is known for the module {mod}"
+    let file := if path.startsWith "tracks/" then path else s!"{base}/{path}"
+    rustBlock file first last s!" {fnName}"
+
+/-- `{leanText "curve25519_dalek.scalar.clamp_integer"}` shows the source text of a Lean
+declaration, read from its file at the lines that Lean records for it. -/
+@[block_command]
+def leanText : BlockCommandOf NameArg
+  | arg => do
+    let name := arg.name.toName
+    let mod ← moduleOf name
+    let some root := leanRoot (moduleRoot mod)
+      | throwError "no Lean folder is known for the module {mod}"
+    let some ranges ← findDeclarationRanges? name
+      | throwError "{name} has no declaration range"
+    let file := (mod.components.foldl (fun p c => p / c.toString) (root : System.FilePath))
+      |>.addExtension "lean" |>.toString
+    let lines ← readLines file
+    let first := ranges.range.pos.line
+    let last := ranges.range.endPos.line
+    let code := dedent (sliceLines lines first last)
+    let shortName := (name.componentsRev.head?.map (·.toString)).getD ""
+    unless (code.splitOn shortName).length > 1 do
+      throwError "{file}, lines {first}-{last}, does not contain `{shortName}`"
+    let caption := s!"{mod} · {file}, lines {first}–{last}"
+    let url := s!"{repoBlob}{file}#L{first}-L{last}"
+    ``(Verso.Doc.Block.other (Block.source $(quote caption) $(quote url) $(quote code)) #[])
+
+/-- `{sourceLines "tracks/x25519/lean/Sim/RefVectors.lean" "-- RFC 7748 section 5.2, first"}`
+shows the lines of a file from the one line that starts with the given text, without
+indentation, to the next empty line. -/
+@[block_command]
+def sourceLines : BlockCommandOf RustItemArgs
+  | args => do
+    let lines ← readLines args.file
+    let hits := (List.range lines.size).filter fun i =>
+      (lines[i]!).trimAsciiStart.toString.startsWith args.start
+    let i ← match hits with
+      | [i] => pure i
+      | [] => throwError "no line of {args.file} starts with `{args.start}`"
+      | _ => throwError "{hits.length} lines of {args.file} start with `{args.start}`"
+    let mut j := i
+    while j + 1 < lines.size && !(lines[j + 1]!).trimAscii.isEmpty do j := j + 1
+    let (first, last) := (i + 1, j + 1)
+    let code := dedent (sliceLines lines first last)
+    let (caption, url) ←
+      if args.file.endsWith ".rs" then rustCaption args.file first last
+      else pure (s!"{args.file}, lines {first}–{last}", s!"{repoBlob}{args.file}#L{first}-L{last}")
+    ``(Verso.Doc.Block.other (Block.source $(quote caption) $(quote url) $(quote code)) #[])
+
+end RefImplSite
