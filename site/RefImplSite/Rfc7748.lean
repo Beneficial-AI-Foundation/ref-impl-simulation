@@ -113,7 +113,21 @@ number := false
 :::::::card
 ::::::cols
 :::::col "rfc" (sections := "5")
-> "set the three least significant bits of the first byte and the most significant bit of the last to zero, set the second most significant bit of the last byte to 1"
+> "For X25519, in order to decode 32 random bytes as an integer scalar, set the three least significant bits of the first byte and the most significant bit of the last to zero, set the second most significant bit of the last byte to 1 and, finally, decode as little-endian. This means that the resulting integer is of the form 2^254 plus eight times a value between 0 and 2^251 - 1 (inclusive)."
+
+```
+def decodeScalar25519(k):
+    k_list = [ord(b) for b in k]
+    k_list[0] &= 248
+    k_list[31] &= 127
+    k_list[31] |= 64
+    return decodeLittleEndian(k_list, 255)
+```
+
+```
+def decodeLittleEndian(b, bits):
+    return sum([b[i] << 8*i for i in range((bits+7)/8)])
+```
 :::::
 :::::col "ref-rust"
 {rustItem "tracks/x25519/ref-hacspec/src/lib.rs" "fn mask_scalar("}
@@ -159,6 +173,20 @@ number := false
 > "implementations of X25519 (but not X448) MUST mask the most significant bit in the final byte."
 
 > "Implementations MUST accept non-canonical values and process them as if they had been reduced modulo the field prime."
+
+```
+def decodeLittleEndian(b, bits):
+    return sum([b[i] << 8*i for i in range((bits+7)/8)])
+
+def decodeUCoordinate(u, bits):
+    u_list = [ord(b) for b in u]
+    # Ignore any unused bits.
+    if bits % 8:
+        u_list[-1] &= (1<<(bits%8))-1
+    return decodeLittleEndian(u_list, bits)
+```
+
+> "Here, the "bits" parameter should be set to 255 for X25519 and 448 for X448"
 :::::
 :::::col "ref-rust"
 {rustItem "tracks/x25519/ref-hacspec/src/lib.rs" "fn decode_point("}
@@ -357,7 +385,14 @@ number := false
 Return x_2 * (z_2^(p - 2))
 ```
 
-> "For X25519, the unused, most significant bit MUST be zero."
+> "Finally, encode the resulting value as 32 or 56 bytes in little-endian order. For X25519, the unused, most significant bit MUST be zero."
+
+```
+def encodeUCoordinate(u, bits):
+    u = u % p
+    return ''.join([chr((u >> 8*i) & 0xff)
+                    for i in range((bits+7)/8)])
+```
 :::::
 :::::col "ref-rust"
 {rustItem "tracks/x25519/ref-hacspec/src/lib.rs" "fn encode_point("}
@@ -758,6 +793,7 @@ number := false
 
 The quotes come from RFC 7748, _Elliptic Curves for Security_, by A. Langley, M. Hamburg
 and S. Turner, January 2016, an IRTF-stream RFC. Copyright (c) 2016 IETF Trust and the
-persons identified as the document authors. The quotes and the pseudocode are unchanged, and each
-card links to its sections. Read the
+persons identified as the document authors. The quotes, the pseudocode and the Python code are unchanged,
+and each card links to its sections. The Python code comes from the code components of the
+RFC (between `<CODE BEGINS>` and `<CODE ENDS>`). Read the
 [full text](https://www.rfc-editor.org/rfc/rfc7748) on rfc-editor.org.
