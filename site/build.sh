@@ -30,5 +30,5 @@ lake build
 # Verso writes into the existing output and keeps old files, so start from an empty output.
 rm -rf _out/figures _out/html-multi
 mkdir -p _out/figures
-cp ../blog/figures/*.svg _out/figures/
+cp figures/*.svg _out/figures/
 lake exe refImplSite
