@@ -57,8 +57,10 @@ The badges name the claim:
 * {badge "out"}[out of scope] Functional refinement cannot state it, or neither program has
   it.
 
-A proved card covers the public functions that its theorem names, on their whole call path.
-It does not cover other functions that compute the same value. For example, the public key
+A proved card covers the values that the public functions named in its theorem return, on
+their whole call path. The theorems are about return values. They do not cover side effects,
+for example the erasure of an `EphemeralSecret` when Rust drops it. They do not cover other
+functions that compute the same value. For example, the public key
 from `x25519(k, X25519_BASEPOINT_BYTES)` is proved. The public key from
 `PublicKey::from(&StaticSecret)` is open, because dalek computes it on the Edwards curve and
 Aeneas did not translate that function.
