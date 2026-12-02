@@ -373,35 +373,9 @@ cswap(swap, x_2, x_3):
 ::::results
 {badge "proved"}[proved against the reference]
 
-{statement "X25519Sim.mul_clamped_refines"}
+{statement "X25519Sim.montgomery_ladder_refines"}
 
-{statement "X25519Sim.LadderMath.ladder_rel"}
-
-{statement "X25519Sim.LadderMath.enc_ladder_extra_step"}
-
-{statement "X25519Sim.LadderMath.ladder_zero"}
-
-{leanText "X25519Sim.LadderMath.Pt"}
-
-{leanText "X25519Sim.LadderMath.dbl"}
-
-{leanText "X25519Sim.LadderMath.dadd"}
-
-{leanText "X25519Sim.LadderMath.pad"}
-
-{leanText "X25519Sim.LadderMath.cswap"}
-
-{leanText "X25519Sim.LadderMath.lstep"}
-
-{leanText "X25519Sim.LadderMath.ladder"}
-
-{leanText "X25519Sim.LadderMath.smul"}
-
-{leanText "X25519Sim.LadderMath.Rel"}
-
-{leanText "X25519Sim.LadderMath.Degenerate"}
-
-{leanText "X25519Sim.LadderMath.enc"}
+{leanText "X25519Sim.decodeU"}
 ::::
 :::::::
 
