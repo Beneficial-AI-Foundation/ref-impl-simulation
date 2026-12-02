@@ -278,7 +278,6 @@ block_extension Block.results where
     some <| fun _ goB _ _ content => do
       pure {{
         <div class="card-results">
-          <div class="side-label">"Results that relate the reference and dalek"</div>
           {{← content.mapM goB}}
         </div>
       }}
