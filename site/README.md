@@ -83,6 +83,10 @@ python3 -m http.server 8765 --directory site/_out/html-multi
 
 `scripts/check-links.py` checks the links and images of the output.
 
+`scripts/check-rfc-quotes.py` checks that every quote and code block in the RFC columns of
+the RFC 7748 chapter occurs in `rfc7748.txt`, the text of the RFC. Any other text in an RFC
+column is an error. `build.sh` runs it first.
+
 ## CI
 
 `.github/workflows/docs.yml` builds the site for each pull request to `main` that touches
