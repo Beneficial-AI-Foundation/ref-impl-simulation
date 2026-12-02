@@ -44,7 +44,7 @@ No proof shows that the reference itself follows RFC 7748. Review and the RFC te
 support it.
 :::
 
-This chapter applies the {ref "method"}[refinement method] to X25519
+This chapter applies the [refinement method](./) to X25519
 ([RFC 7748](https://www.rfc-editor.org/rfc/rfc7748)). The reference $`S` is the
 [hacspec specification of curve25519](https://github.com/hacspec/specs/blob/c511110d6f4bb4628da193a2c8e44c928d9555b8/curve25519/src/curve25519.rs).
 The implementation $`I` is
@@ -92,7 +92,7 @@ element is five 64-bit limbs in radix $`2^{51}`.
 {docstring X25519Sim.diffie_hellman_was_contributory_refines}
 :::
 
-In the notation of the {ref "method"}[refinement method], $`R_{in}` is equality of the
+In the notation of the [refinement method](./), $`R_{in}` is equality of the
 inputs and $`R_{out}` is equality of the outputs. No theorem has a premise. Theorems of
 the same form cover `x25519` on the base point and the six accessors `to_bytes` and
 `as_bytes`. The subchapter {ref "rfc7748"}[RFC 7748 and the Lean proofs] lists them next
