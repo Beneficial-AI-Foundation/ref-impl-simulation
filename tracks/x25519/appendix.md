@@ -387,6 +387,18 @@ theorem mul_clamped_refines (u s : Array U8 32#usize) :
       x25519_ref.x25519_scalarmult s u = ok r ⦄
 ```
 
+Three theorems in `lean/Sim/Full.lean` relate one layer of the two sides directly.
+`from_bytes_refines` states that `FieldElement51::from_bytes u` returns limbs `r` and that
+`decode_point u` returns `(toZ r, 1)`. `as_affine_refines` states that, for limbs below
+`2^52`, `ProjectivePoint::as_affine P` returns the bytes of `encode_point (toZ P.U, toZ P.W)`.
+`montgomery_ladder_refines` states that, if bit 255 of `k` is 0, dalek's
+`&MontgomeryPoint * &Scalar` on `u` and `k` returns bytes `r`, and the reference
+`montgomery_ladder k (decodeU u, 1)` returns a point that `encode_point` encodes as `r`.
+`mul_clamped_refines` uses the last one. `diffie_hellman_refines` (`lean/Sim/X25519.lean`)
+and `diffie_hellman_was_contributory_refines` (`lean/Sim/Contributory.lean`) are the
+conjunctions of the theorems for the three secret types. The RFC 7748 chapter of the site
+shows these theorems.
+
 The theorems relate two Aeneas translations. The real side is x25519-dalek 2.0.1 on the
 `curve25519-dalek-lean-verify` copy of dalek, built with the serial u64 backend
 (`real-dalek/.cargo/config.toml`). The
@@ -504,9 +516,9 @@ the ported field specs:
 | `Sim/RefSide.lean` | 117 | The reference `scalar_bit`, `ladder_step`, `ladder_loop`, `montgomery_ladder` and `encode_point` in closed form |
 | `Sim/Bytes.lean` | 53 | `fe_to_bytes` and `fe_from_bytes` against `U8x32_as_Nat`, in both directions for `fe_to_bytes`. The base-256 digits and the top-bit mask are in `shared/dalek/lean/DalekSim/Bytes.lean` |
 | `Sim/RealSide.lean` | 245 | `conditional_select`, `conditional_swap`, the bit read with `Isize` operations, and `mul_loop_spec` |
-| `Sim/Full.lean` | 227 | Clamping, decoding, `as_affine`, dalek's `mul`, and `mul_clamped_refines` |
-| `Sim/X25519.lean` | 125 | `x25519_refines`, the `diffie_hellman` theorems, the accessors and the base point, from `mul_clamped_refines`, `to_bytes` and `as_bytes` |
-| `Sim/Contributory.lean` | 201 | The loop of `x25519_is_all_zero`, `ct_eq` and `was_contributory` over `ZMod p`, the canonical output of `x25519_scalarmult`, and the three `was_contributory` theorems |
+| `Sim/Full.lean` | 256 | Clamping, decoding, `as_affine`, dalek's `mul`, the layer theorems `from_bytes_refines`, `as_affine_refines` and `montgomery_ladder_refines`, and `mul_clamped_refines` |
+| `Sim/X25519.lean` | 142 | `x25519_refines`, the `diffie_hellman` theorems and their conjunction `diffie_hellman_refines`, the accessors and the base point, from `mul_clamped_refines`, `to_bytes` and `as_bytes` |
+| `Sim/Contributory.lean` | 229 | The loop of `x25519_is_all_zero`, `ct_eq` and `was_contributory` over `ZMod p`, the canonical output of `x25519_scalarmult`, the three `was_contributory` theorems and their conjunction `diffie_hellman_was_contributory_refines` |
 
 The limb bound `Bnd`, `bnd_mono` and the `Result` lemmas `exists_ok_of_spec` and
 `eq_ok_of_spec` do not depend on the reference. They are in
