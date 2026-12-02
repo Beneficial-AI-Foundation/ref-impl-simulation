@@ -286,6 +286,19 @@ def rustOf : BlockCommandOf NameArg
       | some b => pure b
       | none => throwError "no Rust folder is known for the module {mod}"
     let file := if path.startsWith "tracks/" then path else s!"{base}/{path}"
+    -- For a method, the name has the form `path::{Type}::f` or `path::{impl Trait for Type}::f`.
+    -- The nearest `impl` line above the item must name `Type`, so that a stale range does not
+    -- show the method of the same name on another type.
+    if let some seg := (rustName.splitOn "::{")[1]? then
+      let seg := ((seg.splitOn "}::").dropLast).foldl (· ++ ·) ""
+      let selfTy := if seg.startsWith "impl " then (seg.splitOn " for ").getLast! else seg
+      let isId (c : Char) := c.isAlphanum || c == '_'
+      let ty := String.ofList (((selfTy.splitOn "::").getLast!).toList.filter isId)
+      let lines ← readLines file
+      let implLine := ((List.range (first - 1)).reverse.map (lines[·]!)).find? (·.startsWith "impl")
+      let tokens := (String.ofList ((implLine.getD "").toList.map fun c => if isId c then c else ' ')).splitOn " "
+      unless tokens.contains ty do
+        throwError "{file}, line {first}: the enclosing impl `{implLine.getD ""}` is not for `{ty}`"
     rustBlock file first last [s!"fn {fnName}", s!"const {fnName}", s!"static {fnName}"]
 
 /-- `{leanText "curve25519_dalek.scalar.clamp_integer"}` shows the source text of a Lean
