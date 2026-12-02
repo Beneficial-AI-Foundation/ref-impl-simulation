@@ -448,6 +448,42 @@ number := false
 
 > "To implement the X25519(k, u) and X448(k, u) functions (where k is the scalar and u is the u-coordinate), first decode k and u and then perform the following procedure, which is taken from \[curve25519\] and based on formulas from \[montgomery\]."
 
+```
+x_1 = u
+x_2 = 1
+z_2 = 0
+x_3 = u
+z_3 = 1
+swap = 0
+
+For t = bits-1 down to 0:
+    k_t = (k >> t) & 1
+    swap ^= k_t
+    // Conditional swap; see text below.
+    (x_2, x_3) = cswap(swap, x_2, x_3)
+    (z_2, z_3) = cswap(swap, z_2, z_3)
+    swap = k_t
+
+    A = x_2 + z_2
+    AA = A^2
+    B = x_2 - z_2
+    BB = B^2
+    E = AA - BB
+    C = x_3 + z_3
+    D = x_3 - z_3
+    DA = D * A
+    CB = C * B
+    x_3 = (DA + CB)^2
+    z_3 = x_1 * (DA - CB)^2
+    x_2 = AA * BB
+    z_2 = E * (AA + a24 * E)
+
+// Conditional swap; see text below.
+(x_2, x_3) = cswap(swap, x_2, x_3)
+(z_2, z_3) = cswap(swap, z_2, z_3)
+Return x_2 * (z_2^(p - 2))
+```
+
 > "Finally, encode the resulting value as 32 or 56 bytes in little-endian order. For X25519, the unused, most significant bit MUST be zero."
 :::::
 :::::col "ref-rust"
