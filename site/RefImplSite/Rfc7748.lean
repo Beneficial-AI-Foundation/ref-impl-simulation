@@ -204,8 +204,6 @@ def decodeUCoordinate(u, bits):
 {badge "proved"}[proved against the reference]
 
 {statement "X25519Sim.from_bytes_refines"}
-
-{leanText "X25519Sim.toZ"}
 ::::
 :::::::
 
@@ -257,12 +255,6 @@ z_2 = E * (AA + a24 * E)
 {badge "proved"}[proved against the reference]
 
 {statement "X25519Sim.differential_add_and_double_refines_proved"}
-
-{leanText "X25519Sim.FE"}
-
-{leanText "X25519Sim.toZ"}
-
-{leanText "DalekSim.Bnd"}
 ::::
 :::::::
 
@@ -420,10 +412,6 @@ def encodeUCoordinate(u, bits):
 {statement "X25519Sim.as_affine_refines"}
 
 {leanText "X25519Sim.BndP"}
-
-{leanText "X25519Sim.toZ"}
-
-{leanText "DalekSim.Bnd"}
 ::::
 :::::::
 
@@ -815,6 +803,18 @@ No code for this part.
 No theorem.
 ::::
 :::::::
+
+# Definitions used by the results
+%%%
+tag := "rfc-definitions"
+number := false
+%%%
+
+{definition "X25519Sim.FE"}
+
+{definition "X25519Sim.toZ"}
+
+{definition "DalekSim.Bnd"}
 
 # Source of the RFC text
 %%%

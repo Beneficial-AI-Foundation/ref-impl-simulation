@@ -245,10 +245,7 @@ def rustOf : BlockCommandOf NameArg
 
 /-- `{leanText "curve25519_dalek.scalar.clamp_integer"}` shows the source text of a Lean
 declaration, read from its file at the lines that Lean records for it. -/
-@[block_command]
-def leanText : BlockCommandOf NameArg
-  | arg => do
-    let name := arg.name.toName
+def leanTextTerm (name : Name) : Verso.Doc.Elab.DocElabM Term := do
     let mod ← moduleOf name
     let some root := leanRoot (moduleRoot mod)
       | throwError "no Lean folder is known for the module {mod}"
@@ -266,6 +263,10 @@ def leanText : BlockCommandOf NameArg
     let caption := s!"{mod} · {file}, {lineRange first last}"
     let url := s!"{repoBlob}{file}#L{first}-L{last}"
     ``(Verso.Doc.Block.other (Block.source $(quote caption) $(quote url) $(quote code)) #[])
+
+@[block_command, inherit_doc leanTextTerm]
+def leanText : BlockCommandOf NameArg
+  | arg => leanTextTerm arg.name.toName
 
 /-- `{sourceLines "tracks/x25519/lean/Sim/RefVectors.lean" "-- RFC 7748 section 5.2, first"}`
 shows the lines of a file from the one line that starts with the given text, without
@@ -300,5 +301,21 @@ def statement : BlockCommandOf NameArg
     let signature ← Signature.forName name
     ``(Verso.Doc.Block.other
         (Verso.Genre.Manual.Block.docstring $(quote name) $(quote declType) $(quote signature) none #[]) #[])
+
+
+/-- `{definition "X25519Sim.toZ"}` shows the statement box of a definition, as `statement`
+does, with the source text of the definition inside the box. Other statements on the site
+link to this box. -/
+@[block_command]
+def definition : BlockCommandOf NameArg
+  | arg => do
+    let name := arg.name.toName
+    unless (← getEnv).contains name do throwError "{name} is not defined"
+    let declType ← Block.Docstring.DeclType.ofName name
+    let signature ← Signature.forName name
+    let body ← leanTextTerm name
+    ``(Verso.Doc.Block.other
+        (Verso.Genre.Manual.Block.docstring $(quote name) $(quote declType) $(quote signature) none #[])
+        #[$body])
 
 end RefImplSite

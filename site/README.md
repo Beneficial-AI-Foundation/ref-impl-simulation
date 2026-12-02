@@ -42,6 +42,10 @@ Each command fails the build if it does not find the code:
 `{statement "Lean.name"}` (`RefImplSite/Extract.lean`) shows the statement of a theorem in
 the box of `{docstring}`, without the docstring. The cards use it for their results.
 
+`{definition "Lean.name"}` shows the same box for a definition, with the source text of the
+definition inside. The section "Definitions used by the results" uses it for the definitions
+that several results share. The names in the theorem statements link to these boxes.
+
 Each piece of code has a caption with its crate and version or its Lean module, its file and
 its lines, and a link to the file on GitHub.
 
