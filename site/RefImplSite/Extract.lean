@@ -48,17 +48,22 @@ def commentSpans (code : String) : Verso.Output.Html := Id.run do
     out := out.push (.text true "\n")
   return .seq (out.pop)
 
-/-- The lines of the code that are not comments, by the rule of `commentSpans`. The checks
-for a name look only at these lines, so a name in a comment does not count. -/
+/-- The lines of the code that are not comments: not `//` or `--` lines, and not in a Lean
+`/- -/` or Rust `/* */` block comment. A line that holds the start or the end of a block
+comment counts as a comment. The checks for a name look only at these lines, so a name in a
+comment does not count. -/
 def codeLines (code : String) : List String := Id.run do
   let mut out : Array String := #[]
-  let mut inBlock := false
+  let mut close : Option String := none
   for l in code.splitOn "\n" do
     let t := l.trimAscii.toString
-    let start := !inBlock && t.startsWith "/-"
-    let isComment := inBlock || start || t.startsWith "//" || t.startsWith "--"
-    if start then inBlock := true
-    if inBlock && (t.endsWith "-/") then inBlock := false
+    let mut isComment := close.isSome || t.startsWith "//" || t.startsWith "--"
+    if close.isNone then
+      if (t.splitOn "/-").length > 1 then close := some "-/"; isComment := true
+      else if (t.splitOn "/*").length > 1 then close := some "*/"; isComment := true
+    if let some c := close then
+      if (t.splitOn c).length > 1 && !(t.endsWith (if c == "-/" then "/-" else "/*")) then
+        close := none
     unless isComment || t.isEmpty do out := out.push l
   return out.toList
 
@@ -190,9 +195,9 @@ def rustBlock (file : String) (first last : Nat) (needles : List String) : DocEl
   let lines ← readLines file
   unless last ≤ lines.size do throwError "{file} has fewer than {last} lines"
   -- The range can end before the item does: extend it to the end of the item.
-  let last := match itemEnd lines first with
-    | some e => max last e
-    | none => last
+  let some e := itemEnd lines first
+    | throwError "{file}, line {first}: no end of the item found"
+  let last := max last e
   let first := itemStart lines first
   let code := dedent (sliceLines lines first last)
   let decl := ((codeLines code).find? (!·.trimAscii.toString.startsWith "#[")).getD ""
