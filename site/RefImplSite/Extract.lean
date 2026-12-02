@@ -62,9 +62,17 @@ def codeLines (code : String) : List String := Id.run do
     unless isComment || t.isEmpty do out := out.push l
   return out.toList
 
-/-- Whether `needle` occurs in a line of `code` that is not a comment. -/
+/-- Whether `needle` occurs in a line of `code` that is not a comment. If `needle` ends in a
+letter, a digit or `_`, the next character must not be one of these. So ` mask_scalar` does
+not match `fn mask_scalar_replacement`. -/
 def inCode (code needle : String) : Bool :=
-  (codeLines code).any fun l => (l.splitOn needle).length > 1
+  let isId (c : Char) := c.isAlphanum || c == '_'
+  let endsInId := (needle.toList.getLast?.map isId).getD false
+  (codeLines code).any fun l =>
+    ((l.splitOn needle).drop 1).any fun rest =>
+      !endsInId || match rest.toList.head? with
+        | some c => !isId c
+        | none => true
 
 -- A block of source code with a caption that names its origin. The data is the caption, the
 -- link to the source and the code. Without code, the block wraps its content (highlighted Lean).
