@@ -55,6 +55,12 @@ The badges name the claim:
 * {badge "out"}[out of scope] Functional refinement cannot state it, or neither program has
   it.
 
+A proved card covers the public functions that its theorem names, on their whole call path.
+It does not cover other functions that compute the same value. For example, the public key
+from `x25519(k, X25519_BASEPOINT_BYTES)` is proved. The public key from
+`PublicKey::from(&StaticSecret)` is open, because dalek computes it on the Edwards curve and
+Aeneas did not translate that function.
+
 The theorems hold for x25519-dalek 2.0.1 on a copy of curve25519-dalek 4.2.0 that we
 edited for extraction, with the serial u64 field backend. The reference is a plain-Rust port
 of the hacspec specification of curve25519, with a field model in `ZMod (2^255 - 19)`.
