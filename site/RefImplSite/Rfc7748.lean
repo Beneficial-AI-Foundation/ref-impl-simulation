@@ -32,7 +32,8 @@ columns:
 2. Reference, Rust: the function of the hacspec specification
    (`tracks/x25519/ref-hacspec`), then the same function in our port to plain Rust
    (`tracks/x25519/ref-plain`). Aeneas translates the port, not the hacspec file.
-3. Reference, Lean: the Aeneas translation of the port.
+3. Reference, Lean: the Aeneas translation of the port, and in the test vector card the
+   Lean tests that run it.
 4. dalek, Rust: the function in x25519-dalek 2.0.1 or curve25519-dalek 4.2.0.
 5. dalek, Lean: the Aeneas translation of that function.
 
