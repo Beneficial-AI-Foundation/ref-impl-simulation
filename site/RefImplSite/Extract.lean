@@ -183,9 +183,10 @@ def readLines (file : String) : DocElabM (Array String) := do
   return (← IO.FS.readFile path).splitOn "\n" |>.toArray
 
 /-- Lines `first` to `last` of a Rust file, extended up over doc comments and attributes, as a
-source block, extended down to the end of the item. Fails if no line outside the comments
-contains `needle`. -/
-def rustBlock (file : String) (first last : Nat) (needle : String) : DocElabM Term := do
+source block, extended down to the end of the item. Fails if the first line of the item after
+its comments and attributes does not contain one of `needles`. So a stale range that holds
+another item, even one that calls the item looked for, fails. -/
+def rustBlock (file : String) (first last : Nat) (needles : List String) : DocElabM Term := do
   let lines ← readLines file
   unless last ≤ lines.size do throwError "{file} has fewer than {last} lines"
   -- The range can end before the item does: extend it to the end of the item.
@@ -194,8 +195,9 @@ def rustBlock (file : String) (first last : Nat) (needle : String) : DocElabM Te
     | none => last
   let first := itemStart lines first
   let code := dedent (sliceLines lines first last)
-  unless inCode code needle do
-    throwError "{file}, lines {first}-{last}, does not contain `{needle}`"
+  let decl := ((codeLines code).find? (!·.trimAscii.toString.startsWith "#[")).getD ""
+  unless needles.any (inCode decl ·) do
+    throwError "{file}, lines {first}-{last}: the item starts with `{decl.trimAscii}`, not with one of {needles}"
   let (caption, url) ← rustCaption file first last
   ``(Verso.Doc.Block.other (Block.source $(quote caption) $(quote url) $(quote code)) #[])
 
@@ -221,7 +223,7 @@ def rustItem : BlockCommandOf RustItemArgs
       | _ => throwError "{hits.length} lines of {args.file} start with `{args.start}`"
     let some last := itemEnd lines i
       | throwError "{args.file}: the item at line {i} does not end"
-    rustBlock args.file i last args.start
+    rustBlock args.file i last [args.start]
 
 structure NameArg where
   name : String
@@ -284,7 +286,7 @@ def rustOf : BlockCommandOf NameArg
       | some b => pure b
       | none => throwError "no Rust folder is known for the module {mod}"
     let file := if path.startsWith "tracks/" then path else s!"{base}/{path}"
-    rustBlock file first last s!" {fnName}"
+    rustBlock file first last [s!"fn {fnName}", s!"const {fnName}", s!"static {fnName}"]
 
 /-- `{leanText "curve25519_dalek.scalar.clamp_integer"}` shows the source text of a Lean
 declaration, read from its file at the lines that Lean records for it. -/
