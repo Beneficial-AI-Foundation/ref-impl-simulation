@@ -7,8 +7,19 @@ It uses other data layouts, unrolled loops and other formulas, and it is difficu
 compare with the RFC by eye.
 
 Take X25519 as an example. Section 5 of [RFC 7748](https://www.rfc-editor.org/rfc/rfc7748#section-5)
-gives one step of the Montgomery ladder in pseudocode. The lines that compute the
-coordinate $z_2$ of the doubled point are:
+gives one step of the Montgomery ladder in pseudocode. The RFC sets `a24` to
+$(486662 - 2)/4 = 121665$. curve25519-dalek computes the same step in
+[`differential_add_and_double`](https://github.com/Beneficial-AI-Foundation/curve25519-dalek-lean-verify/blob/26d49052347e52cb3923952ea225d28faf48fe72/curve25519-dalek/src/montgomery.rs#L352-L390).
+The table shows the lines of each program that compute the coordinate $z_2$ of the doubled
+point. The dalek code is shown without its comments.
+
+<table>
+<tr>
+<th>RFC 7748, section 5</th>
+<th>curve25519-dalek, <code>differential_add_and_double</code></th>
+</tr>
+<tr>
+<td>
 
 ```
 A = x_2 + z_2
@@ -20,10 +31,8 @@ E = AA - BB
 z_2 = E * (AA + a24 * E)
 ```
 
-The RFC sets `a24` to $(486662 - 2)/4 = 121665$. curve25519-dalek computes the same
-coordinate in
-[`differential_add_and_double`](https://github.com/Beneficial-AI-Foundation/curve25519-dalek-lean-verify/blob/26d49052347e52cb3923952ea225d28faf48fe72/curve25519-dalek/src/montgomery.rs#L352-L390).
-Without its comments, the code is:
+</td>
+<td>
 
 ```rust
 let t0 = &P.U + &P.W;
@@ -39,13 +48,17 @@ let t15 = &t13 + &t5;
 let t16 = &t6 * &t15;
 ```
 
+</td>
+</tr>
+</table>
+
 `P.U` is $x_2$ and `P.W` is $z_2$. Thus `t4` is $AA$, `t5` is $BB$ and `t6` is $E$.
 `APLUS2_OVER_FOUR` is $(486662 + 2)/4 = 121666$. So dalek computes
-$E \cdot (121666\,E + BB)$, and the RFC computes $E \cdot (AA + 121665\,E)$. The constant
-and one term differ. The two values agree because $AA = BB + E$. The RFC allows this: it
-states that implementations can use any correct formulas. The X25519 reference of this
-post keeps the formula of the RFC. A line-by-line comparison does not show that the
-reference and dalek agree. A proof can.
+$z_2 = E \cdot (121666\,E + BB)$, but the RFC computes $z_2 = E \cdot (AA + 121665\,E)$.
+The formulas are different, but the results are equal, given that the RFC defines
+$E = AA - BB$. A reviewer who wants to match the two programs needs to do the math. A
+full implementation has many such steps, so a proof is necessary. The X25519 reference of
+this post keeps the formula of the RFC.
 
 This post describes a method to prove, in Lean, that the shipped program computes what the
 reference computes. Both programs are Rust, and Aeneas translates both to Lean. The
