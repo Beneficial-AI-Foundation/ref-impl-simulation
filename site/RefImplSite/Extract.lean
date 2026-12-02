@@ -136,12 +136,16 @@ partial def crateOf (file : System.FilePath) : IO (Option (String × String)) :=
     | none => pure none
   go (file.parent.getD ".")
 
+/-- "line n" for one line, "lines a–b" for more. -/
+def lineRange (first last : Nat) : String :=
+  if first == last then s!"line {first}" else s!"lines {first}–{last}"
+
 /-- The caption and the link of lines `first` to `last` of the Rust file `file`. -/
 def rustCaption (file : String) (first last : Nat) : IO (String × String) := do
   let crate ← match ← crateOf file with
     | some (n, v) => pure s!"{n} {v}"
     | none => pure "no crate"
-  pure (s!"{crate} · {file}, lines {first}–{last}", s!"{repoBlob}{file}#L{first}-L{last}")
+  pure (s!"{crate} · {file}, {lineRange first last}", s!"{repoBlob}{file}#L{first}-L{last}")
 
 def readLines (file : String) : DocElabM (Array String) := do
   let path := repoRoot / file
@@ -259,7 +263,7 @@ def leanText : BlockCommandOf NameArg
     let shortName := (name.componentsRev.head?.map (·.toString)).getD ""
     unless (code.splitOn shortName).length > 1 do
       throwError "{file}, lines {first}-{last}, does not contain `{shortName}`"
-    let caption := s!"{mod} · {file}, lines {first}–{last}"
+    let caption := s!"{mod} · {file}, {lineRange first last}"
     let url := s!"{repoBlob}{file}#L{first}-L{last}"
     ``(Verso.Doc.Block.other (Block.source $(quote caption) $(quote url) $(quote code)) #[])
 
@@ -282,7 +286,7 @@ def sourceLines : BlockCommandOf RustItemArgs
     let code := dedent (sliceLines lines first last)
     let (caption, url) ←
       if args.file.endsWith ".rs" then rustCaption args.file first last
-      else pure (s!"{args.file}, lines {first}–{last}", s!"{repoBlob}{args.file}#L{first}-L{last}")
+      else pure (s!"{args.file}, {lineRange first last}", s!"{repoBlob}{args.file}#L{first}-L{last}")
     ``(Verso.Doc.Block.other (Block.source $(quote caption) $(quote url) $(quote code)) #[])
 
 /-- `{statement X25519Sim.x25519_refines}` shows the statement of a declaration in the box of

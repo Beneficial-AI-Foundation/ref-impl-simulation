@@ -57,7 +57,7 @@ def leanSource : BlockCommandOf SourceArgs
       |>.addExtension "lean" |>.toString
     let first := ranges.range.pos.line
     let last := ranges.range.endPos.line
-    let caption := s!"{args.module} · {file}, lines {first}–{last}"
+    let caption := s!"{args.module} · {file}, {lineRange first last}"
     let url := s!"{repoBlob}{file}#L{first}-L{last}"
     ``(Verso.Doc.Block.other (Block.source $(quote caption) $(quote url) "")
         #[Verso.Doc.Block.other (Verso.Genre.Manual.Block.lean $(quote item.code) $(quote cfg)) #[]])

@@ -208,6 +208,10 @@ def decodeUCoordinate(u, bits):
 {statement "X25519Sim.from_bytes_z"}
 
 {leanText "X25519Sim.decodeU"}
+
+{leanText "X25519Sim.toZ"}
+
+{leanText "DalekSim.Bnd"}
 ::::
 :::::::
 
@@ -259,6 +263,12 @@ z_2 = E * (AA + a24 * E)
 {badge "proved"}[proved against the reference]
 
 {statement "X25519Sim.differential_add_and_double_refines_proved"}
+
+{leanText "X25519Sim.FE"}
+
+{leanText "X25519Sim.toZ"}
+
+{leanText "DalekSim.Bnd"}
 ::::
 :::::::
 
@@ -370,6 +380,28 @@ cswap(swap, x_2, x_3):
 {statement "X25519Sim.LadderMath.enc_ladder_extra_step"}
 
 {statement "X25519Sim.LadderMath.ladder_zero"}
+
+{leanText "X25519Sim.LadderMath.Pt"}
+
+{leanText "X25519Sim.LadderMath.dbl"}
+
+{leanText "X25519Sim.LadderMath.dadd"}
+
+{leanText "X25519Sim.LadderMath.pad"}
+
+{leanText "X25519Sim.LadderMath.cswap"}
+
+{leanText "X25519Sim.LadderMath.lstep"}
+
+{leanText "X25519Sim.LadderMath.ladder"}
+
+{leanText "X25519Sim.LadderMath.smul"}
+
+{leanText "X25519Sim.LadderMath.Rel"}
+
+{leanText "X25519Sim.LadderMath.Degenerate"}
+
+{leanText "X25519Sim.LadderMath.enc"}
 ::::
 :::::::
 
@@ -420,6 +452,12 @@ def encodeUCoordinate(u, bits):
 {statement "X25519Sim.encode_point_eq"}
 
 {statement "X25519Sim.as_affine_spec"}
+
+{leanText "X25519Sim.BndP"}
+
+{leanText "X25519Sim.toZ"}
+
+{leanText "DalekSim.Bnd"}
 ::::
 :::::::
 
