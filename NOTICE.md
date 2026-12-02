@@ -20,7 +20,7 @@ source, the commit, the license and the edits made in this repository.
 `site/rfc7748.txt` is the text of RFC 7748 from https://www.rfc-editor.org/rfc/rfc7748.txt,
 unchanged. Copyright (c) 2016 IETF Trust and the persons identified as the document
 authors. The IETF Trust Legal Provisions allow copies of the full text without changes.
-`site/scripts/check-rfc-quotes.py` checks the quotes of the site against it.
+`site/scripts/check-rfc-chapter.py` checks the quotes of the site against it.
 
 `cryspen/hpke-spec` (`85429a9ab519ca6eb5b286294203cefe75399223`), the reference of track C,
 has no license. This repository does not include a copy of it.

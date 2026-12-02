@@ -14,8 +14,9 @@ if command -v flock > /dev/null; then
 else
   echo "flock not found: do not run a check of track B or D at the same time" >&2
 fi
-# The quotes and code blocks in the RFC columns of the RFC 7748 chapter must be RFC text.
-python3 scripts/check-rfc-quotes.py
+# The cards of the RFC 7748 chapter: five columns, RFC text only in the RFC columns, and only
+# extraction commands and notes in the other columns.
+python3 scripts/check-rfc-chapter.py
 lake build Checks
 # The highlighted source of the two small modules whose definitions the RFC 7748 chapter
 # shows ({leanSource}, RefImplSite/Source.lean). Curve25519Dalek.Funs is not among them:

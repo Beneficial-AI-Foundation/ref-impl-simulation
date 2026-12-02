@@ -83,13 +83,14 @@ python3 -m http.server 8765 --directory site/_out/html-multi
 
 `scripts/check-links.py` checks the links and images of the output.
 
-`scripts/check-rfc-quotes.py` checks that every quote and code block in the RFC columns of
-the RFC 7748 chapter occurs in `rfc7748.txt`, the text of the RFC. Any other text in an RFC
-column is an error. `build.sh` runs it first.
+`scripts/check-rfc-chapter.py` checks the cards of the RFC 7748 chapter. Each card has the
+five columns in order. Every quote and code block in an RFC column occurs in `rfc7748.txt`,
+the text of the RFC, and code blocks keep their indentation. The other columns hold only
+extraction commands and one-line notes. `build.sh` runs it first.
 
 ## CI
 
 `.github/workflows/docs.yml` builds the site for each pull request to `main` that touches
-`site/`, `blog/figures/`, `tracks/x25519/lean/`, `shared/dalek/lean/` or the workflow. It deploys the site to GitHub Pages from
+`site/`, `blog/figures/`, `tracks/x25519/`, `shared/dalek/lean/` or the workflow. It deploys the site to GitHub Pages from
 `main`. It caches the build folders of the project packages, not Mathlib, which
 comes from `lake exe cache get`.
