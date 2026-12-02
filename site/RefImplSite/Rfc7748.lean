@@ -50,7 +50,9 @@ The badges name the claim:
 * {badge "proved"}[proved against the reference] A Lean theorem relates x25519-dalek to the
   Aeneas translation of the reference port. That the reference matches the RFC rests on
   review and the RFC test vectors, not on a proof.
-* {badge "tested"}[tested] Tests run the reference on the RFC vectors. No theorem.
+* {badge "tested"}[tested] Tests run the reference on the RFC vectors. No theorem. The
+  iterated test runs 1 and 1,000 iterations. The test of 1,000,000 iterations is marked
+  `#[ignore]` in Rust and does not run by default.
 * {badge "open"}[open] The code exists on both sides, but no theorem covers it.
 * {badge "out"}[out of scope] Functional refinement cannot state it, or neither program has
   it.
