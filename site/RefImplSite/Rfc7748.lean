@@ -206,6 +206,8 @@ def decodeUCoordinate(u, bits):
 {statement "X25519Sim.decode_point_spec"}
 
 {statement "X25519Sim.from_bytes_z"}
+
+{leanText "X25519Sim.decodeU"}
 ::::
 :::::::
 
