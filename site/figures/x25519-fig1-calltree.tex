@@ -1,0 +1,61 @@
+\documentclass[border=8pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}[
+    n/.style={draw, thick, rounded corners=2pt, inner sep=3pt, anchor=west,
+      font=\scriptsize\ttfamily, minimum height=0.46cm},
+    rn/.style={n, draw=refc, fill=refc!8},
+    dn/.style={n, draw=realc, fill=realc!8},
+    call/.style={thick, ink!45},
+    lem/.style={label, text=proofc, fill=paper, inner sep=1pt}]
+  % One row is 0.62cm. One level of the call tree is 0.5cm.
+  \def\row{0.62}
+  \def\ind{0.5}
+  \def\rx{9.6}
+  % Reference: name/row/depth/text.
+  \foreach \k/\r/\d/\t in {
+      a/0/0/x25519\_scalarmult,
+      b/2/1/decode\_scalar,
+      c/3/2/mask\_scalar,
+      d/5/1/decode\_point,
+      e/6/1/montgomery\_ladder,
+      f/7/2/{ladder\_step, 256 times},
+      g/8/3/point\_add\_and\_double,
+      h/9/1/encode\_point,
+      z/11/0/x25519\_is\_all\_zero} {
+    \node[rn] (l\k) at (\d*\ind, -\r*\row) {\t};
+  }
+  % dalek.
+  \foreach \k/\r/\d/\t in {
+      a/0/0/{x25519, diffie\_hellman},
+      m/1/1/MontgomeryPoint::mul\_clamped,
+      c/3/2/scalar::clamp\_integer,
+      x/4/2/Mul<\&Scalar>::mul,
+      d/5/3/FieldElement51::from\_bytes,
+      e/6/3/{loop over bits 254 to 0},
+      g/8/4/differential\_add\_and\_double,
+      h/9/3/ProjectivePoint::as\_affine,
+      z/11/0/SharedSecret::was\_contributory} {
+    \node[dn] (r\k) at (\rx+\d*\ind, -\r*\row) {\t};
+  }
+  % Calls: from the parent down its left side, then to the child.
+  \foreach \p/\c in {a/b, b/c, a/d, a/e, e/f, f/g, a/h}
+    \draw[call] ($(l\p.south west)+(0.2,0)$) |- (l\c.west);
+  \foreach \p/\c in {a/m, m/c, m/x, x/d, x/e, e/g, x/h}
+    \draw[call] ($(r\p.south west)+(0.2,0)$) |- (r\c.west);
+  % Matching functions.
+  \foreach \k/\t in {
+      a/{same bytes},
+      c/{same code, so \code{rfl}},
+      d/{both read $u \bmod 2^{255}$},
+      e/{same ladder up to a factor},
+      g/{19 dalek steps, ring identities},
+      h/{$z^{p-2} = z^{-1}$, canonical bytes},
+      z/{same test for 0, negated}}
+    \draw[proved] (l\k.east) -- node[lem] {\t} (r\k.west);
+  \node[label, text=refc, anchor=south west] at (0, 0.45) {\textbf{reference $S$} (hacspec, ported)};
+  \node[label, text=realc, anchor=south west] at (\rx, 0.45) {\textbf{implementation $I$} (dalek)};
+  \node[label, text=ink!60, anchor=west] at (0, -10*\row) {applied to the result of \code{x25519\_scalarmult}};
+  \node[label, text=ink!60, anchor=west] at (\rx, -10*\row) {applied to the result of \code{diffie\_hellman}};
+\end{tikzpicture}
+\end{document}

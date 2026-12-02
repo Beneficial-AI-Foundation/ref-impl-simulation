@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the blog figures: TikZ -> PDF (lualatex) -> SVG (pdftocairo).
+# Build the site figures: TikZ -> PDF (lualatex) -> SVG (pdftocairo).
 set -euo pipefail
 cd "$(dirname "$0")"
 for f in *fig*.tex; do

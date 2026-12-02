@@ -2,10 +2,9 @@ import VersoManual
 import RefImplSite.Card
 import RefImplSite.Heading
 import RefImplSite.X25519
-import RefImplSite.Rfc7748
 
-/-! The root of the site. Its text is the method post: it is the canonical text of
-`blog/refinement-through-aeneas.md`. The two chapters follow. -/
+/-! The root of the site. Its text is the method post. The X25519 chapter follows, then one
+placeholder chapter for each other track. -/
 
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
@@ -14,9 +13,9 @@ open RefImplSite
 set_option doc.verso true
 set_option linter.hashCommand false
 
-#doc (Manual) "Does the shipped code compute what the RFC reference computes?" =>
+#doc (Manual) "Refinement proofs from RFC reference code to shipped Rust" =>
 %%%
-authors := ["Beneficial AI Foundation"]
+tag := "method"
 shortTitle := "Refinement through Aeneas"
 %%%
 
@@ -68,8 +67,9 @@ let t16 = &t6 * &t15;
 $`z_2 = E \cdot (121666\,E + BB)`, but the RFC computes $`z_2 = E \cdot (AA + 121665\,E)`.
 The formulas are different, but the results are equal, given that the RFC defines
 $`E = AA - BB`. A reviewer who wants to match the two programs needs to do the math. A
-full implementation has many such steps, so a proof is necessary. The X25519 reference of
-this post keeps the formula of the RFC.
+full implementation has many such steps, and each step needs its own algebra. So the work
+of a check by hand grows quickly with the size of the code. A proof does every step, and
+Lean checks it. The X25519 reference of this post keeps the formula of the RFC.
 
 This post describes a method to prove, in Lean, that the shipped program computes what the
 reference computes. Both programs are Rust, and Aeneas translates both to Lean. The
@@ -77,9 +77,9 @@ repository
 [ref-impl-simulation](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation)
 applies the method in five tracks. Three of them prove full refinement of public functions
 of curve25519-dalek and x25519-dalek, one of them for the versions in libsignal. The
-chapter {ref "x25519"}[Full refinement of X25519] gives the X25519 proof in detail, and the
-chapter {ref "rfc7748"}[RFC 7748 and the Lean proofs] puts each part of RFC 7748 next to
-its Lean code.
+chapter {ref "x25519"}[X25519] gives the X25519 proof in detail. Its subchapter
+{ref "rfc7748"}[RFC 7748 and the Lean proofs] puts each part of RFC 7748 next to its Lean
+code.
 
 ![The setting](figures/fig1-setting.svg)
 
@@ -129,13 +129,12 @@ functions, `S.f` and `I.f` (Figure 2).
 
 *Definition (refinement).* Let $`f_S : A_S \to \mathrm{Result}\ B_S` and
 $`f_I : A_I \to \mathrm{Result}\ B_I`. Let $`R = (R_{in}, R_{out})` with
-$`R_{in} \subseteq A_I \times A_S` and $`R_{out} \subseteq B_I \times B_S`. Assume the
-following for all $`x \in A_I` and $`y \in A_S` with $`R_{in}(x, y)`. There are $`r` and
-$`s` with these three properties.
+$`R_{in} \subseteq A_I \times A_S` and $`R_{out} \subseteq B_I \times B_S`. We say that the
+implementation refines the reference under $`R`, written $`S \sqsubseteq_R I`, if for all
+$`x \in A_I` and $`y \in A_S` with $`R_{in}(x, y)`, there exist $`r` and $`s` with these
+three properties:
 
 $$`f_I(x) = \mathrm{ok}\ r, \qquad f_S(y) = \mathrm{ok}\ s, \qquad R_{out}(r, s).`
-
-Then the implementation refines the reference under $`R`. We write $`S \sqsubseteq_R I`.
 
 ![The commuting square](figures/fig3-square.svg)
 
@@ -199,7 +198,7 @@ cases occur:
    cancels the factor.
 
 Most of the effort goes into this second kind of proof. The chapter
-{ref "x25519"}[Full refinement of X25519] shows all three cases in the Montgomery ladder.
+{ref "x25519"}[X25519] shows all three cases in the Montgomery ladder.
 
 :::heading "Through a shared model" (level := 3)
 :::
@@ -227,15 +226,17 @@ between the unit and the API (Figure 5). A proof through a shared model composes
 specifications of the public functions instead.
 
 For X25519, the full theorem has no premises, and the relation is equality of bytes. The
-chapter {ref "x25519"}[Full refinement of X25519] gives the theorem and its layers.
+chapter {ref "x25519"}[X25519] gives the theorem and its layers.
 
-:::heading "6. What a theorem trusts"
+:::heading "6. What the results rest on"
 :::
 
-The Lean kernel checks each theorem. The theorem also rests on a trusted base in four
-parts:
+The Lean kernel checks each theorem. A theorem is about the Lean translations of the two
+programs, and it holds under its premises. To read it as a statement about the Rust code
+and the RFC, we trust four things:
 
-1. Premises. They appear in the statement.
+1. Premises. They appear in the statement. Each study explains the premises that are not
+   plain limb bounds or equalities.
 2. Trusted definitions. These are hand-written Lean models of functions that Aeneas leaves
    opaque, and Rust ports or shims of the reference. `#print axioms` does not show them,
    so each study lists them.
@@ -264,25 +265,26 @@ The proofs contain no `sorry`. No hand-written proof raises the heartbeat limit.
   * Implementation I
   * Proved
 * * [RFC 8439](https://www.rfc-editor.org/rfc/rfc8439) (ChaCha20)
-  * hax-style spec
-  * libcrux HACL
+  * [hax-style spec](https://github.com/cryspen/hax/tree/a1ddcfffd617a9f29442acb900a01df7339f3ea8/examples/chacha20)
+  * [libcrux HACL](https://github.com/cryspen/libcrux/tree/3ade18381ad3144d755507f97994933d8585839b/crates/algorithms/chacha20poly1305)
   * unit: the block core, for a 16-word output buffer and matching input states
 * * [RFC 7748](https://www.rfc-editor.org/rfc/rfc7748) (X25519)
-  * hacspec, ported to plain Rust
-  * x25519-dalek 2.0.1
+  * [hacspec](https://github.com/hacspec/specs/blob/c511110d6f4bb4628da193a2c8e44c928d9555b8/curve25519/src/curve25519.rs), ported to plain Rust
+  * [x25519-dalek 2.0.1](https://crates.io/crates/x25519-dalek/2.0.1)
   * full: `x25519`, the three `diffie_hellman` methods, `was_contributory` after
     `diffie_hellman`
 * * [RFC 9180](https://www.rfc-editor.org/rfc/rfc9180) (HPKE)
-  * hacspec, behind a shim
-  * hpke-rs
+  * [hacspec](https://github.com/cryspen/hpke-spec/tree/85429a9ab519ca6eb5b286294203cefe75399223), behind a shim
+  * [hpke-rs 0.6.1](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82)
   * unit, with premises: the key schedule, base mode, HKDF-SHA256
 * * [RFC 9496](https://www.rfc-editor.org/rfc/rfc9496) (ristretto255)
-  * hacspec, ported to plain Rust
-  * curve25519-dalek 4.2.0, a copy
+  * [hacspec](https://github.com/hacspec/specs/blob/c511110d6f4bb4628da193a2c8e44c928d9555b8/ristretto/src/ristretto.rs), ported to plain Rust
+  * [curve25519-dalek 4.2.0](https://crates.io/crates/curve25519-dalek/4.2.0), a copy
   * full: `decompress`. `compress` under a limb bound
 * * RFC 7748 and RFC 9496 (fork track)
   * the two references above
-  * x25519-dalek 3.0.0, curve25519-dalek 5.0.0
+  * [x25519-dalek 3.0.0](https://crates.io/crates/x25519-dalek/3.0.0),
+    [curve25519-dalek 5.0.0](https://crates.io/crates/curve25519-dalek/5.0.0)
   * full: the libsignal agreement and public key, `decompress`, `compress` and scalar
     multiplication, the last two under premises
 :::
@@ -299,8 +301,8 @@ libsignal versions.
 :::heading "8. Limits"
 :::
 
-Old hacspec does not go through Aeneas as is. Each reference needs a port or a shim, and
-we trust both. Full refinement covers some public functions, not all. Loops of
+hacspec code does not go through Aeneas as is, because Aeneas cannot read the hacspec
+library. Each reference needs a port or a shim, and we trust both. Full refinement covers some public functions, not all. Loops of
 different shapes need hand-written invariants, and no generic lockstep tactic exists yet.
 Each proof depends on one Aeneas version. The fork track uses a different version from
 the other tracks.
@@ -312,8 +314,39 @@ The track READMEs give the sources, the exact theorems and the trusted base of e
 [ristretto255](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/ristretto/README.md)
 and the
 [fork track](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/fork/README.md).
-This site covers track B, X25519, in its two chapters.
+The chapter {ref "x25519"}[X25519] covers track B. The other tracks do not have a chapter
+yet.
 
 {include 0 RefImplSite.X25519}
 
-{include 0 RefImplSite.Rfc7748}
+# Todo: ChaCha20
+%%%
+file := "chacha20"
+%%%
+
+Track A, [RFC 8439](https://www.rfc-editor.org/rfc/rfc8439). See the
+[track README](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/chacha20poly1305/README.md).
+
+# Todo: HPKE
+%%%
+file := "hpke"
+%%%
+
+Track C, [RFC 9180](https://www.rfc-editor.org/rfc/rfc9180). See the
+[track README](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/hpke/README.md).
+
+# Todo: ristretto255
+%%%
+file := "ristretto255"
+%%%
+
+Track D, [RFC 9496](https://www.rfc-editor.org/rfc/rfc9496). See the
+[track README](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/ristretto/README.md).
+
+# Todo: the fork track
+%%%
+file := "fork"
+%%%
+
+The libsignal versions of X25519 and ristretto255. See the
+[track README](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/fork/README.md).

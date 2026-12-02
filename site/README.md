@@ -3,12 +3,13 @@
 This folder builds the documentation site of the repository with
 [Verso](https://github.com/leanprover/verso). For now, the site covers track B (X25519):
 
-1. `RefImplSite/Contents.lean` is the first page: the method post. It is the canonical
-   text of `blog/refinement-through-aeneas.md`. Its sections use the block `heading`
-   (`RefImplSite/Heading.lean`), so that they stay on the first page.
-2. `RefImplSite/X25519.lean` is the chapter "Full refinement of X25519". It is the
-   canonical text of the post `blog/x25519-full-refinement.md`. Change the chapter first.
-3. `RefImplSite/Rfc7748.lean` is the chapter "RFC 7748 and the Lean proofs". It goes through
+1. `RefImplSite/Contents.lean` is the first page: the method post. Its sections use the
+   block `heading` (`RefImplSite/Heading.lean`), so that they stay on the first page. It
+   also has one placeholder chapter for each track that has no chapter yet.
+2. `RefImplSite/X25519.lean` is the chapter "X25519". Its sections also use the block
+   `heading`, so that they stay on one page.
+3. `RefImplSite/Rfc7748.lean` is the subchapter "RFC 7748 and the Lean proofs" of the
+   chapter "X25519". It goes through
    the X25519 part of RFC 7748. Each card has five foldable columns: the RFC text, the
    reference in Rust (the hacspec file and its plain-Rust port), its Aeneas translation,
    the dalek function in Rust and its Aeneas translation. Below them, the card shows the
@@ -75,6 +76,10 @@ The site uses Lean `v4.31.0` and the Lake packages of `shared/dalek/lean`, like 
 `build.sh` takes the lock of the track checks (`shared/dalek/lean/.lake/check.lock`),
 because the site writes to the same build folders as tracks B and D.
 
+The figures are TikZ files in `site/figures/`. `build.sh` copies their SVG files into the
+output. If you change a `.tex` file, run `site/figures/build.sh` to make the SVG files
+again. That script needs `lualatex` and `pdftocairo`.
+
 To view the site, serve the output folder:
 
 ```bash
@@ -91,6 +96,6 @@ extraction commands and one-line notes. `build.sh` runs it first.
 ## CI
 
 `.github/workflows/docs.yml` builds the site for each pull request to `main` that touches
-`site/`, `blog/figures/`, `tracks/x25519/`, `shared/dalek/lean/` or the workflow. It deploys the site to GitHub Pages from
+`site/`, `tracks/x25519/`, `shared/dalek/lean/` or the workflow. It deploys the site to GitHub Pages from
 `main`. It caches the build folders of the project packages, not Mathlib, which
 comes from `lake exe cache get`.

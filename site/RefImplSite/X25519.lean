@@ -3,9 +3,11 @@ import RefImplSite.Card
 import Sim.X25519
 import Sim.Contributory
 import Sim.Discharge
+import RefImplSite.Heading
+import RefImplSite.Rfc7748
 
-/-! Chapter: full refinement of X25519. This chapter is the canonical text of the post
-`blog/x25519-full-refinement.md`. -/
+/-! Chapter: X25519. Its sections are `heading` blocks, so that they stay on one page. The RFC 7748
+page is its only subchapter. -/
 
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
@@ -15,79 +17,86 @@ set_option doc.verso true
 set_option linter.hashCommand false
 set_option verso.docstring.allowMissing true
 
-#doc (Manual) "Full refinement of X25519" =>
+#doc (Manual) "X25519" =>
 %%%
 tag := "x25519"
 file := "x25519"
-htmlSplit := .never
 %%%
 
 :::box "site-lead"
-*In short.* We proved in Lean that x25519-dalek 2.0.1 gives the same 32 bytes as the
-reference for any scalar and any u-coordinate. This holds for
+*In short.* We proved in Lean that x25519-dalek 2.0.1 returns the same 32 bytes as the
+reference for every scalar and every u-coordinate. This holds for
 {name x25519_dalek.x25519.x25519}`x25519` and for `diffie_hellman` on `EphemeralSecret`,
-`ReusableSecret` and `StaticSecret`. libsignal uses the last one. When
-`was_contributory` runs after `diffie_hellman`, it returns the negation of the all-zero
-check that our port adds to the reference. The proofs need no premises,
-and no axioms beyond the usual three of Lean.
+`ReusableSecret` and `StaticSecret`. The theorems have no premises, and they use only the
+three standard axioms of Lean.
 
-The proofs trust some things. The reference is our port of the hacspec code to plain
-Rust, and its field arithmetic is a Lean model in `ZMod p`. Ten small Lean definitions
-stand in for the crates `subtle` and `zeroize`. The dalek code is a copy of version 4.2.0, with edits
-so that Aeneas can translate it. No proof shows that the reference itself is right about
-RFC 7748. Review and the RFC test vectors support it.
+The theorems are about the Lean translations of the two programs. To read them as
+statements about the Rust code, we trust:
+
+* our port of the hacspec reference to plain Rust, and its field arithmetic, which is a
+  Lean model in `ZMod p`,
+* ten small Lean definitions that stand in for the crates `subtle` and `zeroize`,
+* a copy of curve25519-dalek 4.2.0 with edits so that Aeneas can translate it, and one
+  patch of the generated Lean,
+* Charon, Aeneas and the Aeneas Lean library.
+
+No proof shows that the reference itself follows RFC 7748. Review and the RFC test vectors
+support it.
 :::
 
-This chapter applies the method of the [first page](index.html) to X25519
+This chapter applies the {ref "method"}[refinement method] to X25519
 ([RFC 7748](https://www.rfc-editor.org/rfc/rfc7748)). The reference $`S` is the
-hacspec specification of RFC 7748. The implementation $`I` is x25519-dalek on
-curve25519-dalek. For every 32-byte scalar and u-coordinate, x25519-dalek's `x25519`
-returns the same 32 bytes as the reference, with no panic, no overflow and no divergence.
-The same holds for `diffie_hellman` on the three secret types. One of them,
-`StaticSecret::diffie_hellman`, is the call of libsignal's X25519 agreement.
+[hacspec specification of curve25519](https://github.com/hacspec/specs/blob/c511110d6f4bb4628da193a2c8e44c928d9555b8/curve25519/src/curve25519.rs).
+The implementation $`I` is
+[x25519-dalek 2.0.1](https://crates.io/crates/x25519-dalek/2.0.1) on
+[curve25519-dalek 4.2.0](https://crates.io/crates/curve25519-dalek/4.2.0). For every 32-byte
+scalar and u-coordinate, x25519-dalek's `x25519` returns the same 32 bytes as the
+reference, with no panic, no overflow and no divergence. The same holds for
+`diffie_hellman` on the three secret types. The subchapter
+{ref "rfc7748"}[RFC 7748 and the Lean proofs] puts each part of the RFC next to the code
+and the theorems.
 
-This chapter describes track B of the repository, which proves x25519-dalek 2.0.1. A second
-track, the fork track, proves x25519-dalek 3.0.0, the version in libsignal, by another
-route ({ref "x25519-trust"}[section 6]).
-
-# 1. The two programs
-%%%
-tag := "x25519-programs"
-number := false
-%%%
+:::heading "1. The two programs"
+:::
 
 The reference is {name x25519_ref.x25519_scalarmult}`x25519_scalarmult` from the
-old hacspec specification of curve25519. Aeneas cannot read the hacspec library, so the
+hacspec specification of curve25519. Aeneas cannot read the hacspec library, so the
 study uses a port to plain Rust. Against the 110-line specification, the port has 229
 changed lines: 166 for the port itself, and 63 for an all-zero check and new RFC tests. It
 adds a 32-line field module. It keeps the order of the field operations. The port also adds
 a 9-line function {name x25519_ref.x25519_is_all_zero}`x25519_is_all_zero`, which
-the specification does not have ({ref "x25519-not-covered"}[section 7]). We wrote the
+the specification does not have ([section 7](x25519/#method-7-what-is-not-covered)). We wrote the
 Lean field module by hand: a field element is an element of `ZMod (2^255 - 19)`. Addition,
 subtraction, multiplication and squaring are the ring operations. Inversion is the `ZMod`
 inverse, and two functions decode and encode bytes.
 
 The implementation is x25519-dalek 2.0.1, unchanged, on the copy of curve25519-dalek 4.2.0
-in `curve25519-dalek-lean-verify`. That copy differs from upstream by 361 lines that make
-the code extractable, for example `for` loops that become `while` loops. The build uses the
-serial u64 field backend. A field element is five 64-bit limbs in radix $`2^{51}`.
+in
+[`curve25519-dalek-lean-verify`](https://github.com/Beneficial-AI-Foundation/curve25519-dalek-lean-verify/tree/26d49052347e52cb3923952ea225d28faf48fe72/curve25519-dalek).
+That copy differs from upstream by 361 lines that make the code extractable, for example
+`for` loops that become `while` loops. The build uses the serial u64 field backend. A field
+element is five 64-bit limbs in radix $`2^{51}`.
 
-# 2. The theorems
-%%%
-tag := "x25519-theorems"
-number := false
-%%%
+:::heading "2. The theorems"
+:::
 
+:::fold "x25519: the bytes agree"
 {docstring X25519Sim.x25519_refines}
+:::
 
-{docstring X25519Sim.static_diffie_hellman_as_bytes_refines}
+:::fold "diffie_hellman: the shared secrets agree"
+{docstring X25519Sim.diffie_hellman_refines}
+:::
 
-In the notation of the method post, $`R_{in}` is equality of the inputs and $`R_{out}` is
-equality of the output bytes. Neither theorem has a premise. Theorems of the same form
-cover `diffie_hellman` on `EphemeralSecret` and `ReusableSecret`, `x25519` on the base
-point, and the six accessors `to_bytes` and `as_bytes`. Three more theorems cover
-`was_contributory` after each `diffie_hellman` ({ref "x25519-not-covered"}[section 7]).
-{ref "rfc7748"}[The next chapter] lists them next to the parts of the RFC.
+:::fold "was_contributory: the all-zero checks agree"
+{docstring X25519Sim.diffie_hellman_was_contributory_refines}
+:::
+
+In the notation of the {ref "method"}[refinement method], $`R_{in}` is equality of the
+inputs and $`R_{out}` is equality of the outputs. No theorem has a premise. Theorems of
+the same form cover `x25519` on the base point and the six accessors `to_bytes` and
+`as_bytes`. The subchapter {ref "rfc7748"}[RFC 7748 and the Lean proofs] lists them next
+to the parts of the RFC.
 
 libsignal computes an X25519 agreement as
 `secret.diffie_hellman(&PublicKey::from(u)).as_bytes()`. The second theorem covers this
@@ -96,18 +105,17 @@ call for x25519-dalek 2.0.1, from the arguments of `diffie_hellman` on. The two
 a start from the whole module adds 28 opaque functions as axioms. Review of the Rust source
 shows that they are the identity on the bytes. This step rests on review, not on a proof.
 
-# 3. The call path
-%%%
-tag := "x25519-call-path"
-number := false
-%%%
+:::heading "3. The call trees"
+:::
 
-![The call path](figures/x25519-fig1-callpath.svg)
+![The call trees](figures/x25519-fig1-calltree.svg)
 
-_Figure 1. The layers of the proof. Each row is one layer. The top three rows are API
-pairs._
+_Figure 1. The call trees of the two programs. A grey line goes from a function to a
+function that it calls. A green arrow pairs two functions that compute the same value, and
+names the argument. The all-zero checks at the bottom run on the result of the trees above._
 
-The proof follows the call path of the two programs (Figure 1). Most layers are short:
+The proof splits each program at its calls and relates each pair of matching functions
+(Figure 1). Most pairs are short:
 
 1. Clamping. dalek's {name curve25519_dalek.scalar.clamp_integer}`clamp_integer`
    and the reference {name x25519_ref.mask_scalar}`mask_scalar` have the same
@@ -129,16 +137,12 @@ The proof follows the call path of the two programs (Figure 1). Most layers are 
 
 The two layers that take real work are the ladder step and the ladder.
 
-# 4. The ladder step: lockstep
-%%%
-tag := "x25519-ladder-step"
-number := false
-%%%
+:::heading "4. The ladder step: lockstep"
+:::
 
 Let $`f` be a dalek field element and $`y` an element of the reference field. Inside the
-proof, the relation is $`R(f, y) \iff \mathrm{toZ}(f) = y \wedge \mathrm{Bnd}_k(f)`.
-
-$`\mathrm{toZ}` reads the five limbs in radix $`2^{51}` and reduces mod $`p`.
+proof, the relation is $`R(f, y) \iff \mathrm{toZ}(f) = y \wedge \mathrm{Bnd}_k(f)`,
+where $`\mathrm{toZ}` reads the five limbs in radix $`2^{51}` and reduces mod $`p`, and
 $`\mathrm{Bnd}_k(f)` states that every limb is below $`2^k`.
 
 ![The ladder step](figures/x25519-fig2-step.svg)
@@ -172,11 +176,8 @@ The proof has three parts:
 The field contracts come from the proofs of `curve25519-dalek-lean-verify`, ported to the
 Aeneas version of this project.
 
-# 5. The ladder: an invariant up to a factor
-%%%
-tag := "x25519-ladder"
-number := false
-%%%
+:::heading "5. The ladder: an invariant up to a factor"
+:::
 
 ![The ladder](figures/x25519-fig3-ladder.svg)
 
@@ -218,21 +219,8 @@ its own.
 {docstring X25519Sim.LadderMath.ladder_zero}
 :::
 
-# 6. What the theorems trust
-%%%
-tag := "x25519-trust"
-number := false
-%%%
-
-1. Premises. None.
-2. Trusted definitions. The plain-Rust port computes the same as the hacspec
-   specification. The Lean field model computes the same as hacspec's `nat_mod`. Review,
-   the RFC 7748 test vectors and a set of edge inputs support these two assumptions. Ten
-   hand definitions model `subtle` and `zeroize` on the dalek side. Review supports them.
-3. Edits. One patch edits the generated Lean of the dalek function `mul` to fix a name
-   clash. Lean does not check the patch against the Aeneas output.
-4. Axioms. `propext`, `Classical.choice` and `Quot.sound` only.
-5. Tools. The MIR of rustc, Charon, Aeneas, the Aeneas Lean library and Lean.
+:::heading "6. The libsignal versions"
+:::
 
 The theorems hold for the copy of dalek 4.2.0 and for x25519-dalek 2.0.1. libsignal uses
 curve25519-dalek 5.0.0 and x25519-dalek 3.0.0. A script compares the proved code with
@@ -243,21 +231,15 @@ identical when we remove comments, blank lines and surrounding whitespace. The o
 differ by three extraction edits. This comparison is a source check, not a proof. It covers
 builds with the serial u64 backend.
 
-The fork track proves x25519-dalek 3.0.0 on curve25519-dalek 5.0.0 directly. It reuses
-[`curve25519-dalek-fork`](https://github.com/Beneficial-AI-Foundation/curve25519-dalek-fork),
-which proves the Aeneas translation of dalek against a model written by hand in Lean. The
-fork track proves that the same reference computes this model, and the two results
-compose. Its theorem for the libsignal agreement also covers `PublicKey::from(u)`. It
-covers four builds: 64-bit and 32-bit Linux targets, each with and without the feature
-`precomputed-tables`. It trusts more than track B. It trusts the fork's model, and
-translation patches that only review links to the published crate. It also uses three
-axioms. They state that `core`, `subtle` and `zeroize` meet the fork's contracts.
+The fork track proves x25519-dalek 3.0.0 on curve25519-dalek 5.0.0 directly, through the
+model of
+[`curve25519-dalek-fork`](https://github.com/Beneficial-AI-Foundation/curve25519-dalek-fork).
+Its theorem for the libsignal agreement also covers `PublicKey::from(u)`. It trusts the
+fork's model and three axioms of the fork, which state that `core`, `subtle` and `zeroize`
+meet the fork's contracts.
 
-# 7. What is not covered
-%%%
-tag := "x25519-not-covered"
-number := false
-%%%
+:::heading "7. What is not covered"
+:::
 
 Refinement is relative to the reference. The hacspec reference does not have the check for
 an all-zero shared secret of RFC 7748. The port adds it as `x25519_is_all_zero`, the OR of
@@ -278,3 +260,5 @@ gives the theorems and the trusted base. Its
 gives the sources at their commits, every edit and the steps to reproduce the proofs. The
 [fork track README](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/fork/README.md)
 describes the proof for the libsignal versions.
+
+{include 1 RefImplSite.Rfc7748}

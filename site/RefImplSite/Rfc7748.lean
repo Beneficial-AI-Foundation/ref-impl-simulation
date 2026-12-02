@@ -24,7 +24,7 @@ file := "rfc7748"
 htmlSplit := .never
 %%%
 
-This chapter walks through the X25519 part of
+This page walks through the X25519 part of
 [RFC 7748](https://www.rfc-editor.org/rfc/rfc7748), section by section. Each card has five
 columns:
 
