@@ -114,6 +114,16 @@ theorem as_affine_spec (P : montgomery.ProjectivePoint) (hP : BndP P) :
   show U8x32_as_Nat b = (((Field51_as_Nat m : ℕ) : ZMod p)).val
   rw [ZMod.val_natCast, ← hb1, Nat.mod_eq_of_lt hb2]
 
+/-- **The encodings agree.** For limbs below `2 ^ 52`, dalek's `ProjectivePoint::as_affine P`
+returns bytes `r`, and the reference `encode_point (toZ P.U, toZ P.W)` returns the same bytes. -/
+theorem as_affine_refines (P : montgomery.ProjectivePoint) (hP : BndP P) :
+    montgomery.ProjectivePoint.as_affine P ⦃ r =>
+      x25519_ref.encode_point (toZ P.U, toZ P.W) = ok r ⦄ := by
+  apply spec_mono (as_affine_spec P hP)
+  intro r hr
+  rw [encode_point_eq]
+  exact hr
+
 /-! ## The constants and the identity -/
 
 /-- `FieldElement51::ONE` as a limb array. -/

@@ -417,9 +417,13 @@ def encodeUCoordinate(u, bits):
 ::::results
 {badge "proved"}[proved against the reference]
 
-{statement "X25519Sim.montgomery_ladder_refines"}
+{statement "X25519Sim.as_affine_refines"}
 
-{leanText "X25519Sim.decodeU"}
+{leanText "X25519Sim.BndP"}
+
+{leanText "X25519Sim.toZ"}
+
+{leanText "DalekSim.Bnd"}
 ::::
 :::::::
 
