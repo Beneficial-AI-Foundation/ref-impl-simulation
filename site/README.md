@@ -39,6 +39,9 @@ Each command fails the build if it does not find the code:
 5. `{sourceLines "path" "start"}` shows the lines of a file from the line that starts with
    `start` to the next empty line.
 
+`{statement "Lean.name"}` (`RefImplSite/Extract.lean`) shows the statement of a theorem in
+the box of `{docstring}`, without the docstring. The cards use it for their results.
+
 Each piece of code has a caption with its crate and version or its Lean module, its file and
 its lines, and a link to the file on GitHub.
 

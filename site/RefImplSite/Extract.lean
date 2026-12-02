@@ -10,6 +10,7 @@ them. Each one fails the build if it does not find the code.
 * `{rustOf "lean.name"}` shows the Rust function that Aeneas translated to the Lean
   definition `lean.name`. It reads the `Source:` line that Aeneas writes in the docstring.
 * `{leanText "lean.name"}` shows the source text of a Lean declaration, without highlighting.
+* `{statement "lean.name"}` shows the statement of a declaration, without its docstring.
 * `{sourceLines "path" "start"}` shows the lines of any file from the line that starts with
   `start` to the next empty line.
 
@@ -283,5 +284,17 @@ def sourceLines : BlockCommandOf RustItemArgs
       if args.file.endsWith ".rs" then rustCaption args.file first last
       else pure (s!"{args.file}, lines {first}–{last}", s!"{repoBlob}{args.file}#L{first}-L{last}")
     ``(Verso.Doc.Block.other (Block.source $(quote caption) $(quote url) $(quote code)) #[])
+
+/-- `{statement X25519Sim.x25519_refines}` shows the statement of a declaration in the box of
+`{docstring}`, without the docstring. -/
+@[block_command]
+def statement : BlockCommandOf NameArg
+  | arg => do
+    let name := arg.name.toName
+    unless (← getEnv).contains name do throwError "{name} is not defined"
+    let declType ← Block.Docstring.DeclType.ofName name
+    let signature ← Signature.forName name
+    ``(Verso.Doc.Block.other
+        (Verso.Genre.Manual.Block.docstring $(quote name) $(quote declType) $(quote signature) none #[]) #[])
 
 end RefImplSite
