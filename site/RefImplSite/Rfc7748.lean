@@ -656,11 +656,7 @@ hacspec-curve25519 has no function for this part.
 ::::results
 {badge "proved"}[proved against the added check]
 
-{statement "X25519Sim.static_diffie_hellman_was_contributory_refines"}
-
-{statement "X25519Sim.ephemeral_diffie_hellman_was_contributory_refines"}
-
-{statement "X25519Sim.reusable_diffie_hellman_was_contributory_refines"}
+{statement "X25519Sim.diffie_hellman_was_contributory_refines"}
 ::::
 :::::::
 
