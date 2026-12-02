@@ -210,7 +210,7 @@ when the page loads. -/
 def colKinds : List (String × String × String × Bool) := [
   ("rfc", "RFC 7748", "", true),
   ("ref-rust", "Reference · Rust", "hacspec-curve25519 (ref-hacspec) and its port to plain Rust, x25519-ref (ref-plain), the input of Aeneas", true),
-  ("ref-lean", "Reference · Lean", "Aeneas translation of x25519-ref, module X25519Ref.Funs", false),
+  ("ref-lean", "Reference · Lean", "Aeneas translation of x25519-ref, module X25519Ref.Funs, and the Lean tests that run it", false),
   ("real-rust", "dalek · Rust", "x25519-dalek 2.0.1 and curve25519-dalek 4.2.0 as edited for extraction", true),
   ("real-lean", "dalek · Lean", "Aeneas translation: modules X25519Dalek.Funs and Curve25519Dalek.Funs", false)
 ]
