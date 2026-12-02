@@ -198,4 +198,32 @@ theorem reusable_diffie_hellman_was_contributory_refines (s u : Array U8 32#usiz
   rw [hr, bind_ok]
   exact was_contributory_refines s u r hspec
 
+/-- **The all-zero checks agree.** For each of dalek's three secret types, `diffie_hellman s u`
+followed by `SharedSecret.was_contributory` returns `!x25519_is_all_zero (x25519_scalarmult s u)`. -/
+theorem diffie_hellman_was_contributory_refines (s u : Array U8 32#usize) :
+    (do
+      let ss ← x25519_dalek.x25519.StaticSecret.diffie_hellman s u
+      x25519_dalek.x25519.SharedSecret.was_contributory ss) ⦃ b =>
+      (do
+        let k ← x25519_ref.x25519_scalarmult s u
+        let z ← x25519_ref.x25519_is_all_zero k
+        ok (!z)) = ok b ⦄ ∧
+    (do
+      let ss ← x25519_dalek.x25519.EphemeralSecret.diffie_hellman s u
+      x25519_dalek.x25519.SharedSecret.was_contributory ss) ⦃ b =>
+      (do
+        let k ← x25519_ref.x25519_scalarmult s u
+        let z ← x25519_ref.x25519_is_all_zero k
+        ok (!z)) = ok b ⦄ ∧
+    (do
+      let ss ← x25519_dalek.x25519.ReusableSecret.diffie_hellman s u
+      x25519_dalek.x25519.SharedSecret.was_contributory ss) ⦃ b =>
+      (do
+        let k ← x25519_ref.x25519_scalarmult s u
+        let z ← x25519_ref.x25519_is_all_zero k
+        ok (!z)) = ok b ⦄ :=
+  ⟨static_diffie_hellman_was_contributory_refines s u,
+    ephemeral_diffie_hellman_was_contributory_refines s u,
+    reusable_diffie_hellman_was_contributory_refines s u⟩
+
 end X25519Sim

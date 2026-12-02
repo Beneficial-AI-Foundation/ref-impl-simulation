@@ -1,5 +1,6 @@
 import VersoManual
 import SubVerso.Module
+import RefImplSite.Extract
 
 /-! The full source of a Lean declaration, with highlighting and hovers.
 
@@ -47,6 +48,18 @@ def leanSource : BlockCommandOf SourceArgs
     let some item := mod.items.find? (·.defines.contains name)
       | throwError "{args.module} does not define {args.name}"
     let cfg : Verso.Code.External.CodeConfig := { showProofStates := false }
-    ``(Verso.Doc.Block.other (Verso.Genre.Manual.Block.lean $(quote item.code) $(quote cfg)) #[])
+    -- The caption names the file and the lines of the declaration.
+    let some ranges ← findDeclarationRanges? name
+      | throwError "{name} has no declaration range"
+    let some root := leanRoot (moduleRoot args.module.toName)
+      | throwError "no Lean folder is known for the module {args.module}"
+    let file := ((args.module.splitOn ".").foldl (· / ·) (root : System.FilePath))
+      |>.addExtension "lean" |>.toString
+    let first := ranges.range.pos.line
+    let last := ranges.range.endPos.line
+    let caption := s!"{args.module} · {file}, {lineRange first last}"
+    let url := s!"{repoBlob}{file}#L{first}-L{last}"
+    ``(Verso.Doc.Block.other (Block.source $(quote caption) $(quote url) "")
+        #[Verso.Doc.Block.other (Verso.Genre.Manual.Block.lean $(quote item.code) $(quote cfg)) #[]])
 
 end RefImplSite

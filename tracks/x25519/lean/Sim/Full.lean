@@ -71,6 +71,15 @@ theorem from_bytes_z (u : Array U8 32#usize) :
   rintro r ⟨h1, h2⟩
   exact ⟨(ZMod.natCast_eq_natCast_iff _ _ _).mpr h1, h2⟩
 
+/-- **The decodings agree.** dalek's `FieldElement51::from_bytes u` returns limbs `r`, and the
+reference `decode_point u` returns the point `(toZ r, 1)`. -/
+theorem from_bytes_refines (u : Array U8 32#usize) :
+    backend.serial.u64.field.FieldElement51.from_bytes u ⦃ r =>
+      x25519_ref.decode_point u = ok (toZ r, 1) ⦄ := by
+  apply spec_mono (from_bytes_z u)
+  rintro r ⟨hr, -⟩
+  rw [eq_ok_of_spec (decode_point_spec u), hr]
+
 /-! ## Encoding -/
 
 /-- The `invert_spec` postcondition gives `toZ inv = (toZ w)⁻¹` in `ZMod p`, with `0⁻¹ = 0`. -/
@@ -104,6 +113,16 @@ theorem as_affine_spec (P : montgomery.ProjectivePoint) (hP : BndP P) :
   rw [← toZ_inv P.W inv hnz hz, ← hm]
   show U8x32_as_Nat b = (((Field51_as_Nat m : ℕ) : ZMod p)).val
   rw [ZMod.val_natCast, ← hb1, Nat.mod_eq_of_lt hb2]
+
+/-- **The encodings agree.** For limbs below `2 ^ 52`, dalek's `ProjectivePoint::as_affine P`
+returns bytes `r`, and the reference `encode_point (toZ P.U, toZ P.W)` returns the same bytes. -/
+theorem as_affine_refines (P : montgomery.ProjectivePoint) (hP : BndP P) :
+    montgomery.ProjectivePoint.as_affine P ⦃ r =>
+      x25519_ref.encode_point (toZ P.U, toZ P.W) = ok r ⦄ := by
+  apply spec_mono (as_affine_spec P hP)
+  intro r hr
+  rw [encode_point_eq]
+  exact hr
 
 /-! ## The constants and the identity -/
 
@@ -199,6 +218,25 @@ theorem four_ne_zero_zmod : (4 : ZMod p) ≠ 0 := by
   have := Nat.le_of_dvd (by norm_num) h'
   simp [p] at this
 
+/-- **The ladders agree.** If bit 255 of the scalar bytes `k` is 0, dalek's
+`&MontgomeryPoint * &Scalar` on `u` and `k` returns bytes `r`, and the reference
+`montgomery_ladder k (decodeU u, 1)` returns a point that `encode_point` encodes as `r`. -/
+theorem montgomery_ladder_refines (u k : Array U8 32#usize) (hk31 : (k.val[31]!).val < 128) :
+    Shared1MontgomeryPoint.Insts.CoreOpsArithMulShared0ScalarMontgomeryPoint.mul u ⟨k⟩ ⦃ r =>
+      ∃ P, x25519_ref.montgomery_ladder k (decodeU u, 1) = ok P ∧
+        x25519_ref.encode_point P = ok r ⦄ := by
+  apply spec_mono (mul_spec u k)
+  intro r hr
+  refine ⟨_, eq_ok_of_spec (montgomery_ladder_eq k (decodeU u, 1)), ?_⟩
+  rw [encode_point_eq, ← hr]
+  have hbits : refBits k = false :: bitsFrom k 255 := by
+    rw [refBits, bitsFrom_succ, kbit_255 k hk31]
+  have hne : bitsFrom k 255 ≠ [] := by simp [bitsFrom]
+  have key := enc_ladder_extra_step (K := ZMod p) (decodeU u) four_ne_zero_zmod (bitsFrom k 255) hne
+  simp only [enc] at key
+  rw [hbits, dalekLadder]
+  exact congrArg _root_.field.fe_to_bytes key
+
 /-- **Full refinement.** For every 32-byte scalar `s` and u-coordinate `u`, dalek's
 `MontgomeryPoint::mul_clamped u s` returns without panic, overflow or divergence, and the
 reference `x25519_scalarmult s u` returns the same 32 bytes. -/
@@ -210,18 +248,9 @@ theorem mul_clamped_refines (u s : Array U8 32#usize) :
   rw [clamp_eq_mask, hk, bind_ok]
   simp only [scalar.Scalar.Insts.CoreOpsArithMulMontgomeryPointMontgomeryPoint.mul,
     Shared1Scalar.Insts.CoreOpsArithMulShared0MontgomeryPointMontgomeryPoint.mul]
-  apply spec_mono (mul_spec u k)
-  intro r hr
-  rw [← hr]
+  apply spec_mono (montgomery_ladder_refines u k hk31)
+  rintro r ⟨P, hP, hr⟩
   unfold x25519_ref.x25519_scalarmult x25519_ref.decode_scalar
-  rw [hk, bind_ok, eq_ok_of_spec (decode_point_spec u), bind_ok,
-    eq_ok_of_spec (montgomery_ladder_eq k (decodeU u, 1)), bind_ok, encode_point_eq]
-  have hbits : refBits k = false :: bitsFrom k 255 := by
-    rw [refBits, bitsFrom_succ, kbit_255 k hk31]
-  have hne : bitsFrom k 255 ≠ [] := by simp [bitsFrom]
-  have key := enc_ladder_extra_step (K := ZMod p) (decodeU u) four_ne_zero_zmod (bitsFrom k 255) hne
-  simp only [enc] at key
-  rw [hbits, dalekLadder]
-  exact congrArg _root_.field.fe_to_bytes key
+  rw [hk, bind_ok, eq_ok_of_spec (decode_point_spec u), bind_ok, hP, bind_ok, hr]
 
 end X25519Sim

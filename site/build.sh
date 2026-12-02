@@ -14,11 +14,18 @@ if command -v flock > /dev/null; then
 else
   echo "flock not found: do not run a check of track B or D at the same time" >&2
 fi
+# The cards of the RFC 7748 chapter: five columns, RFC text only in the RFC columns, and only
+# extraction commands and notes in the other columns.
+python3 scripts/check-rfc-chapter.py
 lake build Checks
 # The highlighted source of the two small modules whose definitions the RFC 7748 chapter
 # shows ({leanSource}, RefImplSite/Source.lean). Curve25519Dalek.Funs is not among them:
 # its extraction takes more than 10 minutes.
 lake build +X25519Ref.Funs:highlighted +X25519Dalek.Funs:highlighted
+# The RFC 7748 chapter reads Rust and Lean files when it builds (RefImplSite/Extract.lean).
+# Lake does not track those files, so remove the trace of the chapter: it builds again and
+# reads the current files.
+rm -f .lake/build/lib/lean/RefImplSite/Rfc7748.trace
 lake build
 # Verso writes into the existing output and keeps old files, so start from an empty output.
 rm -rf _out/figures _out/html-multi

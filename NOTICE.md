@@ -17,6 +17,11 @@ source, the commit, the license and the edits made in this repository.
 | `tracks/x25519/ref-plain/` | A port to plain Rust of `hacspec/specs` `curve25519` | `c511110d6f4bb4628da193a2c8e44c928d9555b8` | Apache-2.0 (`LICENSE`) | The port itself (track B appendix, section 4) |
 | `tracks/ristretto/ref-plain/` | A port to plain Rust of `hacspec/specs` `ristretto`, and of `point_add`, `point_identity` and `point_mul` of `hacspec/specs` `edwards25519` | `c511110d6f4bb4628da193a2c8e44c928d9555b8` | Apache-2.0 (`LICENSE`) | The port itself (track D appendix, section 3) |
 
+`site/rfc7748.txt` is the text of RFC 7748 from https://www.rfc-editor.org/rfc/rfc7748.txt,
+unchanged. Copyright (c) 2016 IETF Trust and the persons identified as the document
+authors. The IETF Trust Legal Provisions allow copies of the full text without changes.
+`site/scripts/check-rfc-chapter.py` checks the quotes of the site against it.
+
 `cryspen/hpke-spec` (`85429a9ab519ca6eb5b286294203cefe75399223`), the reference of track C,
 has no license. This repository does not include a copy of it.
 `scripts/fetch-upstreams.sh` clones it, and `tracks/hpke/make-ref-shim.sh` builds the work

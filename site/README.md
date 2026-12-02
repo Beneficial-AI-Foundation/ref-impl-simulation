@@ -9,21 +9,48 @@ This folder builds the documentation site of the repository with
 2. `RefImplSite/X25519.lean` is the chapter "Full refinement of X25519". It is the
    canonical text of the post `blog/x25519-full-refinement.md`. Change the chapter first.
 3. `RefImplSite/Rfc7748.lean` is the chapter "RFC 7748 and the Lean proofs". It goes through
-   the X25519 part of RFC 7748. Each card shows a part of the RFC next to the Lean
-   declarations of track B, with a status badge.
+   the X25519 part of RFC 7748. Each card has five foldable columns: the RFC text, the
+   reference in Rust (the hacspec file and its plain-Rust port), its Aeneas translation,
+   the dalek function in Rust and its Aeneas translation. Below them, the card shows the
+   theorems that relate the reference and dalek, with a status badge.
 
 The site imports track B. `{docstring}` and `{name}` show the real declarations, with their
 types on hover. If a name is wrong, the build fails.
 
-`RefImplSite/Card.lean` defines the blocks of the site (`card`, `rfc`, `formal`, `fold`,
-`box`), the role `badge` and the style sheet.
+`RefImplSite/Card.lean` defines the blocks of the site (`card`, `cols`, `col`, `results`,
+`colBar`, `rfc`, `fold`, `box`), the role `badge`, the style sheet and the script that folds
+the columns. The columns of a card must contain only text and code copied from the sources.
 
-`{leanSource "Module" "name"}` (`RefImplSite/Source.lean`) shows the full source of a
-definition, with highlighting and hovers. It reads the file that
-`lake build +Module:highlighted` writes, and `build.sh` runs that command for
-`X25519Ref.Funs` and `X25519Dalek.Funs`. The RFC 7748 chapter uses it to show the bodies of
-the reference functions. The definitions of `Curve25519Dalek.Funs` show only their
-signature, because the extraction of that module takes more than 10 minutes.
+The code in the columns is read from the files when the site builds, so it cannot drift.
+Each command fails the build if it does not find the code:
+
+1. `{rustItem "path" "start"}` (`RefImplSite/Extract.lean`) shows the Rust item whose first
+   line starts with `start`, up to its closing brace.
+2. `{rustOf "lean.name"}` shows the Rust function that Aeneas translated to the Lean
+   definition `lean.name`. It reads the file and the lines from the `Source:` line of the
+   Aeneas docstring.
+3. `{leanSource "Module" "name"}` (`RefImplSite/Source.lean`) shows the full source of a
+   definition, with highlighting and hovers. It reads the file that
+   `lake build +Module:highlighted` writes, and `build.sh` runs that command for
+   `X25519Ref.Funs` and `X25519Dalek.Funs`.
+4. `{leanText "lean.name"}` shows the source of a definition as plain text. The chapter uses
+   it for `Curve25519Dalek.Funs`, because the highlighting of that module takes more than
+   10 minutes to build.
+5. `{sourceLines "path" "start"}` shows the lines of a file from the line that starts with
+   `start` to the next empty line.
+
+`{statement "Lean.name"}` (`RefImplSite/Extract.lean`) shows the statement of a theorem in
+the box of `{docstring}`, without the docstring. The cards use it for their results.
+
+`{definition "Lean.name"}` shows the same box for a definition, with the source text of the
+definition inside. The section "Definitions used by the results" uses it for the definitions
+that several results share. The names in the theorem statements link to these boxes.
+
+Each piece of code has a caption with its crate and version or its Lean module, its file and
+its lines, and a link to the file on GitHub.
+
+Lake does not track the files that these commands read. So `build.sh` removes the trace of
+the chapter before `lake build`, and the chapter builds again each time.
 
 ## Badges
 
@@ -56,9 +83,14 @@ python3 -m http.server 8765 --directory site/_out/html-multi
 
 `scripts/check-links.py` checks the links and images of the output.
 
+`scripts/check-rfc-chapter.py` checks the cards of the RFC 7748 chapter. Each card has the
+five columns in order. Every quote and code block in an RFC column occurs in `rfc7748.txt`,
+the text of the RFC, and code blocks keep their indentation. The other columns hold only
+extraction commands and one-line notes. `build.sh` runs it first.
+
 ## CI
 
 `.github/workflows/docs.yml` builds the site for each pull request to `main` that touches
-`site/`, `blog/figures/`, `tracks/x25519/lean/`, `shared/dalek/lean/` or the workflow. It deploys the site to GitHub Pages from
+`site/`, `blog/figures/`, `tracks/x25519/`, `shared/dalek/lean/` or the workflow. It deploys the site to GitHub Pages from
 `main`. It caches the build folders of the project packages, not Mathlib, which
 comes from `lake exe cache get`.

@@ -14,10 +14,10 @@ files, the checks and the steps to reproduce.
 | Real (x25519-dalek 2.0.1) | Reference | Theorem |
 |---|---|---|
 | `x25519` | `x25519_scalarmult` | `X25519Sim.x25519_refines` |
-| `diffie_hellman` on `StaticSecret`, `EphemeralSecret`, `ReusableSecret` | `x25519_scalarmult` | `static_`, `ephemeral_` and `reusable_diffie_hellman_refines` |
+| `diffie_hellman` on `StaticSecret`, `EphemeralSecret`, `ReusableSecret` | `x25519_scalarmult` | `static_`, `ephemeral_` and `reusable_diffie_hellman_refines`. `diffie_hellman_refines` states the three and the `as_bytes` row as one theorem |
 | `StaticSecret::diffie_hellman`, then `SharedSecret::as_bytes` (the libsignal call) | `x25519_scalarmult` | `static_diffie_hellman_as_bytes_refines` |
 | `x25519` on `X25519_BASEPOINT_BYTES` | `x25519_secret_to_public` | `x25519_basepoint_refines` |
-| `diffie_hellman`, then `SharedSecret::was_contributory` | `x25519_scalarmult`, then not `x25519_is_all_zero` (our addition) | `static_diffie_hellman_was_contributory_refines` and two others |
+| `diffie_hellman`, then `SharedSecret::was_contributory` | `x25519_scalarmult`, then not `x25519_is_all_zero` (our addition) | `static_diffie_hellman_was_contributory_refines` and two others. `diffie_hellman_was_contributory_refines` states the three as one theorem |
 | the six accessors `to_bytes` and `as_bytes` | the identity on the bytes | `Sim/X25519.lean` |
 
 The main theorem (`lean/Sim/X25519.lean`):
