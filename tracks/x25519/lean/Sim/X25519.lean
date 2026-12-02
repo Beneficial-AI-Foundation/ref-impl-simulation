@@ -75,6 +75,23 @@ theorem reusable_diffie_hellman_refines (s u : Array U8 32#usize) :
   rw [hr, bind_ok]
   exact (spec_ok r).mpr hspec
 
+/-- **The shared secrets agree.** For each of dalek's three secret types, `diffie_hellman s u`
+returns the bytes of `x25519_scalarmult s u`. Reading the `StaticSecret` result with
+`SharedSecret::as_bytes` gives the same bytes. -/
+theorem diffie_hellman_refines (s u : Array U8 32#usize) :
+    x25519_dalek.x25519.StaticSecret.diffie_hellman s u ⦃ r =>
+      x25519_ref.x25519_scalarmult s u = ok r ⦄ ∧
+    (do
+      let ss ← x25519_dalek.x25519.StaticSecret.diffie_hellman s u
+      x25519_dalek.x25519.SharedSecret.as_bytes ss) ⦃ r =>
+      x25519_ref.x25519_scalarmult s u = ok r ⦄ ∧
+    x25519_dalek.x25519.EphemeralSecret.diffie_hellman s u ⦃ r =>
+      x25519_ref.x25519_scalarmult s u = ok r ⦄ ∧
+    x25519_dalek.x25519.ReusableSecret.diffie_hellman s u ⦃ r =>
+      x25519_ref.x25519_scalarmult s u = ok r ⦄ :=
+  ⟨static_diffie_hellman_refines s u, static_diffie_hellman_as_bytes_refines s u,
+    ephemeral_diffie_hellman_refines s u, reusable_diffie_hellman_refines s u⟩
+
 /-! ## Accessors
 
 Each accessor returns its argument. -/

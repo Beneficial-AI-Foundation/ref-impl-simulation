@@ -531,13 +531,7 @@ number := false
 ::::results
 {badge "proved"}[proved against the reference]
 
-{statement "X25519Sim.static_diffie_hellman_as_bytes_refines"}
-
-{statement "X25519Sim.static_diffie_hellman_refines"}
-
-{statement "X25519Sim.ephemeral_diffie_hellman_refines"}
-
-{statement "X25519Sim.reusable_diffie_hellman_refines"}
+{statement "X25519Sim.diffie_hellman_refines"}
 ::::
 :::::::
 
