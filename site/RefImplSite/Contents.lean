@@ -15,7 +15,6 @@ set_option linter.hashCommand false
 
 #doc (Manual) "Refinement proofs from RFC reference code to shipped Rust" =>
 %%%
-tag := "method"
 shortTitle := "Refinement through Aeneas"
 %%%
 
@@ -321,6 +320,7 @@ yet.
 
 # Todo: ChaCha20
 %%%
+tag := "chacha20"
 file := "chacha20"
 %%%
 
@@ -329,6 +329,7 @@ Track A, [RFC 8439](https://www.rfc-editor.org/rfc/rfc8439). See the
 
 # Todo: HPKE
 %%%
+tag := "hpke"
 file := "hpke"
 %%%
 
@@ -337,6 +338,7 @@ Track C, [RFC 9180](https://www.rfc-editor.org/rfc/rfc9180). See the
 
 # Todo: ristretto255
 %%%
+tag := "ristretto255"
 file := "ristretto255"
 %%%
 
@@ -345,6 +347,7 @@ Track D, [RFC 9496](https://www.rfc-editor.org/rfc/rfc9496). See the
 
 # Todo: the fork track
 %%%
+tag := "fork"
 file := "fork"
 %%%
 
