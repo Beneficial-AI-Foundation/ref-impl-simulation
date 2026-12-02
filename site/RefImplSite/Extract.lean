@@ -48,6 +48,24 @@ def commentSpans (code : String) : Verso.Output.Html := Id.run do
     out := out.push (.text true "\n")
   return .seq (out.pop)
 
+/-- The lines of the code that are not comments, by the rule of `commentSpans`. The checks
+for a name look only at these lines, so a name in a comment does not count. -/
+def codeLines (code : String) : List String := Id.run do
+  let mut out : Array String := #[]
+  let mut inBlock := false
+  for l in code.splitOn "\n" do
+    let t := l.trimAscii.toString
+    let start := !inBlock && t.startsWith "/-"
+    let isComment := inBlock || start || t.startsWith "//" || t.startsWith "--"
+    if start then inBlock := true
+    if inBlock && (t.endsWith "-/") then inBlock := false
+    unless isComment || t.isEmpty do out := out.push l
+  return out.toList
+
+/-- Whether `needle` occurs in a line of `code` that is not a comment. -/
+def inCode (code needle : String) : Bool :=
+  (codeLines code).any fun l => (l.splitOn needle).length > 1
+
 -- A block of source code with a caption that names its origin. The data is the caption, the
 -- link to the source and the code. Without code, the block wraps its content (highlighted Lean).
 block_extension Block.source (caption : String) (url : String) (code : String) where
@@ -90,10 +108,12 @@ def itemStart (lines : Array String) (line : Nat) : Nat := Id.run do
   return i
 
 /-- The last line of the item that starts at `line` (1-based): the line of the brace that
-closes the first opening brace, or the first `;` at depth 0 if no brace comes before it. Skips
+closes the first opening brace, or the first `;` outside all brackets if no brace comes before
+it. Skips
 `//` comments, strings and character literals. -/
 def itemEnd (lines : Array String) (line : Nat) : Option Nat := Id.run do
   let mut depth : Nat := 0
+  let mut paren : Nat := 0
   let mut opened := false
   for i in [line - 1:lines.size] do
     let cs := (lines[i]!).toList.toArray
@@ -107,11 +127,13 @@ def itemEnd (lines : Array String) (line : Nat) : Option Nat := Id.run do
       else if c == '/' && cs[j + 1]? == some '/' then break
       else if c == '"' then inStr := true
       else if c == '\'' && cs[j + 2]? == some '\'' then j := j + 2
+      else if c == '(' || c == '[' then paren := paren + 1
+      else if c == ')' || c == ']' then paren := paren - 1
       else if c == '{' then depth := depth + 1; opened := true
       else if c == '}' then
         depth := depth - 1
         if opened && depth == 0 then return some (i + 1)
-      else if c == ';' && !opened && depth == 0 then return some (i + 1)
+      else if c == ';' && !opened && depth == 0 && paren == 0 then return some (i + 1)
       j := j + 1
   return none
 
@@ -153,13 +175,18 @@ def readLines (file : String) : DocElabM (Array String) := do
   return (← IO.FS.readFile path).splitOn "\n" |>.toArray
 
 /-- Lines `first` to `last` of a Rust file, extended up over doc comments and attributes, as a
-source block. Fails if the text does not contain `needle`. -/
+source block, extended down to the end of the item. Fails if no line outside the comments
+contains `needle`. -/
 def rustBlock (file : String) (first last : Nat) (needle : String) : DocElabM Term := do
   let lines ← readLines file
   unless last ≤ lines.size do throwError "{file} has fewer than {last} lines"
+  -- The range can end before the item does: extend it to the end of the item.
+  let last := match itemEnd lines first with
+    | some e => max last e
+    | none => last
   let first := itemStart lines first
   let code := dedent (sliceLines lines first last)
-  unless (code.splitOn needle).length > 1 do
+  unless inCode code needle do
     throwError "{file}, lines {first}-{last}, does not contain `{needle}`"
   let (caption, url) ← rustCaption file first last
   ``(Verso.Doc.Block.other (Block.source $(quote caption) $(quote url) $(quote code)) #[])
@@ -215,6 +242,14 @@ def rustRoot : String → Option String
   | "X25519Dalek" => some "tracks/x25519/real-x25519"
   | _ => none
 
+/-- The Lean module of a `.lean` file under one of the Lean folders of `leanRoot`. -/
+def leanModuleOf (file : String) : Option String := do
+  guard (file.endsWith ".lean")
+  let dir ← ["shared/dalek/lean/", "tracks/x25519/lean/"].find? (file.startsWith ·)
+  let rel := (file.drop dir.length).toString
+  let rel := rel.dropRight ".lean".length
+  return ".".intercalate (rel.splitOn "/")
+
 def moduleRoot (mod : Name) : String :=
   (mod.components.head?.map (·.toString)).getD ""
 
@@ -258,8 +293,8 @@ def leanTextTerm (name : Name) : Verso.Doc.Elab.DocElabM Term := do
     let last := ranges.range.endPos.line
     let code := dedent (sliceLines lines first last)
     let shortName := (name.componentsRev.head?.map (·.toString)).getD ""
-    unless (code.splitOn shortName).length > 1 do
-      throwError "{file}, lines {first}-{last}, does not contain `{shortName}`"
+    unless inCode code shortName do
+      throwError "{file}, lines {first}-{last}, does not contain `{shortName}` outside comments"
     let caption := s!"{mod} · {file}, {lineRange first last}"
     let url := s!"{repoBlob}{file}#L{first}-L{last}"
     ``(Verso.Doc.Block.other (Block.source $(quote caption) $(quote url) $(quote code)) #[])
@@ -285,9 +320,16 @@ def sourceLines : BlockCommandOf RustItemArgs
     while j + 1 < lines.size && !(lines[j + 1]!).trimAscii.isEmpty do j := j + 1
     let (first, last) := (i + 1, j + 1)
     let code := dedent (sliceLines lines first last)
+    if (codeLines code).isEmpty then
+      throwError "{args.file}, lines {first}-{last}, has only comments"
     let (caption, url) ←
       if args.file.endsWith ".rs" then rustCaption args.file first last
-      else pure (s!"{args.file}, {lineRange first last}", s!"{repoBlob}{args.file}#L{first}-L{last}")
+      else
+        let cap := s!"{args.file}, {lineRange first last}"
+        let cap := match leanModuleOf args.file with
+          | some m => s!"{m} · {cap}"
+          | none => cap
+        pure (cap, s!"{repoBlob}{args.file}#L{first}-L{last}")
     ``(Verso.Doc.Block.other (Block.source $(quote caption) $(quote url) $(quote code)) #[])
 
 /-- `{statement X25519Sim.x25519_refines}` shows the statement of a declaration in the box of
