@@ -203,15 +203,9 @@ def decodeUCoordinate(u, bits):
 ::::results
 {badge "proved"}[proved against the reference]
 
-{statement "X25519Sim.decode_point_spec"}
-
-{statement "X25519Sim.from_bytes_z"}
-
-{leanText "X25519Sim.decodeU"}
+{statement "X25519Sim.from_bytes_refines"}
 
 {leanText "X25519Sim.toZ"}
-
-{leanText "DalekSim.Bnd"}
 ::::
 :::::::
 

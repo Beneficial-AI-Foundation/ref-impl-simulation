@@ -71,6 +71,15 @@ theorem from_bytes_z (u : Array U8 32#usize) :
   rintro r ⟨h1, h2⟩
   exact ⟨(ZMod.natCast_eq_natCast_iff _ _ _).mpr h1, h2⟩
 
+/-- **The decodings agree.** dalek's `FieldElement51::from_bytes u` returns limbs `r`, and the
+reference `decode_point u` returns the point `(toZ r, 1)`. -/
+theorem from_bytes_refines (u : Array U8 32#usize) :
+    backend.serial.u64.field.FieldElement51.from_bytes u ⦃ r =>
+      x25519_ref.decode_point u = ok (toZ r, 1) ⦄ := by
+  apply spec_mono (from_bytes_z u)
+  rintro r ⟨hr, -⟩
+  rw [eq_ok_of_spec (decode_point_spec u), hr]
+
 /-! ## Encoding -/
 
 /-- The `invert_spec` postcondition gives `toZ inv = (toZ w)⁻¹` in `ZMod p`, with `0⁻¹ = 0`. -/
