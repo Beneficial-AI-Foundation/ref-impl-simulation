@@ -32,8 +32,11 @@ card has five columns:
    the site does not show its code.
 3. Reference, Lean: the Aeneas translation of hpke-spec behind the shim, and, in the two KDF
    cards, the hand-written Lean model of the crypto library function.
-4. hpke-rs, Rust: the function in hpke-rs 0.6.1 or in its trait crate hpke-rs-crypto 0.6.1.
-5. hpke-rs, Lean: the Aeneas translation of that function.
+4. hpke-rs, Rust: the functions of hpke-rs 0.6.1, and, where it applies, the method of the
+   trait `HpkeCrypto` (crate hpke-rs-crypto 0.6.1) that they call, or the test that runs the
+   RFC test vectors.
+5. hpke-rs, Lean: the Aeneas translations of the hpke-rs functions of column 4. A method of
+   `HpkeCrypto` is a field of a structure in Lean and has no definition to show.
 
 A column that has no code for a card holds a note of one line instead.
 
@@ -456,8 +459,10 @@ Context::seal, Context::open and Context::export are in Real.Funs, but no theore
 ::::results
 {badge "open"}[open]
 
-No theorem. The context needs a forward simulation, the PSK and Auth modes need their own
-setup functions, and only hpke-rs runs the RFC test vectors.
+No theorem. The context needs a forward simulation, and the PSK and Auth modes need their
+own setup functions. In this repository, only hpke-rs runs the RFC test vectors. The tests
+of hpke-spec run the vectors with the original crypto library of hpke-spec, and they do not
+compile against the shim.
 ::::
 :::::::
 

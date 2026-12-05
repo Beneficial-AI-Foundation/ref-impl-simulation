@@ -101,8 +101,9 @@ Its conclusion is `rel (Real.Hpke.key_schedule …) (Ref.KeySchedule …) KsRel`
 `kdf::labeled_expand` of hpke-rs to `LabeledExtract` and `LabeledExpand` of the reference,
 with the output relation `OkRel`. They need HKDF-SHA256 on the reference side, the
 correspondence of the two KDF identifiers ({name Sim.KdfRel}`KdfRel`), the premise
-`ExtractIsShared` or `ExpandIsShared` for that KDF, equal byte arguments and a bound on the
-total length of the arguments. `labeled_expand_refines` also needs a key of hash length
+`ExtractIsShared` or `ExpandIsShared` for that KDF, and equal byte arguments. They also need
+a bound on the length of the labeled input: `7 + |suite_id| + |label| + |ikm| ≤ Usize.max`
+for extraction and `9 + |suite_id| + |label| + |info| ≤ Usize.max` for expansion. `labeled_expand_refines` also needs a key of hash length
 and `L ≤ 255 · Nh`. They have no hypothesis on the mode.
 {name Sim.labeled_extract_refines_zero_salt}`labeled_extract_refines_zero_salt` is the
 variant of `labeled_extract_refines` with the salt `[0x00]` on the real side and the empty
@@ -127,14 +128,20 @@ salt on the reference side.
 :::heading "3. The premises on the provider"
 :::
 
-hpke-rs calls the provider for every primitive. The theorems quantify over all providers
-and assume the following premises. Here `alg` is a KDF identifier of hpke-rs.
+hpke-rs calls the provider for every primitive. The theorems quantify over all providers.
+The premises below are the hypotheses on the provider. The key schedule theorem assumes all
+four. `labeled_extract_refines` and `labeled_extract_refines_zero_salt` assume only premise
+1, and `labeled_expand_refines` assumes only premise 2. Here `alg` is a KDF identifier of
+hpke-rs. A Lean value `ok r` is a return without a panic, an overflow or divergence, and
+`.Ok v` and `.Err e` are the two cases of the Rust type `Result`.
 
 1. {name Sim.ExtractIsShared}`ExtractIsShared inst alg`: for every salt and every input,
-   `kdf_extract alg` returns `Ok` of the HKDF-Extract of the shared model (section 4).
-2. {name Sim.ExpandIsShared}`ExpandIsShared inst alg`: for every key of the hash length of
-   `alg`, every `info` and every length, `kdf_expand alg` returns `Ok` of the HKDF-Expand of
-   the shared model if the model returns a value, and some error if the model fails.
+   `kdf_extract alg salt ikm` returns `ok (.Ok v)`, where `v` is the HKDF-Extract of the
+   shared model (section 4).
+2. {name Sim.ExpandIsShared}`ExpandIsShared inst alg`: for every key `prk` of the hash
+   length of `alg`, every `info` and every length `L`, `kdf_expand alg prk info L` returns
+   `ok r`. If the HKDF-Expand of the shared model returns `v`, then `r = .Ok v`. If the
+   model fails, then `r = .Err e` for some error `e`.
 3. {name Sim.LengthsStd}`LengthsStd inst`: for every AEAD and every KDF, the key, nonce and
    hash lengths of the provider are the values of the default methods of `HpkeCrypto`. These
    are the values of RFC 9180, and 0 for the key and the nonce of the export-only AEAD, for
@@ -169,8 +176,8 @@ of the reference from this model, for SHA-256. The premises of section 3 relate 
 to the same model.
 
 The model has two opaque functions: {name Shared.hmacBlock}`hmacBlock`, HMAC on a key that
-has the block length, and {name Shared.longKey}`longKey`, the hashed form of a key that is
-longer than the block. The key padding of RFC 2104 ({name Shared.normKey}`normKey`),
+has the block length, and {name Shared.longKey}`longKey`, the hash of a key that is longer
+than the block, padded to the block length. The key padding of RFC 2104 ({name Shared.normKey}`normKey`),
 HKDF-Extract ({name Shared.extract}`extract`) and HKDF-Expand ({name Shared.expand}`expand`)
 of RFC 5869 are defined from them. Thus the theorems state nothing about HMAC or SHA-2. They
 state the structure of HKDF above HMAC.
