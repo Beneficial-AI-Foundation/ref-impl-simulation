@@ -98,9 +98,7 @@ python3 -m http.server 8765 --directory site/_out/html-multi
 
 `scripts/check-rfc-chapter.py` checks the cards of the RFC 7748 and RFC 9180 chapters. Each
 card has the five columns in order. Every quote and code block in an RFC column occurs in the
-text of the RFC (`rfc7748.txt`, `rfc9180.txt`), and code blocks keep their indentation. The
-repository does not hold `rfc9180.txt`, so for RFC 9180 the script checks only the
-structure of the cards. The other columns hold only
+text of the RFC (`rfc7748.txt`, `rfc9180.txt`), and code blocks keep their indentation. The other columns hold only
 extraction commands and one-line notes. `build.sh` runs it first.
 
 ## CI
