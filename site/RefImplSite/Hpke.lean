@@ -103,8 +103,10 @@ with the output relation `OkRel`. They need HKDF-SHA256 on the reference side, t
 correspondence of the two KDF identifiers ({name Sim.KdfRel}`KdfRel`), the premise
 `ExtractIsShared` or `ExpandIsShared` for that KDF, and equal byte arguments. They also need
 a bound on the length of the labeled input: `7 + |suite_id| + |label| + |ikm| ≤ Usize.max`
-for extraction and `9 + |suite_id| + |label| + |info| ≤ Usize.max` for expansion. `labeled_expand_refines` also needs a key of hash length
-and `L ≤ 255 · Nh`. They have no hypothesis on the mode.
+for extraction and `9 + |suite_id| + |label| + |info| ≤ Usize.max` for expansion.
+`labeled_expand_refines` passes the same output length `L` to both calls. It also needs a
+key of hash length and `L ≤ 255 · Nh`, where `Nh` is the hash length in bytes of the
+reference KDF. The labeled KDF theorems have no hypothesis on the mode.
 {name Sim.labeled_extract_refines_zero_salt}`labeled_extract_refines_zero_salt` is the
 variant of `labeled_extract_refines` with the salt `[0x00]` on the real side and the empty
 salt on the reference side.
@@ -227,8 +229,8 @@ computed the shared secret. The KEM enters the key schedule only through its ide
 the suite identifier. The hypothesis {name Sim.KemRel}`KemRel` relates the two KEM
 identifiers. The reference has only the five DHKEMs of RFC 9180, so `KemRel` has five cases.
 The theorem applies only to suites with one of these KEMs. It does not apply to the other
-KEMs of hpke-rs, for example X-Wing. Elliptic curves enter HPKE only through a DHKEM, such
-as DHKEM(X25519).
+KEMs of hpke-rs, for example X-Wing, a hybrid of X25519 and ML-KEM-768. In the five KEMs
+that `KemRel` covers, elliptic curves enter only through the DHKEM.
 
 No theorem relates the DHKEM of the two programs, and no theorem composes the key schedule
 with DHKEM(X25519). Three results are missing:

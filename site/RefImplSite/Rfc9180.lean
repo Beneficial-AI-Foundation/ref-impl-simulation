@@ -60,7 +60,8 @@ The badges name the claim:
 
 The theorems quantify over all providers. Each theorem states its own hypotheses. The
 theorems on HKDF need HKDF-SHA256 on the reference side and the premises on the provider of
-the chapter {ref "hpke"}[HPKE] for that KDF. Only the key schedule theorem needs base mode.
+the chapter {ref "hpke"}[HPKE] for that KDF. Only the key schedule theorem and the two lemmas of the VerifyPSKInputs card need base
+mode.
 The theorems are about return values, not about side effects such as the erasure of
 secrets.
 

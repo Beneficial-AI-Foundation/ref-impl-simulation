@@ -79,7 +79,8 @@ applies the method in five tracks. Three of them prove full refinement of public
 of curve25519-dalek and x25519-dalek, one of them for the versions in libsignal. The
 chapter {ref "x25519"}[X25519] gives the X25519 proof in detail. Its subchapter
 {ref "rfc7748"}[RFC 7748 and the Lean proofs] puts each part of RFC 7748 next to its Lean
-code. The chapter {ref "hpke"}[HPKE] gives the proof of the HPKE key schedule, and its
+code. The chapter {ref "hpke"}[HPKE] gives the proof for the HPKE key schedule, in base mode with
+HKDF-SHA256 and under premises on the crypto provider, and its
 subchapter {ref "rfc9180"}[RFC 9180 and the Lean proofs] puts the parts of RFC 9180 that
 the track touches next to their Lean code.
 

@@ -138,7 +138,9 @@ and no theorem discharges the premises for the libsignal provider.
    files did not change.
 2. Opaque primitives turn into premises. The theorem holds for every provider that meets
    them. The HKDF premises constrain only the KDF of the suite, and the expansion premise
-   constrains only PRKs (pseudorandom keys) of hash length and accepts any error value. They stay assumptions until a provider extracts. The HKDF model
+   constrains only PRKs (pseudorandom keys) of hash length and accepts any error value. No
+   proof discharges them for a real provider. An extraction of a provider is a first step
+   toward such a proof, not a proof. The HKDF model
    is concrete except for HMAC on a normalized key and the hash of a key longer than a block,
    so the theorem still covers the HKDF structure.
 3. Where the two programs group calls differently, the proof cannot pair their steps. It is
