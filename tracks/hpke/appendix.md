@@ -43,7 +43,7 @@ path from this pair down to the unit. A full proof relates each pair of function
 table.
 
 The reference extraction starts from `KeySchedule` (`ref-extract.sh`), so the reference
-functions above it are not in Lean. The real extraction covers the whole public surface
+functions above it are not in Lean. The real extraction covers the whole public surface with no Cargo feature enabled
 (section 3).
 
 Full refinement of base-mode HPKE needs five more results:
@@ -84,7 +84,7 @@ removes the 5 per-crate toolchain files and adds a lockfile.
 Real. hpke-rs is generic over the trait `HpkeCrypto`, which supplies the primitives. Aeneas
 turns the trait into a structure, so every function takes an instance as a parameter. One
 source line changed: `label: &'static str` became `label: &str` (`real-work/src/kdf.rs`).
-`util::xor_bytes` is opaque. `real-extract.sh` extracts the whole public surface. The
+`util::xor_bytes` is opaque. `real-extract.sh` extracts the whole public surface, with no Cargo feature enabled. The
 RustCrypto provider does not extract (Charon issue #1519, then Aeneas issue #1112).
 
 Hand-written Lean. `lean/patch-externals.py` turns the generated templates into the
@@ -128,7 +128,9 @@ reference salt empty) and `labeled_expand_refines`. Their relation `OkRel` state
 sides return `Ok` with equal bytes.
 
 `lean/HpkeSim/Witness.lean` shows that the premises can hold together. It defines a provider
-`inst` that computes HKDF with the shared model and fails on every other operation. It
+`inst` whose `kdf_extract` and `kdf_expand` compute the shared model, whose three length
+functions return the values of premise 3 of section 5, and whose `prng` returns `ok`.
+Every other operation of `inst` panics. It
 then applies the theorem to the suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256,
 AES-128-GCM, with empty shared secret, `info`, PSK and PSK identifier
 (`Sim.Witness.key_schedule_instance`).
@@ -143,8 +145,10 @@ Premises. They appear in the statement.
    provider's `kdf_expand` returns the shared model's HKDF-Expand. If the model fails, the
    provider returns some error. RFC 5869 requires a PRK of at least the hash length, and
    the key schedule passes exactly that length.
-3. `LengthsStd inst`: the provider's `Nk`, `Nn` and `Nh` are the RFC 9180 values.
-4. The provider's PRNG call succeeds.
+3. `LengthsStd inst`: for every AEAD and KDF, the provider's `Nk`, `Nn` and `Nh` are the
+   values of the default methods of `HpkeCrypto`. These are the RFC 9180 values, and 0 for
+   the export-only AEAD, for which the RFC gives no value.
+4. The provider's random generator constructor `prng` returns `ok`.
 5. The KDF is HKDF-SHA256 (`hS`). The original hacspec cryptolib supports only SHA-256 for
    HKDF. For SHA-384 and SHA-512 the reference fails, and the theorem does not apply.
 6. Base mode, with an empty PSK and PSK identifier on both sides.
@@ -218,8 +222,8 @@ Each HKDF-Expand in the key schedule requests at most 255 times the hash length,
 model cannot fail there (`Shared.expand_ne_none`). This is why `KsRel` has no error case.
 
 The proof also found two differences between hpke-rs and the reference outside the
-premises. In the PSK modes, hpke-rs rejects a PSK shorter than 32 bytes and the reference
-accepts it. For `LabeledExpand`, the reference rejects `L > 255 * Nh`, but hpke-rs checks
+premises. In the PSK and AuthPSK modes, with a nonempty PSK identifier, hpke-rs rejects a
+nonempty PSK of fewer than 32 bytes, and the reference accepts it. For `LabeledExpand`, the reference rejects `L > 255 * Nh`, but hpke-rs checks
 only `L > 65535` and leaves the rest to the provider.
 
 ## 7. Checks

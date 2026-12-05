@@ -79,9 +79,11 @@ argument close the proved layers:
 1. Premises on the provider. Its `kdf_extract` and `kdf_expand` return the shared HKDF
    model for the suite's KDF (`ExtractIsShared`, `ExpandIsShared`). For expansion this
    holds for keys of hash length, and the provider returns some error when the model
-   fails. Its key, nonce and hash lengths are the RFC values (`LengthsStd`). Its random
-   generator call succeeds. No extracted provider discharges them, because the RustCrypto
-   provider does not extract.
+   fails. For every AEAD and KDF, its key, nonce and hash lengths are the values of the
+   default methods of `HpkeCrypto` (`LengthsStd`). These are the RFC 9180 values, and 0 for
+   the export-only AEAD, for which the RFC gives no value. Its random generator constructor
+   `prng` returns `ok`. No extracted provider discharges these premises, because the
+   RustCrypto provider does not extract.
 2. The HKDF model (`lean/Shared/Hkdf.lean`). Only HMAC, on a key normalized to the block
    size and a message of any length, and the padded hash of a key longer than a block are
    opaque. The theorem
@@ -135,15 +137,15 @@ and no theorem discharges the premises for the libsignal provider.
 1. The proof is about the shipped code. hpke-rs changed by one line, and the spec source
    files did not change.
 2. Opaque primitives turn into premises. The theorem holds for every provider that meets
-   them. The premises are weak, so a real provider can meet them. They constrain only the
-   KDF of the suite. They constrain only PRKs (pseudorandom keys) of hash length. They
-   accept any error value. They stay assumptions until a provider extracts. The HKDF model
+   them. The HKDF premises constrain only the KDF of the suite, and the expansion premise
+   constrains only PRKs (pseudorandom keys) of hash length and accepts any error value. They stay assumptions until a provider extracts. The HKDF model
    is concrete except for HMAC, so the theorem still covers the HKDF structure.
 3. Where the two programs group calls differently, the proof cannot pair their steps. It is
    manual. Each side needs closed forms of its small functions, and no tactic does this yet.
 4. The method found three differences. hpke-rs passes salt `[0x00]` where the RFC passes
-   the empty string, which gives the same PRK. hpke-rs rejects a PSK shorter than 32 bytes,
-   and the reference accepts it. hpke-rs checks `L > 65535` in `LabeledExpand`, where the
+   the empty string, which gives the same PRK. In the PSK and AuthPSK modes, with a nonempty
+   PSK identifier, hpke-rs rejects a nonempty PSK of fewer than 32 bytes, and the reference
+   accepts it. hpke-rs checks `L > 65535` in `LabeledExpand`, where the
    reference rejects `L > 255 * Nh`, with `Nh` the hash length in bytes.
 5. The reference is a 2022 hacspec spec behind a hand-written shim, and that combination
    never ran the RFC test vectors. A refinement theorem is only as good as its reference.

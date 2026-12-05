@@ -227,7 +227,7 @@ links to it and shows only the shim that this repository holds. -/
 def colKindsHpke : List (String × String × String × Bool) := [
   ("rfc", "RFC 9180", "", true),
   ("ref-rust", "Reference · Rust", "hpke-spec, linked because it has no license, and the shim of its crypto library (shim/hacspec_cryptolib)", true),
-  ("ref-lean", "Reference · Lean", "Aeneas translation of hpke-spec behind the shim, modules Ref.Funs and Ref.FunsExternal", false),
+  ("ref-lean", "Reference · Lean", "Aeneas translation of hpke-spec behind the shim (module Ref.Funs) and the hand-written model of its crypto library (module Ref.FunsExternal)", false),
   ("real-rust", "hpke-rs · Rust", "hpke-rs 0.6.1 and hpke-rs-crypto 0.6.1, with one line edited for extraction", true),
   ("real-lean", "hpke-rs · Lean", "Aeneas translation: module Real.Funs", false)
 ]
@@ -276,8 +276,12 @@ block_extension Block.col (kind : String) (sections : List String) (set : String
       let (rfc, kinds) := cardSet set
       let some (_, title, sub, open?) := kinds.find? (·.1 == kind)
         | Verso.reportError s!"Unknown column kind {kind}"; pure .empty
+      -- A section that starts with a letter is an appendix.
       let links : Array Html := sections.toArray.map fun s =>
-        {{<a href={{s!"https://www.rfc-editor.org/rfc/rfc{rfc}#section-{s}"}}>{{s!"§{s}"}}</a>}}
+        if (s.toList.head?.map Char.isUpper).getD false then
+          {{<a href={{s!"https://www.rfc-editor.org/rfc/rfc{rfc}#appendix-{s}"}}>{{s!"App. {s}"}}</a>}}
+        else
+          {{<a href={{s!"https://www.rfc-editor.org/rfc/rfc{rfc}#section-{s}"}}>{{s!"§{s}"}}</a>}}
       let subHtml : Html :=
         if kind == "rfc" then {{<div class="col-sub">{{links}}</div>}}
         else {{<div class="col-sub">{{sub}}</div>}}

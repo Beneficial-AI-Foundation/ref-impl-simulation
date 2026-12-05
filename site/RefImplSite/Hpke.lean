@@ -23,24 +23,18 @@ file := "hpke"
 %%%
 
 :::box "site-lead"
-*In short.* We proved in Lean that the key schedule of hpke-rs 0.6.1 computes the same
-key, base nonce, sequence number and exporter secret as the hacspec reference of RFC 9180.
-The theorem covers base mode with HKDF-SHA256. It holds for every crypto provider that
-meets four premises. It holds for every shared secret, so it does not depend on how the KEM
-computed it.
+*Summary.* Track C relates the key schedule of hpke-rs 0.6.1 to the key schedule of
+hpke-spec, a hacspec reference for RFC 9180. The main theorem,
+{name Sim.key_schedule_base_refines}`key_schedule_base_refines`, states the following. Let
+the mode be base mode, let the KDF be HKDF-SHA256, and let the PSK (pre-shared key) and the
+PSK identifier be empty on both sides. Let the two programs receive equal shared secrets and
+equal `info` bytes, with matching KEM, KDF and AEAD identifiers and a bound on the length of
+`info`. Let the provider of hpke-rs satisfy four premises (section 3). Then both programs
+return a context without a panic, an overflow or divergence, and the two contexts have
+equal key, base nonce, sequence number and exporter secret.
 
-The theorem is about the Lean translations of the two programs. To read it as a statement
-about the Rust code, we trust:
-
-* four premises on the provider, which no extracted provider discharges,
-* one Lean model of HKDF that both programs share, with HMAC opaque,
-* a 119-line Rust shim of the hacspec library, and Lean models of the crypto library of the
-  reference and of 6 `std` functions,
-* 28 axioms beyond the three standard axioms of Lean, 24 of them from `native_decide`,
-* Charon, Aeneas and the Aeneas Lean library.
-
-No proof shows that the reference follows RFC 9180. The reference behind its shim never ran
-the RFC test vectors.
+The theorem is a statement about the Lean translations of the two programs. Its reading as
+a statement about the Rust programs and RFC 9180 rests on the parts listed in section 7.
 :::
 
 This chapter applies the [refinement method](./) to the key schedule of HPKE
@@ -48,8 +42,8 @@ This chapter applies the [refinement method](./) to the key schedule of HPKE
 [hacspec specification of HPKE](https://github.com/cryspen/hpke-spec/tree/85429a9ab519ca6eb5b286294203cefe75399223)
 (hpke-spec). The implementation $`I` is
 [hpke-rs 0.6.1](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82).
-The result is a unit theorem: it covers the key schedule, not the public `seal` and `open`
-API. The subchapter {ref "rfc9180"}[RFC 9180 and the Lean proofs] puts each part of the RFC
+The result is a unit theorem. It covers the key schedule, not the public `seal` and `open`
+API. The subchapter {ref "rfc9180"}[RFC 9180 and the Lean proofs] puts the parts of the RFC
 that the track touches next to the code and the theorems.
 
 :::heading "1. The two programs"
@@ -60,76 +54,101 @@ specification of 2022. hpke-spec has no license, so the repository does not hold
 it. A script builds a work tree from a clone and a patch. Aeneas cannot read the hacspec
 library, because of the supertraits of its sequence trait. A plain-Rust shim of 119 lines
 with the same names replaces that library. A second shim of 60 lines gives the signatures of
-the crypto library, and Charon treats its 8 functions as opaque. The spec source files are
-unchanged. The extraction of the reference starts from `KeySchedule`, so the reference
-functions above it, for example the KEM and the setup functions, are not in Lean.
+the 8 functions of the crypto library, and Charon treats them as opaque. The spec source
+files are unchanged. The extraction of the reference starts from `KeySchedule`. So the
+reference functions above it, for example the KEM and the setup functions, are not in Lean.
 
 The implementation is hpke-rs 0.6.1. It is generic over the trait `HpkeCrypto`, which
-supplies the cryptographic primitives. An instance of this trait is a provider. Aeneas
-turns the trait into a structure, so every Lean function takes a provider as an argument.
-One source line changed for the extraction: `label: &'static str` became `label: &str`.
-The extraction covers the whole public surface of hpke-rs. The RustCrypto provider does not
+supplies the cryptographic primitives. In this chapter, a _provider_ is an instance of
+`HpkeCrypto`. Aeneas turns the trait into a structure. Each Lean function that translates a
+function generic over `HpkeCrypto` takes a provider as an argument. One source line changed
+for the extraction: `label: &'static str` became `label: &str`. The extraction starts from
+all public items of hpke-rs, with no Cargo feature enabled. The RustCrypto provider does not
 extract, so the Lean code has no concrete provider.
 
 :::heading "2. The theorems"
 :::
 
-The main theorem states that the real `Hpke::key_schedule` refines the reference
-`KeySchedule` in base mode, with HKDF-SHA256 and an empty PSK (pre-shared key) and PSK
-identifier. Three theorems at the level of the labeled KDF functions have the same form.
+*Relational triple.* For Lean programs `m₁` and `m₂` and a relation `R`,
+{name Sim.rel}`rel m₁ m₂ R` holds if `m₁` returns `ok a`, `m₂` returns `ok b`, and `R a b`
+holds. A panic, an overflow or divergence on either side makes it false. In the notation of
+the [refinement method](./), the hypotheses of a theorem are $`R_{in}` and the relation of
+its conclusion is $`R_{out}`.
 
-:::fold "key_schedule: the contexts agree"
+*Output relations.* {name Sim.KsRel}`KsRel r s` holds if both results are `Ok` and the two
+contexts have equal key, base nonce, sequence number and exporter secret. The real context
+also holds a copy of the `Hpke` value with a new random generator. `KsRel` does not compare
+it. {name Sim.OkRel}`OkRel r s` holds if both results are `Ok` with equal bytes.
+
+*Theorem (key schedule).* {name Sim.key_schedule_base_refines}`key_schedule_base_refines`
+has these hypotheses:
+
+1. the mode of the `Hpke` value is base mode,
+2. the provider satisfies the premises `ExtractIsShared` and `ExpandIsShared` for the KDF of
+   the `Hpke` value, `LengthsStd`, and the premise that its random generator constructor
+   returns `ok` (section 3),
+3. the reference KDF is HKDF-SHA256,
+4. the KEM, KDF and AEAD identifiers of the two sides correspond
+   ({name Sim.KemRel}`KemRel`, {name Sim.KdfIdRel}`KdfIdRel`, {name Sim.AeadRel}`AeadRel`),
+5. the shared secrets are equal bytes, and the `info` arguments are equal bytes,
+6. the PSK and the PSK identifier are empty on both sides,
+7. `200 + |info| ≤ Usize.max`.
+
+Its conclusion is `rel (Real.Hpke.key_schedule …) (Ref.KeySchedule …) KsRel`.
+
+*Theorems (labeled KDF).* {name Sim.labeled_extract_refines}`labeled_extract_refines` and
+{name Sim.labeled_expand_refines}`labeled_expand_refines` relate `kdf::labeled_extract` and
+`kdf::labeled_expand` of hpke-rs to `LabeledExtract` and `LabeledExpand` of the reference,
+with the output relation `OkRel`. They need HKDF-SHA256 on the reference side, the
+correspondence of the two KDF identifiers ({name Sim.KdfRel}`KdfRel`), the premise
+`ExtractIsShared` or `ExpandIsShared` for that KDF, equal byte arguments and a bound on the
+total length of the arguments. `labeled_expand_refines` also needs a key of hash length
+and `L ≤ 255 · Nh`. They have no hypothesis on the mode.
+{name Sim.labeled_extract_refines_zero_salt}`labeled_extract_refines_zero_salt` is the
+variant of `labeled_extract_refines` with the salt `[0x00]` on the real side and the empty
+salt on the reference side.
+
+:::fold "key_schedule_base_refines in Lean"
 {docstring Sim.key_schedule_base_refines}
 :::
 
-:::fold "LabeledExtract: the bytes agree"
+:::fold "labeled_extract_refines in Lean"
 {docstring Sim.labeled_extract_refines}
 :::
 
-:::fold "LabeledExtract with the salt [0x00] against the empty salt"
+:::fold "labeled_extract_refines_zero_salt in Lean"
 {docstring Sim.labeled_extract_refines_zero_salt}
 :::
 
-:::fold "LabeledExpand: the bytes agree"
+:::fold "labeled_expand_refines in Lean"
 {docstring Sim.labeled_expand_refines}
 :::
-
-{name Sim.rel}`rel m₁ m₂ R` is a relational triple. It states that the real program `m₁`
-returns some `a`, the reference `m₂` returns some `b`, and `R a b` holds. A panic, an
-overflow or divergence on either side makes it false. In the notation of the
-[refinement method](./), the premises of the theorem are $`R_{in}`, and
-{name Sim.KsRel}`KsRel` is $`R_{out}`. `KsRel` states that both sides return `Ok` and that
-the two contexts have equal key, base nonce, sequence number and exporter secret. The real
-context also carries a copy of the `Hpke` value with a fresh random generator, and `KsRel`
-does not compare it. The KDF theorems use {name Sim.OkRel}`OkRel`: both sides return `Ok`
-with equal bytes.
-
-The other premises state that the inputs correspond. The shared secrets and the `info` bytes
-are equal. The KEM, KDF and AEAD identifiers match. The length of `info` is at most
-`Usize.max - 200`, so that no concatenation overflows.
 
 :::heading "3. The premises on the provider"
 :::
 
-hpke-rs calls the provider for every primitive, and the theorem holds for every provider
-that meets four premises:
+hpke-rs calls the provider for every primitive. The theorems quantify over all providers
+and assume the following premises. Here `alg` is a KDF identifier of hpke-rs.
 
-1. {name Sim.ExtractIsShared}`ExtractIsShared`: for the KDF of the suite, `kdf_extract`
-   returns the HKDF-Extract of the shared model (section 4).
-2. {name Sim.ExpandIsShared}`ExpandIsShared`: for the KDF of the suite and a pseudorandom
-   key of hash length, `kdf_expand` returns the HKDF-Expand of the shared model. If the
-   model fails, the provider returns some error.
-3. {name Sim.LengthsStd}`LengthsStd`: the key, nonce and hash lengths of the provider are
-   the RFC 9180 values.
-4. The call to the random generator of the provider succeeds.
+1. {name Sim.ExtractIsShared}`ExtractIsShared inst alg`: for every salt and every input,
+   `kdf_extract alg` returns `Ok` of the HKDF-Extract of the shared model (section 4).
+2. {name Sim.ExpandIsShared}`ExpandIsShared inst alg`: for every key of the hash length of
+   `alg`, every `info` and every length, `kdf_expand alg` returns `Ok` of the HKDF-Expand of
+   the shared model if the model returns a value, and some error if the model fails.
+3. {name Sim.LengthsStd}`LengthsStd inst`: for every AEAD and every KDF, the key, nonce and
+   hash lengths of the provider are the values of the default methods of `HpkeCrypto`. These
+   are the values of RFC 9180, and 0 for the key and the nonce of the export-only AEAD, for
+   which RFC 9180 gives no value.
+4. The random generator constructor of the provider, `prng`, returns `ok`. hpke-rs calls it
+   when it copies the `Hpke` value into the context.
 
-The premises are weak, so that a real provider can meet them. They constrain only the KDF of
-the suite, only keys of hash length, and they accept any error value. They stay assumptions
-until a provider extracts. {name Sim.Witness.key_schedule_instance}`key_schedule_instance`
-shows that the premises can hold together. It defines a provider that computes HKDF with the
-shared model and fails on every other operation. It then applies the theorem to the suite
-DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-128-GCM, with empty inputs. This provider is a
-model, not a real provider.
+No extracted provider discharges these premises. The witness
+{name Sim.Witness.key_schedule_instance}`key_schedule_instance` shows that they can hold
+together. It defines a provider whose `kdf_extract` and `kdf_expand` compute the shared
+model, whose length functions return the values of premise 3, and whose `prng` returns
+`ok`. Every other operation of this provider panics. The witness applies the theorem to the
+suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-128-GCM, with empty inputs. This provider
+is a Lean model, not a provider of hpke-rs.
 
 :::fold "The premises in Lean"
 {docstring Sim.ExtractIsShared}
@@ -143,19 +162,18 @@ model, not a real provider.
 :::
 
 The two programs call HKDF through different interfaces. The reference calls the opaque
-functions `hkdf_extract` and `hkdf_expand` of its crypto library. The real code calls the
-methods of the provider. If each side has its own opaque functions, the theorem relates two
-sets of axioms that nothing connects. So both sides use one Lean model of HKDF
-(`Shared.Hkdf`). Hand-written Lean definitions connect the crypto library of the reference
-to this model. The premises of section 3 connect the provider to it.
+functions `hkdf_extract` and `hkdf_expand` of its crypto library. The real program calls the
+methods of the provider. Both sides are related to one Lean model of HKDF, the module
+`Shared.Hkdf`. Hand-written Lean definitions define the two functions of the crypto library
+of the reference from this model, for SHA-256. The premises of section 3 relate the provider
+to the same model.
 
-The model is concrete except for two opaque functions:
-{name Shared.hmacBlock}`hmacBlock`, HMAC on a key that already has the block length, and
-{name Shared.longKey}`longKey`, the hashed form of a key that is longer than the block.
-The key padding of RFC 2104 ({name Shared.normKey}`normKey`), HKDF-Extract
-({name Shared.extract}`extract`) and HKDF-Expand ({name Shared.expand}`expand`) of RFC 5869
-are defined from them. So the theorem says nothing about HMAC or SHA-2, but it covers the
-structure of HKDF.
+The model has two opaque functions: {name Shared.hmacBlock}`hmacBlock`, HMAC on a key that
+has the block length, and {name Shared.longKey}`longKey`, the hashed form of a key that is
+longer than the block. The key padding of RFC 2104 ({name Shared.normKey}`normKey`),
+HKDF-Extract ({name Shared.extract}`extract`) and HKDF-Expand ({name Shared.expand}`expand`)
+of RFC 5869 are defined from them. Thus the theorems state nothing about HMAC or SHA-2. They
+state the structure of HKDF above HMAC.
 
 :::fold "The HKDF model in Lean"
 {docstring Shared.extract}
@@ -167,7 +185,7 @@ structure of HKDF.
 {docstring Shared.expand_ne_none}
 :::
 
-:::heading "5. How the proof goes"
+:::heading "5. Proof structure"
 :::
 
 The two control flows do not match call for call. hpke-rs groups calls into helper
@@ -175,67 +193,80 @@ functions, maps the errors after each primitive call and joins several slices in
 `concat`. The reference uses label functions and binary `concat`. So the proof steps
 through each side alone. {name Sim.rel_bind_left}`rel_bind_left` takes a step of the real
 program, and {name Sim.rel_bind_right}`rel_bind_right` takes a step of the reference. The
-two sides meet only at the calls of the shared HKDF functions. The lockstep rule
-{name Sim.rel_bind}`rel_bind` is never used. Each side needs closed forms of its small
+two sides meet only at the calls of the shared HKDF functions. The proof does not use the
+lockstep rule {name Sim.rel_bind}`rel_bind`. Each side needs closed forms of its small
 functions, and no tactic produces them yet.
 
-Five gaps between the data of the two programs need a lemma or a relation:
+Five differences of representation need a lemma or a relation:
 
-1. The HKDF salt. hpke-rs passes `[0x00]` in the key schedule context, where RFC 9180 and
-   the reference pass the empty string. HMAC pads short keys with zeros, so both give the
-   same pseudorandom key ({name Shared.extract_salt_zero}`extract_salt_zero`).
+1. The HKDF salt. In the key schedule context, hpke-rs passes the salt `[0x00]`, where
+   RFC 9180 and the reference pass the empty string. HMAC pads short keys with zeros, so
+   both give the same pseudorandom key ({name Shared.extract_salt_zero}`extract_salt_zero`).
 2. Big-endian encoding: `to_be_bytes` against shifts.
 3. Identifiers: lookup tables against enum casts.
 4. Lengths: values from the provider against constants.
 5. Byte strings: `Seq U8` against `Vec U8`.
 
-Each HKDF-Expand of the key schedule asks for at most 255 times the hash length, so the
-model cannot fail there ({name Shared.expand_ne_none}`expand_ne_none`). For this reason
-`KsRel` has no error case.
+Each HKDF-Expand of the key schedule asks for at most 255 times the hash length. So the
+model returns a value there ({name Shared.expand_ne_none}`expand_ne_none`), and `KsRel` has
+no error case.
 
 :::heading "6. The KEM and DHKEM(X25519)"
 :::
 
-The key schedule takes the shared secret of the KEM as a byte string. The theorem
-quantifies over all equal shared secrets, so it does not depend on how the KEM computed
-them. The KEM enters the key schedule only through its identifier in the suite identifier.
-The premise {name Sim.KemRel}`KemRel` matches the two KEM identifiers. The reference knows
-only the five DHKEMs of RFC 9180, so `KemRel` has five cases, and the theorem applies to
-suites with one of these KEMs. hpke-rs also has other KEMs, for example X-Wing, which the
-theorem does not cover. Elliptic curves enter HPKE only through a DHKEM, such as
-DHKEM(X25519).
+The key schedule receives the shared secret of the KEM as a byte string. The theorem
+quantifies over all pairs of equal shared secrets. So it does not depend on how the KEM
+computed the shared secret. The KEM enters the key schedule only through its identifier in
+the suite identifier. The hypothesis {name Sim.KemRel}`KemRel` relates the two KEM
+identifiers. The reference has only the five DHKEMs of RFC 9180, so `KemRel` has five cases.
+The theorem applies only to suites with one of these KEMs. It does not apply to the other
+KEMs of hpke-rs, for example X-Wing. Elliptic curves enter HPKE only through a DHKEM, such
+as DHKEM(X25519).
 
-No theorem composes the key schedule with DHKEM(X25519). Such a composition needs three
-more results. First, the reference KEM must be in Lean, but its extraction starts from
-`KeySchedule`. Second, DHKEM derives the shared secret with `ExtractAndExpand`, which calls
-`LabeledExtract` and `LabeledExpand`. The KDF theorems of section 2 apply to these calls.
-Third, the Diffie-Hellman function needs a shared X25519 model, with premises on the
-provider, as for HKDF. Track B proves x25519-dalek against the X25519 reference (chapter
-{ref "x25519"}[X25519]). But hpke-rs calls the Diffie-Hellman function of the provider, not
-x25519-dalek, so a premise must connect the provider to that result.
+No theorem relates the DHKEM of the two programs, and no theorem composes the key schedule
+with DHKEM(X25519). Three results are missing:
+
+1. The reference DHKEM is not in Lean, because its extraction starts from `KeySchedule`.
+2. The DHKEM function `ExtractAndExpand` calls `LabeledExtract` and `LabeledExpand` with the
+   KDF of the KEM. For DHKEM(X25519, HKDF-SHA256) this KDF is HKDF-SHA256, the KDF that the
+   labeled KDF theorems need. A theorem for `ExtractAndExpand` also needs the provider
+   premises for this KDF and the hypotheses of these theorems on the arguments.
+3. The Diffie-Hellman function needs a shared X25519 model, with a premise on the provider,
+   as for HKDF. Track B proves x25519-dalek 2.0.1 against an X25519 reference (chapter
+   {ref "x25519"}[X25519]). hpke-rs calls the Diffie-Hellman function of the provider, not
+   x25519-dalek. A premise must relate the provider to that result.
 
 libsignal encrypts with hpke-rs 0.7.0 in base mode with the suite
 DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-256-GCM, through its own provider. The theorem
-covers hpke-rs 0.6.1 and its key schedule only. No comparison of 0.6.1 with 0.7.0 exists,
+is about hpke-rs 0.6.1 and its key schedule only. No comparison of 0.6.1 with 0.7.0 exists,
 and no theorem discharges the premises for the libsignal provider.
 
-:::heading "7. What the result rests on"
+:::heading "7. From the Lean theorem to the Rust programs"
 :::
 
-Beyond the premises of sections 2 and 3, the theorem trusts:
+The Lean kernel checks the theorem under its hypotheses and the axioms that
+`#print axioms` lists. Beyond the three standard axioms `propext`, `Classical.choice` and
+`Quot.sound`, the main theorem depends on 28 axioms. 4 are formatting declarations that
+occur only on error paths. 24 are auxiliary axioms of `native_decide`: 11 come from the
+generated code and 13 come from the proofs. They trust the Lean compiler as well as the
+kernel.
 
-1. The HKDF model of section 4.
-2. The Lean model of the crypto library of the reference. It defines `hkdf_extract` and
-   `hkdf_expand` from the shared model for SHA-256. For SHA-384 and SHA-512 it returns an
-   error, as the original library does. For this reason the theorem needs HKDF-SHA256.
-3. The shim of the hacspec library computes the same as the original library. Nothing
-   checks this. The known-answer tests of the spec do not compile against the shim.
-4. Lean models of 6 `std` functions on the real side.
-5. 28 axioms beyond `propext`, `Classical.choice` and `Quot.sound`. 4 are formatting
-   declarations that occur only on error paths. 24 are auxiliary axioms of `native_decide`:
-   11 from the generated code and 13 from the proofs. They trust the Lean compiler as well
-   as the kernel.
-6. hpke-spec is a correct reading of RFC 9180. This project does not check it.
+The theorem is about the Lean translations, and its premises are about the HKDF model. Its
+reading as a statement about the Rust programs and RFC 9180 rests on these parts, which no
+proof checks:
+
+1. Charon, Aeneas and the Aeneas Lean library translate the two programs faithfully.
+2. The shim of the hacspec library computes the same as the original library. The
+   known-answer tests of the spec do not compile against the shim.
+3. The Lean model of the crypto library of the reference agrees with the original library.
+   It defines `hkdf_extract` and `hkdf_expand` from the shared model for SHA-256. For SHA-384
+   and SHA-512 it returns an error, as the original library does. For this reason the
+   theorem needs HKDF-SHA256.
+4. The Lean models of 6 `std` functions on the real side agree with the Rust functions.
+5. The opaque functions of the HKDF model stand for HMAC as RFC 2104 defines it, and a
+   provider meets the premises of section 3.
+6. hpke-spec is a correct reading of RFC 9180. This project does not check it, and the
+   reference behind its shim never ran the RFC test vectors.
 
 The
 [track README](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/hpke/README.md)
@@ -248,24 +279,23 @@ The theorem covers one function, in base mode, with one KDF. Full refinement of 
 HPKE needs five more results: the extraction of the reference API above `KeySchedule`, the
 KEM, the context, the AEAD (authenticated encryption) and the composition of all layers into
 theorems for `seal` and `open`. `seal` and `open` change the sequence number, and `export`
-reads the exporter secret, so the context needs a forward simulation, a relation that every
+reads the exporter secret. So the context needs a forward simulation, a relation that every
 call keeps. `KsRel` gives its start. The PSK, Auth and AuthPSK modes need the same chain
 with their own setup functions. For HKDF-SHA384 and HKDF-SHA512 the reference returns an
-error, so a theorem with the relation `KsRel`, which needs `Ok` on both sides, cannot relate
+error. So a theorem with the relation `KsRel`, which needs `Ok` on both sides, cannot relate
 the two programs there.
 
-The method found three differences between the two programs:
+The proof found three differences between the two programs:
 
-1. hpke-rs passes the salt `[0x00]` where the RFC passes the empty string. Both give the
-   same pseudorandom key.
-2. In the PSK modes, hpke-rs rejects a PSK shorter than 32 bytes, and the reference accepts
-   it.
-3. In `LabeledExpand`, hpke-rs checks `L > 65535` and leaves the rest to the provider. The
-   reference rejects `L > 255 * Nh`, with `Nh` the hash length in bytes.
+1. In the key schedule context, hpke-rs passes the salt `[0x00]` where the RFC passes the
+   empty string. Both give the same pseudorandom key.
+2. In the PSK and AuthPSK modes, with a nonempty PSK identifier, hpke-rs rejects a nonempty
+   PSK of fewer than 32 bytes, and the reference accepts it.
+3. In `LabeledExpand`, hpke-rs rejects `L > 65535` and passes every other `L` to the
+   provider. The reference rejects `L > 255 · Nh`, with `Nh` the hash length in bytes.
 
-Related work: the
-[report on SymCrypt](https://arxiv.org/abs/2609.15648) by Microsoft lists an experimental,
-unpublished verification of HPKE over ML-KEM with Aeneas and Lean.
+Related work: the [report on SymCrypt](https://arxiv.org/abs/2609.15648) by Microsoft
+lists an experimental, unpublished verification of HPKE over ML-KEM with Aeneas and Lean.
 
 The
 [track README](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/hpke/README.md)

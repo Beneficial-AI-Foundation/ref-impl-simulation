@@ -27,13 +27,15 @@ track C touches: the labeled KDF functions, the key schedule in base mode and th
 card has five columns:
 
 1. RFC 9180: unchanged quotes from the RFC.
-2. Reference, Rust: a link to the function in hpke-spec, and the shim code that Aeneas reads
-   in place of the crypto library. hpke-spec has no license, so the site does not show its
-   code.
-3. Reference, Lean: the Aeneas translation of hpke-spec behind the shim, and the Lean model
-   of the crypto library.
+2. Reference, Rust: a link to the function in hpke-spec, and, in the two KDF cards, the shim
+   function that Aeneas reads in place of the crypto library. hpke-spec has no license, so
+   the site does not show its code.
+3. Reference, Lean: the Aeneas translation of hpke-spec behind the shim, and, in the two KDF
+   cards, the hand-written Lean model of the crypto library function.
 4. hpke-rs, Rust: the function in hpke-rs 0.6.1 or in its trait crate hpke-rs-crypto 0.6.1.
 5. hpke-rs, Lean: the Aeneas translation of that function.
+
+A column that has no code for a card holds a note of one line instead.
 
 The columns hold only code and text copied from the sources when the site builds, and notes
 of one line. Each piece of code names its crate or module, its file and its lines, with a
@@ -51,9 +53,11 @@ The badges name the claim:
 * {badge "open"}[open] The code exists on one side or on both sides, but no theorem covers
   it.
 
-The theorems hold for every provider that meets the premises of the chapter
-{ref "hpke"}[HPKE], in base mode with HKDF-SHA256. They are about return values, not about
-side effects such as the erasure of secrets.
+The theorems quantify over all providers. Each theorem states its own hypotheses. The
+theorems on HKDF need HKDF-SHA256 on the reference side and the premises on the provider of
+the chapter {ref "hpke"}[HPKE] for that KDF. Only the key schedule theorem needs base mode.
+The theorems are about return values, not about side effects such as the erasure of
+secrets.
 
 :::table +header
 * * Part of RFC 9180
@@ -70,9 +74,9 @@ side effects such as the erasure of secrets.
   * {badge "proved"}[proved, inside the key schedule]
 * * {ref "rfc9180-verify"}[VerifyPSKInputs]
   * 5.1
-  * {badge "proved"}[proved, base mode only]
+  * {badge "proved"}[proved, base mode with empty PSK inputs]
 * * {ref "rfc9180-ks"}[The key schedule]
-  * 5.1
+  * 5.1, 7.2
   * {badge "proved"}[proved, base mode and HKDF-SHA256]
 * * {ref "rfc9180-dhkem"}[The DHKEM]
   * 4.1
@@ -267,10 +271,12 @@ def VerifyPSKInputs(mode, psk, psk_id):
 :::::
 ::::::
 ::::results
-{badge "proved"}[proved against the reference, base mode only]
+{badge "proved"}[proved against the reference, base mode with empty PSK inputs]
 
-The two lemmas cover base mode with an empty PSK and PSK identifier: both checks return `Ok`.
-In the PSK modes, hpke-rs rejects a PSK shorter than 32 bytes, and the reference accepts it.
+The two lemmas state that both checks return `Ok ()` in base mode with an empty PSK and an
+empty PSK identifier. No lemma covers the other inputs. In the PSK and AuthPSK modes, with a
+nonempty PSK identifier, hpke-rs rejects a nonempty PSK of fewer than 32 bytes, and the
+reference accepts it.
 
 {statement "Sim.ref_verify_base"}
 
@@ -286,7 +292,7 @@ number := false
 
 :::::::card
 ::::::cols
-:::::col "rfc" (sections := "5.1")
+:::::col "rfc" (sections := "5.1, 7.2")
 > "The variants of HPKE defined in this document share a common key schedule that translates the protocol inputs into an encryption context."
 
 ```
@@ -404,9 +410,10 @@ Not in Lean: the extraction of the reference starts from KeySchedule.
 ::::results
 {badge "open"}[open]
 
-No theorem. `ExtractAndExpand` calls `LabeledExtract` and `LabeledExpand`, so the theorems
-of the first two cards apply to these calls. The Diffie-Hellman function is a method of the
-provider, and no premise ties it to a model of X25519.
+No theorem. The reference DHKEM is not in Lean. `ExtractAndExpand` calls `LabeledExtract`
+and `LabeledExpand` with the KDF of the KEM. For DHKEM(X25519, HKDF-SHA256) this KDF is
+HKDF-SHA256, the KDF that the theorems of the first two cards need. The Diffie-Hellman
+function is a method of the provider, and no premise relates it to a model of X25519.
 ::::
 :::::::
 
@@ -418,7 +425,7 @@ number := false
 
 :::::::card
 ::::::cols
-:::::col "rfc" (sections := "5.1.2, 5.2, 5.3")
+:::::col "rfc" (sections := "5.1.2, 5.2, 5.3, A")
 > "The primary difference from the base case is that the psk and psk\_id values are used as ikm inputs to the KDF (instead of using the empty string)."
 
 > "In order to avoid nonce reuse, however, this encryption must be stateful."
@@ -497,5 +504,5 @@ number := false
 The quotes come from RFC 9180, _Hybrid Public Key Encryption_, by R. Barnes, K. Bhargavan,
 B. Lipp and C. Wood, February 2022, an IRTF-stream RFC. Copyright (c) 2022 IETF Trust and the
 persons identified as the document authors. The quotes and the pseudocode are unchanged, and
-each card links to its sections. Read the
+each card links to the sections and appendices from which its quotes come. Read the
 [full text](https://www.rfc-editor.org/rfc/rfc9180) on rfc-editor.org.

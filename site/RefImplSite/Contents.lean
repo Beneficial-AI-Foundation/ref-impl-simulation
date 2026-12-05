@@ -80,7 +80,8 @@ of curve25519-dalek and x25519-dalek, one of them for the versions in libsignal.
 chapter {ref "x25519"}[X25519] gives the X25519 proof in detail. Its subchapter
 {ref "rfc7748"}[RFC 7748 and the Lean proofs] puts each part of RFC 7748 next to its Lean
 code. The chapter {ref "hpke"}[HPKE] gives the proof of the HPKE key schedule, and its
-subchapter {ref "rfc9180"}[RFC 9180 and the Lean proofs] does the same for RFC 9180.
+subchapter {ref "rfc9180"}[RFC 9180 and the Lean proofs] puts the parts of RFC 9180 that
+the track touches next to their Lean code.
 
 ![The setting](figures/fig1-setting.svg)
 
