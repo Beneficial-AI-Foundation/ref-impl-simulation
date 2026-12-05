@@ -27,7 +27,8 @@ track C touches: the labeled KDF functions, the key schedule in base mode and th
 card has five columns:
 
 1. RFC 9180: unchanged quotes from the RFC.
-2. Reference, Rust: a link to the function in hpke-spec, and, in the two KDF cards, the shim
+2. Reference, Rust: a link to the hpke-spec source (a function, or its tests in the last
+   card), and, in the two KDF cards, the shim
    function that Aeneas reads in place of the crypto library. hpke-spec has no license, so
    the site does not show its code.
 3. Reference, Lean: the Aeneas translation of hpke-spec behind the shim, and, in the two KDF
@@ -40,9 +41,10 @@ card has five columns:
 
 A column that has no code for a card holds a note of one line instead.
 
-The columns hold only code and text copied from the sources when the site builds, and notes
-of one line. Each piece of code names its crate or module, its file and its lines, with a
-link to the file. Below the columns, each card shows the theorems that relate the reference
+The RFC column holds unchanged quotes of RFC 9180, and a script checks each of them against
+the RFC text. The other columns hold only code copied from the sources when the site
+builds, and notes of one line. Each piece of code names its crate or module, its file and
+its lines, with a link to the file. Below the columns, each card shows the theorems that relate the reference
 and hpke-rs, or says that there are none.
 
 Click the head of a column to fold or expand it. The buttons below do this for all cards.
@@ -240,7 +242,7 @@ number := false
 
 :::::::card
 ::::::cols
-:::::col "rfc" (sections := "5.1")
+:::::col "rfc" (sections := "5.1, 5.1.2")
 > "The psk and psk\_id fields MUST appear together or not at all."
 
 ```
@@ -444,7 +446,7 @@ number := false
 :::::
 :::::col "ref-lean"
 :::box "col-none"
-Not in Lean: the extraction of the reference starts from KeySchedule.
+KeySchedule is in Lean for all modes (key schedule card). The context and the setup functions are not.
 :::
 :::::
 :::::col "real-rust"

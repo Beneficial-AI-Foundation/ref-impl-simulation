@@ -19,7 +19,7 @@ track C (HPKE):
 5. `RefImplSite/Rfc9180.lean` is the subchapter "RFC 9180 and the Lean proofs" of the
    chapter "HPKE". Its cards have the same five columns, for RFC 9180, hpke-spec and
    hpke-rs 0.6.1. hpke-spec has no license, so the reference Rust column links to the
-   hpke-spec function on GitHub and shows only the shim of its crypto library. The page sets
+   hpke-spec source on GitHub and shows only the shim of its crypto library. The page sets
    `set_option refImplSite.cards "hpke"`, which selects the RFC and the column titles
    (`cardSet` in `RefImplSite/Card.lean`).
 

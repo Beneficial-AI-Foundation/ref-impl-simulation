@@ -128,7 +128,7 @@ salt on the reference side.
 :::heading "3. The premises on the provider"
 :::
 
-hpke-rs calls the provider for every primitive. The theorems quantify over all providers.
+hpke-rs calls the provider for HKDF. The theorems quantify over all providers.
 The premises below are the hypotheses on the provider. The key schedule theorem assumes all
 four. `labeled_extract_refines` and `labeled_extract_refines_zero_salt` assume only premise
 1, and `labeled_expand_refines` assumes only premise 2. Here `alg` is a KDF identifier of
@@ -298,8 +298,9 @@ The proof found three differences between the two programs:
    empty string. Both give the same pseudorandom key.
 2. In the PSK and AuthPSK modes, with a nonempty PSK identifier, hpke-rs rejects a nonempty
    PSK of fewer than 32 bytes, and the reference accepts it.
-3. In `LabeledExpand`, hpke-rs rejects `L > 65535` and passes every other `L` to the
-   provider. The reference rejects `L > 255 · Nh`, with `Nh` the hash length in bytes.
+3. In `LabeledExpand`, hpke-rs rejects `L > 65535` and leaves the check against
+   `255 · Nh` to the provider. The reference rejects `L > 255 · Nh`, with `Nh` the hash
+   length in bytes.
 
 Related work: the [report on SymCrypt](https://arxiv.org/abs/2609.15648) by Microsoft
 lists an experimental, unpublished verification of HPKE over ML-KEM with Aeneas and Lean.
