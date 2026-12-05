@@ -35,9 +35,10 @@ card has five columns:
    cards, the hand-written Lean model of the crypto library function.
 4. hpke-rs, Rust: the functions of hpke-rs 0.6.1, and, where it applies, the method of the
    trait `HpkeCrypto` (crate hpke-rs-crypto 0.6.1) that they call, or the test that runs the
-   RFC test vectors.
+   RFC test vectors for the suites that the RustCrypto provider supports.
 5. hpke-rs, Lean: the Aeneas translations of the hpke-rs functions of column 4. A method of
-   `HpkeCrypto` is a field of a structure in Lean and has no definition to show.
+   `HpkeCrypto` is a field of a structure in Lean and has no definition to show. The default
+   bodies of the three length methods are axioms in the Lean translation.
 
 A column that has no code for a card holds a note of one line instead.
 
@@ -83,7 +84,7 @@ secrets.
   * {badge "proved"}[proved, base mode with empty PSK inputs]
 * * {ref "rfc9180-ks"}[The key schedule]
   * 5.1, 7.2
-  * {badge "proved"}[proved, base mode and HKDF-SHA256]
+  * {badge "proved"}[proved, base mode, HKDF-SHA256, empty PSK inputs]
 * * {ref "rfc9180-dhkem"}[The DHKEM]
   * 4.1
   * {badge "open"}[open]
@@ -346,7 +347,7 @@ def KeySchedule<ROLE>(mode, shared_secret, info, psk, psk_id):
 :::::
 ::::::
 ::::results
-{badge "proved"}[proved against the reference, base mode and HKDF-SHA256]
+{badge "proved"}[proved against the reference, base mode, HKDF-SHA256, empty PSK inputs]
 
 hpke-rs computes `psk_id_hash` and `info_hash` with the salt `[0x00]`, where the RFC and the
 reference use the empty salt. The second theorem shows that the two salts give the same
@@ -447,7 +448,7 @@ number := false
 :::::
 :::::col "ref-lean"
 :::box "col-none"
-KeySchedule is in Lean for all modes (key schedule card). The context and the setup functions are not.
+KeySchedule, which returns the context as a tuple, is in Lean for all modes. The context operations and the setup functions are not.
 :::
 :::::
 :::::col "real-rust"

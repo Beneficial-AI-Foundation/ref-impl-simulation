@@ -145,8 +145,8 @@ Premises. They appear in the statement.
    provider's `kdf_expand` returns the shared model's HKDF-Expand. If the model fails, the
    provider returns some error. RFC 5869 requires a PRK of at least the hash length, and
    the key schedule passes exactly that length.
-3. `LengthsStd inst`: for every AEAD and KDF, the provider's `Nk`, `Nn` and `Nh` are the
-   values of the default methods of `HpkeCrypto`. These are the RFC 9180 values, and 0 for
+3. `LengthsStd inst`: for every AEAD and KDF, the provider's `Nk`, `Nn` and `Nh` methods
+   return `ok` with the values of the default methods of `HpkeCrypto`. These are the RFC 9180 values, and 0 for
    the export-only AEAD, for which the RFC gives no value.
 4. The provider's random generator constructor `prng` returns `ok`.
 5. The KDF is HKDF-SHA256 (`hS`). The original hacspec cryptolib supports only SHA-256 for
@@ -188,7 +188,8 @@ Axioms. `lake env lean HpkeSim/Axioms.lean` gives, for `key_schedule_base_refine
 - 4 formatting axioms. `Aeneas.Std.core.fmt.Formatter` comes from the Aeneas library.
   `Str.Insts.CoreFmtDisplay.fmt`, `hpke_rs_crypto.error.Error.Insts.CoreFmtDisplay.fmt` and
   `alloc.string.ToString.Blanket.to_string` come from the real extraction
-  (`lean/Real/FunsExternal.lean`). They occur only on error paths. Each is a type or a
+  (`lean/Real/FunsExternal.lean`). `Formatter` occurs in the type of the provider
+  structure. The three functions occur only on error paths. Each is a type or a
   function into an inhabited type, so they are consistent.
 - 24 `native_decide` auxiliary axioms. 11 come from `toStr` in the generated `Real` code.
   13 come from the proofs: the 6 label lemmas `Sim.str_*` give 12, and the theorem itself

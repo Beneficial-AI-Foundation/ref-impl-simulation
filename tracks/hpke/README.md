@@ -79,8 +79,8 @@ argument close the proved layers:
 1. Premises on the provider. Its `kdf_extract` and `kdf_expand` return the shared HKDF
    model for the suite's KDF (`ExtractIsShared`, `ExpandIsShared`). For expansion this
    holds for keys of hash length, and the provider returns some error when the model
-   fails. For every AEAD and KDF, its key, nonce and hash lengths are the values of the
-   default methods of `HpkeCrypto` (`LengthsStd`). These are the RFC 9180 values, and 0 for
+   fails. For every AEAD and KDF, its key, nonce and hash length methods return `ok` with the
+   values of the default methods of `HpkeCrypto` (`LengthsStd`). These are the RFC 9180 values, and 0 for
    the export-only AEAD, for which the RFC gives no value. Its random generator constructor
    `prng` returns `ok`. No extracted provider discharges these premises, because the
    RustCrypto provider does not extract.
@@ -95,7 +95,8 @@ argument close the proved layers:
 5. Models of 6 `std` functions on the real side, written by hand in Lean.
 6. 28 non-standard axioms. 4 are formatting declarations: the type
    `Aeneas.Std.core.fmt.Formatter` of the Aeneas library and three `Display` and
-   `to_string` functions of the real extraction. They occur only on error paths. 24 are
+   `to_string` functions of the real extraction. `Formatter` occurs in the type of the
+   provider structure. The three functions occur only on error paths. 24 are
    `native_decide` auxiliary axioms, 11 from `toStr` in the generated code and 13 from the
    proofs. They trust the Lean compiler as well as the kernel.
    [Appendix section 5](appendix.md#5-trusted-base) lists them.

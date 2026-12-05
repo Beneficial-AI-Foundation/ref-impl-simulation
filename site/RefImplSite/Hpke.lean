@@ -144,8 +144,9 @@ hpke-rs. A Lean value `ok r` is a return without a panic, an overflow or diverge
    length of `alg`, every `info` and every length `L`, `kdf_expand alg prk info L` returns
    `ok r`. If the HKDF-Expand of the shared model returns `v`, then `r = .Ok v`. If the
    model fails, then `r = .Err e` for some error `e`.
-3. {name Sim.LengthsStd}`LengthsStd inst`: for every AEAD and every KDF, the key, nonce and
-   hash lengths of the provider are the values of the default methods of `HpkeCrypto`. These
+3. {name Sim.LengthsStd}`LengthsStd inst`: for every AEAD and every KDF, the methods
+   `aead_key_length`, `aead_nonce_length` and `kdf_digest_length` of the provider return
+   `ok n`, where `n` is the value of the default method of `HpkeCrypto`. These
    are the values of RFC 9180, and 0 for the key and the nonce of the export-only AEAD, for
    which RFC 9180 gives no value.
 4. The random generator constructor of the provider, `prng`, returns `ok`. hpke-rs calls it
@@ -255,8 +256,9 @@ and no theorem discharges the premises for the libsignal provider.
 
 The Lean kernel checks the theorem under its hypotheses and the axioms that
 `#print axioms` lists. Beyond the three standard axioms `propext`, `Classical.choice` and
-`Quot.sound`, the main theorem depends on 28 axioms. 4 are formatting declarations that
-occur only on error paths. 24 are auxiliary axioms of `native_decide`: 11 come from the
+`Quot.sound`, the main theorem depends on 28 axioms. 4 are formatting declarations. One is
+the type `Formatter` of the Aeneas library, which occurs in the type of the provider
+structure. The other 3 are functions of the real extraction that occur only on error paths. 24 are auxiliary axioms of `native_decide`: 11 come from the
 generated code and 13 come from the proofs. They trust the Lean compiler as well as the
 kernel.
 
@@ -276,6 +278,10 @@ proof checks:
    provider meets the premises of section 3.
 6. hpke-spec is a correct reading of RFC 9180. This project does not check it, and the
    reference behind its shim never ran the RFC test vectors.
+
+Hypothesis 7 of the key schedule theorem admits `info` values longer than the limit of
+RFC 9180, section 7.2.1, which is $`2^{61} - 91` bytes for HKDF-SHA256. On such inputs the
+theorem relates the two programs, but RFC 9180 does not define the key schedule.
 
 The
 [track README](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/hpke/README.md)
