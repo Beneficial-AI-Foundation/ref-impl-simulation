@@ -440,31 +440,31 @@ axiom libcrux_sha3.shake256
     Name pattern: [subtle::{core::convert::From<bool, subtle::Choice>}::from]
     Visibility: public -/
 @[rust_fun "subtle::{core::convert::From<bool, subtle::Choice>}::from"]
-axiom Bool.Insts.CoreConvertFromChoice.from : subtle.Choice → Result Bool
+axiom Real.Bool.Insts.CoreConvertFromChoice.from : Real.subtle.Choice → Result Bool
 
 /-- [subtle::{impl subtle::ConstantTimeEq for [T]}::ct_eq]:
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 313:4-313:41
     Name pattern: [subtle::{subtle::ConstantTimeEq<[@T]>}::ct_eq]
     Visibility: public -/
 @[rust_fun "subtle::{subtle::ConstantTimeEq<[@T]>}::ct_eq"]
-axiom Slice.Insts.SubtleConstantTimeEq.ct_eq
+axiom Real.Slice.Insts.SubtleConstantTimeEq.ct_eq
   {T : Type} (ConstantTimeEqInst : subtle.ConstantTimeEq T) :
-  Slice T → Slice T → Result subtle.Choice
+  Slice T → Slice T → Result Real.subtle.Choice
 
 /-- [subtle::{impl subtle::ConstantTimeEq for u8}::ct_eq]:
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 348:12-348:51
     Name pattern: [subtle::{subtle::ConstantTimeEq<u8>}::ct_eq]
     Visibility: public -/
 @[rust_fun "subtle::{subtle::ConstantTimeEq<u8>}::ct_eq"]
-axiom U8.Insts.SubtleConstantTimeEq.ct_eq
-  : Std.U8 → Std.U8 → Result subtle.Choice
+axiom Real.U8.Insts.SubtleConstantTimeEq.ct_eq
+  : Std.U8 → Std.U8 → Result Real.subtle.Choice
 
 /-- [zeroize::{impl zeroize::Zeroize for Z}::zeroize]:
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.1/src/lib.rs', lines 274:4-274:25
     Name pattern: [zeroize::{zeroize::Zeroize<@Z>}::zeroize]
     Visibility: public -/
 @[rust_fun "zeroize::{zeroize::Zeroize<@Z>}::zeroize"]
-axiom zeroize.Zeroize.Blanket.zeroize
+axiom Real.zeroize.Zeroize.Blanket.zeroize
   {Z : Type} (DefaultIsZeroesInst : zeroize.DefaultIsZeroes Z) : Z → Result Z
 
 /-- [zeroize::{impl zeroize::Zeroize for alloc::vec::Vec<Z>}::zeroize]:

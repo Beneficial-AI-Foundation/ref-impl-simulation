@@ -3,8 +3,8 @@ Pilot, part 2: the HPKE key schedule (RFC 9180 §5.1) in base mode.
 Reference `Ref.KeySchedule` against real `Real.Hpke.key_schedule`.
 -/
 module
-public import Sim.Kdf
-public import Sim.Rel
+public import HpkeSim.Kdf
+public import HpkeSim.Rel
 import all Aeneas.Std.String
 @[expose] public section
 open Aeneas Aeneas.Std Result WP

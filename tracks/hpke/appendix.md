@@ -94,11 +94,17 @@ function axioms with models of `std` functions. 44 function axioms remain. Secti
 the ones that the theorem uses. One `sed` line in `ref-extract.sh` removes a `discriminant` attribute that clashes
 with an instance name on the real side. No reference code reads that discriminant. The
 script also copies `Real/TypesExternal_Template.lean` to `Real/TypesExternal.lean`, which
-keeps 2 type axioms (`core.fmt.builders.DebugStruct`, `subtle.Choice`).
+keeps 2 type axioms (`core.fmt.builders.DebugStruct`, `Real.subtle.Choice`).
+`patch-externals.py` moves five external names into the namespace `Real`: `subtle.Choice`,
+`Bool.Insts.CoreConvertFromChoice.from`, the two `SubtleConstantTimeEq.ct_eq` axioms and
+`zeroize.Zeroize.Blanket.zeroize`. The shared dalek library declares the same names, and the
+docs site imports both. The generated `Real` code is in the namespace `Real`, so it uses the
+moved names. The Lean library of the proofs is `HpkeSim`, not `Sim`, because track B has a
+library `Sim`. The theorems keep the namespace `Sim`.
 
 ## 4. Statements
 
-`lean/Sim/Rel.lean` defines a relational triple over two Aeneas programs:
+`lean/HpkeSim/Rel.lean` defines a relational triple over two Aeneas programs:
 
 ```lean
 def rel (m₁ : Result α) (m₂ : Result β) (R : α → β → Prop) : Prop :=
@@ -109,19 +115,19 @@ def rel (m₁ : Result α) (m₂ : Result β) (R : α → β → Prop) : Prop :=
 `m₁` returns `ok a`, the reference `m₂` returns `ok b`, and `R a b` holds. A panic, an overflow
 or divergence on either side makes it false.
 
-The main theorem is `Sim.key_schedule_base_refines` (`lean/Sim/KeySchedule.lean`). The
+The main theorem is `Sim.key_schedule_base_refines` (`lean/HpkeSim/KeySchedule.lean`). The
 README gives its statement.
 
 `KsRel r s` states that both sides return `Ok` and that the two contexts have equal key,
 base nonce, sequence number and exporter secret. The relation does not compare the `Hpke`
 value with a fresh PRNG that the real context also carries.
 
-Three lemma-level theorems in `lean/Sim/Kdf.lean` have the same form:
+Three lemma-level theorems in `lean/HpkeSim/Kdf.lean` have the same form:
 `labeled_extract_refines`, `labeled_extract_refines_zero_salt` (real salt `[0x00]` against
 reference salt empty) and `labeled_expand_refines`. Their relation `OkRel` states that both
 sides return `Ok` with equal bytes.
 
-`lean/Sim/Witness.lean` shows that the premises can hold together. It defines a provider
+`lean/HpkeSim/Witness.lean` shows that the premises can hold together. It defines a provider
 `inst` that computes HKDF with the shared model and fails on every other operation. It
 then applies the theorem to the suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256,
 AES-128-GCM, with empty shared secret, `info`, PSK and PSK identifier
@@ -172,7 +178,7 @@ Trusted definitions. `#print axioms` does not show them.
     if the length exceeds `Usize.max`.
 13. The hacspec spec is a correct reading of RFC 9180. This project does not check it.
 
-Axioms. `lake env lean Sim/Axioms.lean` gives, for `key_schedule_base_refines`:
+Axioms. `lake env lean HpkeSim/Axioms.lean` gives, for `key_schedule_base_refines`:
 
 - `propext`, `Classical.choice`, `Quot.sound`.
 - 4 formatting axioms. `Aeneas.Std.core.fmt.Formatter` comes from the Aeneas library.
@@ -218,9 +224,9 @@ only `L > 65535` and leaves the rest to the provider.
 
 ## 7. Checks
 
-1. `lake build` in `lean/` passes. No file in `lean/Sim/` or `lean/Shared/` has a `sorry`
+1. `lake build` in `lean/` passes. No file in `lean/HpkeSim/` or `lean/Shared/` has a `sorry`
    or sets `maxHeartbeats`.
-2. `lake env lean Sim/Axioms.lean` prints the axiom lists of section 5.
+2. `lake env lean HpkeSim/Axioms.lean` prints the axiom lists of section 5.
 3. Running `make-ref-shim.sh`, `ref-extract.sh`, `real-extract.sh` and
    `patch-externals.py` again gives files in `lean/Ref` and `lean/Real` that are identical
    to the committed ones (2026-11-02).
@@ -235,7 +241,7 @@ From the repository root, run `scripts/fetch-upstreams.sh` once. Then, in `track
 ```bash
 ./ref-extract.sh && ./real-extract.sh
 cd lean && python3 patch-externals.py && lake build
-lake env lean Sim/Axioms.lean
+lake env lean HpkeSim/Axioms.lean
 for d in Ref Real; do ../../../scripts/check-short-names.py $(ls $d/*.lean | grep -v _Template); done
 ```
 

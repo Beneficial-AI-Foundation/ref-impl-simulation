@@ -9,6 +9,13 @@ open Verso.Genre (Manual)
 open Verso.Genre.Manual
 open Verso.Output (Html)
 
+/-- The set of cards of a page: `x25519` (the default) or `hpke`. It selects the RFC and the
+titles of the five columns. A page sets it with `set_option refImplSite.cards "hpke"`. -/
+register_option refImplSite.cards : String := {
+  defValue := "x25519"
+  descr := "The set of cards of the page: x25519 or hpke"
+}
+
 namespace RefImplSite
 
 /-- The style sheet of the site. -/
@@ -205,15 +212,34 @@ def colsJs : String := r##"
 })();
 "##
 
-/-- The five columns: kind, title, the text under the title, and whether the column is open
-when the page loads. -/
-def colKinds : List (String × String × String × Bool) := [
+/-- The five columns of the X25519 cards: kind, title, the text under the title, and whether
+the column is open when the page loads. -/
+def colKindsX25519 : List (String × String × String × Bool) := [
   ("rfc", "RFC 7748", "", true),
   ("ref-rust", "Reference · Rust", "hacspec-curve25519 (ref-hacspec) and its port to plain Rust, x25519-ref (ref-plain), the input of Aeneas", true),
   ("ref-lean", "Reference · Lean", "Aeneas translation of x25519-ref, module X25519Ref.Funs, and the Lean tests that run it", false),
   ("real-rust", "dalek · Rust", "x25519-dalek 2.0.1 and curve25519-dalek 4.2.0 as edited for extraction", true),
   ("real-lean", "dalek · Lean", "Aeneas translation: modules X25519Dalek.Funs and Curve25519Dalek.Funs", false)
 ]
+
+/-- The five columns of the HPKE cards. hpke-spec has no license, so the reference Rust column
+links to it and shows only the shim that this repository holds. -/
+def colKindsHpke : List (String × String × String × Bool) := [
+  ("rfc", "RFC 9180", "", true),
+  ("ref-rust", "Reference · Rust", "hpke-spec, linked because it has no license, and the shim of its crypto library (shim/hacspec_cryptolib)", true),
+  ("ref-lean", "Reference · Lean", "Aeneas translation of hpke-spec behind the shim, modules Ref.Funs and Ref.FunsExternal", false),
+  ("real-rust", "hpke-rs · Rust", "hpke-rs 0.6.1 and hpke-rs-crypto 0.6.1, with one line edited for extraction", true),
+  ("real-lean", "hpke-rs · Lean", "Aeneas translation: module Real.Funs", false)
+]
+
+/-- The RFC number and the columns of a set of cards: `x25519` (RFC 7748) or `hpke`
+(RFC 9180). -/
+def cardSet : String → Nat × List (String × String × String × Bool)
+  | "hpke" => (9180, colKindsHpke)
+  | _ => (7748, colKindsX25519)
+
+/-- The column kinds. They are the same in all sets. -/
+def colKinds : List (String × String × String × Bool) := colKindsX25519
 
 -- A card: five columns, then the results.
 block_extension Block.card where
@@ -237,20 +263,21 @@ block_extension Block.cols where
     some <| fun _ goB _ _ content => do
       pure {{<div class="cols">{{← content.mapM goB}}</div>}}
 
--- One column. The data is its kind and, for the RFC column, the RFC sections.
-block_extension Block.col (kind : String) (sections : List String) where
-  data := ToJson.toJson (kind, sections)
+-- One column. The data is its kind, for the RFC column the RFC sections, and the set of cards.
+block_extension Block.col (kind : String) (sections : List String) (set : String) where
+  data := ToJson.toJson (kind, sections, set)
   traverse _ _ _ := pure none
   toTeX := none
   toHtml :=
     open Verso.Output.Html in
     some <| fun _ goB _ data content => do
-      let .ok ((kind, sections) : String × List String) := FromJson.fromJson? data
+      let .ok ((kind, sections, set) : String × List String × String) := FromJson.fromJson? data
         | Verso.reportError "Bad data for a column"; pure .empty
-      let some (_, title, sub, open?) := colKinds.find? (·.1 == kind)
+      let (rfc, kinds) := cardSet set
+      let some (_, title, sub, open?) := kinds.find? (·.1 == kind)
         | Verso.reportError s!"Unknown column kind {kind}"; pure .empty
       let links : Array Html := sections.toArray.map fun s =>
-        {{<a href={{s!"https://www.rfc-editor.org/rfc/rfc7748#section-{s}"}}>{{s!"§{s}"}}</a>}}
+        {{<a href={{s!"https://www.rfc-editor.org/rfc/rfc{rfc}#section-{s}"}}>{{s!"§{s}"}}</a>}}
       let subHtml : Html :=
         if kind == "rfc" then {{<div class="col-sub">{{links}}</div>}}
         else {{<div class="col-sub">{{sub}}</div>}}
@@ -282,15 +309,16 @@ block_extension Block.results where
         </div>
       }}
 
--- The bar of buttons that fold or expand one column in all cards.
-block_extension Block.colBar where
-  data := Json.null
+-- The bar of buttons that fold or expand one column in all cards. The data is the set of cards.
+block_extension Block.colBar (set : String) where
+  data := Json.str set
   traverse _ _ _ := pure none
   toTeX := none
   toHtml :=
     open Verso.Output.Html in
-    some <| fun _ _ _ _ _ => do
-      let buttons : Array Html := colKinds.toArray.map fun (kind, title, _, _) =>
+    some <| fun _ _ _ data _ => do
+      let .str set := data | Verso.reportError "Bad data for a column bar"; pure .empty
+      let buttons : Array Html := (cardSet set).2.toArray.map fun (kind, title, _, _) =>
         {{<button type="button" data-col={{kind}}>{{Html.text true title}}</button>}}
       pure {{<div class="col-bar"><span>"Columns in all cards:"</span>{{buttons}}</div>}}
 
@@ -388,7 +416,8 @@ def col : DirectiveExpanderOf ColConfig
       throwError "unknown column kind {cfg.kind}"
     let sections := cfg.sections.splitOn "," |>.map (·.trimAscii.toString) |>.filter (!·.isEmpty)
     let args ← stxs.mapM elabBlock
-    ``(Verso.Doc.Block.other (Block.col $(Lean.quote cfg.kind) $(Lean.quote sections)) #[$args,*])
+    let set := refImplSite.cards.get (← Lean.getOptions)
+    ``(Verso.Doc.Block.other (Block.col $(Lean.quote cfg.kind) $(Lean.quote sections) $(Lean.quote set)) #[$args,*])
 
 structure RfcConfig where
   rfc : Nat
@@ -416,7 +445,9 @@ def results : DirectiveExpanderOf Unit
 /-- `{colBar}` shows the buttons that fold or expand one column in all cards. -/
 @[block_command]
 def colBar : BlockCommandOf Unit
-  | () => ``(Verso.Doc.Block.other Block.colBar #[])
+  | () => do
+    let set := refImplSite.cards.get (← Lean.getOptions)
+    ``(Verso.Doc.Block.other (Block.colBar $(Lean.quote set)) #[])
 
 /-- `:::fold "summary"` hides its content under the summary. -/
 @[directive]

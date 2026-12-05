@@ -18,7 +18,7 @@ which HMAC is opaque. The [appendix](appendix.md) has all the details.
 | `kdf::labeled_extract` with salt `[0x00]` | `LabeledExtract` with the empty salt | `Sim.labeled_extract_refines_zero_salt` |
 | `kdf::labeled_expand` | `LabeledExpand` | `Sim.labeled_expand_refines` |
 
-The main theorem (`lean/Sim/KeySchedule.lean`):
+The main theorem (`lean/HpkeSim/KeySchedule.lean`):
 
 ```lean
 theorem key_schedule_base_refines (inst : HpkeCrypto C P E1 E2)
@@ -36,13 +36,13 @@ theorem key_schedule_base_refines (inst : HpkeCrypto C P E1 E2)
         (Ref.KeySchedule (.mode_base, k, d, a) rss rinfo rpsk rpsk_id) KsRel
 ```
 
-`rel m₁ m₂ R` is a relational triple (`lean/Sim/Rel.lean`). It states that the real
+`rel m₁ m₂ R` is a relational triple (`lean/HpkeSim/Rel.lean`). It states that the real
 program `m₁` returns some `a`, the reference `m₂` returns some `b`, and `R a b` holds. A
 panic, an overflow or divergence on either side makes it false. `rel m₁ m₂ R` unfolds to
 `m₁ ⦃ a => m₂ ⦃ b => R a b ⦄ ⦄`. This is the target shape of the root README, with the
 input relation as premises and `KsRel` as the output relation. `KsRel` states that both
 sides return `Ok` and that the four context fields above are equal.
-`lean/Sim/Witness.lean` shows that the premises can hold together. [Appendix section
+`lean/HpkeSim/Witness.lean` shows that the premises can hold together. [Appendix section
 4](appendix.md#4-statements) gives the other statements.
 
 ## How the proof goes

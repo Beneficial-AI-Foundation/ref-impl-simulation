@@ -30,5 +30,5 @@ axiom core.fmt.builders.DebugStruct : Type
     Name pattern: [subtle::Choice]
     Visibility: public -/
 @[rust_type "subtle::Choice"]
-axiom subtle.Choice : Type
+axiom Real.subtle.Choice : Type
 

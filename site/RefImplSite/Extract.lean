@@ -247,6 +247,7 @@ def moduleOf (n : Name) : DocElabM Name := do
 def leanRoot : String → Option String
   | "Curve25519Dalek" | "DalekSim" => some "shared/dalek/lean"
   | "X25519Ref" | "X25519Dalek" | "Sim" => some "tracks/x25519/lean"
+  | "Ref" | "Real" | "Shared" | "HpkeSim" => some "tracks/hpke/lean"
   | _ => none
 
 /-- The folder, relative to the repository root, against which Aeneas wrote the `Source:`
@@ -255,12 +256,13 @@ def rustRoot : String → Option String
   | "Curve25519Dalek" => some "tracks/x25519/real-dalek"
   | "X25519Ref" => some "tracks/x25519/ref-plain"
   | "X25519Dalek" => some "tracks/x25519/real-x25519"
+  | "Real" => some "tracks/hpke/real-work"
   | _ => none
 
 /-- The Lean module of a `.lean` file under one of the Lean folders of `leanRoot`. -/
 def leanModuleOf (file : String) : Option String := do
   guard (file.endsWith ".lean")
-  let dir ← ["shared/dalek/lean/", "tracks/x25519/lean/"].find? (file.startsWith ·)
+  let dir ← ["shared/dalek/lean/", "tracks/x25519/lean/", "tracks/hpke/lean/"].find? (file.startsWith ·)
   let rel := (file.drop dir.length).toString
   let rel := rel.dropRight ".lean".length
   return ".".intercalate (rel.splitOn "/")
@@ -298,6 +300,8 @@ def rustOf : BlockCommandOf NameArg
       let seg := ((seg.splitOn "}::").dropLast).foldl (· ++ ·) ""
       let selfTy := if seg.startsWith "impl " then (seg.splitOn " for ").getLast! else seg
       let isId (c : Char) := c.isAlphanum || c == '_'
+      -- Drop the generic arguments: `Hpke<Crypto, ...>` names the type `Hpke`.
+      let selfTy := (selfTy.splitOn "<").head!
       let ty := String.ofList (((selfTy.splitOn "::").getLast!).toList.filter isId)
       let lines ← readLines file
       let implLine := ((List.range (first - 1)).reverse.map (lines[·]!)).find? (·.startsWith "impl")

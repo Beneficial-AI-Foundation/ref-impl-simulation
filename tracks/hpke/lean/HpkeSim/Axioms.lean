@@ -1,4 +1,4 @@
-import Sim
+import HpkeSim
 #print axioms Sim.labeled_extract_refines
 #print axioms Sim.labeled_extract_refines_zero_salt
 #print axioms Sim.labeled_expand_refines

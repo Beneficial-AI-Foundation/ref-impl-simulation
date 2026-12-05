@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Check the cards of the RFC 7748 chapter (RefImplSite/Rfc7748.lean).
+"""Check the cards of the RFC chapters: RFC 7748 (RefImplSite/Rfc7748.lean) and RFC 9180
+(RefImplSite/Rfc9180.lean).
 
 1. Each card has the five columns rfc, ref-rust, ref-lean, real-rust and real-lean, in
    this order.
 2. The rfc columns hold only quotes (`> "..."` lines) and code blocks, and each one occurs
-   in rfc7748.txt, the text of the RFC. Quotes are compared after the page breaks of the
+   in the text of the RFC (rfc7748.txt or rfc9180.txt). Quotes are compared after the page breaks of the
    RFC are removed, a line that ends in a hyphen is joined to the next without a space, and
    all white space is collapsed. Code blocks are compared line by line, with their
    indentation relative to the first column of the block, without empty lines.
@@ -12,25 +13,30 @@
    rustOf, leanSource, leanText, sourceLines) and notes in a `:::box "col-none"` block of
    one line. No column is empty.
 
-Exits with status 1 and lists every item that fails.
+If the text of an RFC is not in site/, the script checks only the structure of its chapter
+and says so. Exits with status 1 and lists every item that fails.
 """
 import re
 import sys
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent
-RFC = SITE / "rfc7748.txt"
-CHAPTER = SITE / "RefImplSite" / "Rfc7748.lean"
+# For each chapter: its file, the text of its RFC and the page breaks of that text.
+CHAPTERS = [
+    ("Rfc7748.lean", "rfc7748.txt",
+     re.compile(r"^(Langley, et al\. .*\[Page \d+\]|RFC 7748 .* January 2016)$")),
+    ("Rfc9180.lean", "rfc9180.txt",
+     re.compile(r"^(Barnes, et al\. .*\[Page \d+\]|RFC 9180 .* February 2022)$")),
+]
 
 KINDS = ["rfc", "ref-rust", "ref-lean", "real-rust", "real-lean"]
-PAGE_BREAK = re.compile(r"^(Langley, et al\. .*\[Page \d+\]|RFC 7748 .* January 2016)$")
 COMMAND = re.compile(r'^\{(rustItem|rustOf|leanSource|leanText|sourceLines) "[^"]*"( "[^"]*")?\}$')
 
 
-def rfc_lines():
+def rfc_lines(rfc, page_break):
     out = []
-    for line in RFC.read_text().replace("\f", "\n").splitlines():
-        if PAGE_BREAK.match(line.strip()):
+    for line in rfc.read_text().replace("\f", "\n").splitlines():
+        if page_break.match(line.strip()):
             continue
         out.append(line.rstrip())
     return out
@@ -45,11 +51,11 @@ def dedent(lines):
     return [l[n:] for l in lines]
 
 
-def parse():
+def parse(chapter):
     """The cards: for each, its line and its columns as (kind, line, body lines)."""
     cards = []
     col = None
-    for n, line in enumerate(CHAPTER.read_text().splitlines(), 1):
+    for n, line in enumerate(chapter.read_text().splitlines(), 1):
         if re.match(r"^:{4,}card\s*$", line):
             cards.append((n, []))
             continue
@@ -67,6 +73,8 @@ def parse():
 
 
 def check_rfc(body, prose, code_lines, bad):
+    """Check an rfc column. If `prose` is None, the text of the RFC is missing, and only the
+    form of the quotes is checked."""
     count = 0
     code = None
     for n, line in body:
@@ -76,7 +84,7 @@ def check_rfc(body, prose, code_lines, bad):
                 block = [l.rstrip() for l in code if l.strip()]
                 k = len(block)
                 want = dedent(block) if block else []
-                found = any(
+                found = code_lines is None or any(
                     [l.strip() for l in code_lines[i:i + k]] == [l.strip() for l in block]
                     and dedent(code_lines[i:i + k]) == want
                     for i in range(len(code_lines) - k + 1)
@@ -93,7 +101,7 @@ def check_rfc(body, prose, code_lines, bad):
             q = unescape(line[2:]).strip()
             if not (q.startswith('"') and q.endswith('"')):
                 bad.append((n, "quote is not in double quotes"))
-            elif " ".join(q[1:-1].split()) not in prose:
+            elif prose is not None and " ".join(q[1:-1].split()) not in prose:
                 bad.append((n, "quote not found in the RFC"))
         elif line.strip():
             bad.append((n, "text in an rfc column that is not a quote or a code block"))
@@ -123,18 +131,22 @@ def check_other(body, bad, col_line):
             i += 1
 
 
-def main():
-    lines = rfc_lines()
-    # A line that ends in a hyphen continues the same word: RFCs do not split words.
-    joined = ""
-    for l in lines:
-        s = l.strip()
-        joined += s if joined.endswith("-") else " " + s
-    prose = " ".join(joined.split())
-    code_lines = [l for l in lines if l.strip()]
+def check_chapter(name, rfc_name, page_break):
+    chapter = SITE / "RefImplSite" / name
+    rfc = SITE / rfc_name
+    prose = code_lines = None
+    if rfc.exists():
+        lines = rfc_lines(rfc, page_break)
+        # A line that ends in a hyphen continues the same word: RFCs do not split words.
+        joined = ""
+        for l in lines:
+            s = l.strip()
+            joined += s if joined.endswith("-") else " " + s
+        prose = " ".join(joined.split())
+        code_lines = [l for l in lines if l.strip()]
     bad = []
     quotes = 0
-    cards = parse()
+    cards = parse(chapter)
     for n, cols in cards:
         kinds = [k for k, _, _ in cols]
         if kinds != KINDS:
@@ -147,14 +159,25 @@ def main():
             else:
                 check_other(body, bad, col_line)
     for n, why in sorted(bad):
-        print(f"{CHAPTER.relative_to(SITE)}:{n}: {why}")
+        print(f"{chapter.relative_to(SITE)}:{n}: {why}")
     if not cards or quotes == 0:
-        print("no cards or no RFC quotes found: the parser does not match the chapter")
-        return 1
+        print(f"{name}: no cards or no RFC quotes found: the parser does not match the chapter")
+        return False
     if bad:
-        return 1
-    print(f"{len(cards)} cards, {quotes} RFC quotes and code blocks, all found in rfc7748.txt")
-    return 0
+        return False
+    if prose is None:
+        print(f"{name}: {len(cards)} cards with the five columns. {rfc_name} is not in site/, "
+              "so the quotes were not compared with the RFC")
+    else:
+        print(f"{name}: {len(cards)} cards, {quotes} RFC quotes and code blocks, all found in {rfc_name}")
+    return True
+
+
+def main():
+    ok = True
+    for chapter in CHAPTERS:
+        ok = check_chapter(*chapter) and ok
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

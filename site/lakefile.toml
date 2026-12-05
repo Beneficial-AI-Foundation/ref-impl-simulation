@@ -8,6 +8,11 @@ packagesDir = "../shared/dalek/lean/.lake/packages"
 autoImplicit = false
 relaxedAutoImplicit = false
 
+# Track C: the HPKE reference, hpke-rs and the proofs of the key schedule.
+[[require]]
+name = "hpkesim"
+path = "../tracks/hpke/lean"
+
 # Track B: the reference, x25519-dalek and the proofs. The site shows their declarations.
 [[require]]
 name = "x25519sim"
