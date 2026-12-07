@@ -36,7 +36,8 @@ card has five columns:
 4. hpke-rs, Rust: the functions of hpke-rs 0.6.1, and, where it applies, the method of the
    trait `HpkeCrypto` (crate hpke-rs-crypto 0.6.1) that they call, or the test that runs the
    RFC test vectors for the suites that the RustCrypto provider supports.
-5. hpke-rs, Lean: the Aeneas translations of the hpke-rs functions of column 4. A method of
+5. hpke-rs, Lean: the Aeneas translations of the hpke-rs functions of column 4. The test of
+   the last card has no translation, so that column holds a note instead. A method of
    `HpkeCrypto` is a field of a structure in Lean and has no definition to show. The default
    bodies of the three length methods are axioms in the Lean translation.
 

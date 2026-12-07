@@ -217,7 +217,8 @@ Five differences of representation need a lemma or a relation:
 4. Lengths: values from the provider against constants.
 5. Byte strings: `Seq U8` against `Vec U8`.
 
-Each HKDF-Expand of the key schedule asks for at most 255 times the hash length. So the
+Under `LengthsStd`, each HKDF-Expand of the key schedule asks for at most 255 times the
+hash length. So the
 model returns a value there ({name Shared.expand_ne_none}`expand_ne_none`), and `KsRel` has
 no error case.
 
@@ -226,8 +227,10 @@ no error case.
 
 The key schedule receives the shared secret of the KEM as a byte string. The theorem
 quantifies over all pairs of equal shared secrets. So it does not depend on how the KEM
-computed the shared secret. The KEM enters the key schedule only through its identifier in
-the suite identifier. The hypothesis {name Sim.KemRel}`KemRel` relates the two KEM
+computed the shared secret. The key, the base nonce and the exporter secret depend on the
+KEM only through its identifier in the suite identifier. The hpke-rs context also stores a
+copy of the `Hpke` value, which holds the KEM identifier, and `KsRel` does not compare it.
+The hypothesis {name Sim.KemRel}`KemRel` relates the two KEM
 identifiers. The reference has only the five DHKEMs of RFC 9180, so `KemRel` has five cases.
 The theorem applies only to suites with one of these KEMs. It does not apply to the other
 KEMs of hpke-rs, for example X-Wing, a hybrid of X25519 and ML-KEM-768. In the five KEMs
@@ -279,9 +282,11 @@ proof checks:
 6. hpke-spec is a correct reading of RFC 9180. This project does not check it, and the
    reference behind its shim never ran the RFC test vectors.
 
-Hypothesis 7 of the key schedule theorem admits `info` values longer than the limit of
-RFC 9180, section 7.2.1, which is $`2^{61} - 91` bytes for HKDF-SHA256. On such inputs the
-theorem relates the two programs, but RFC 9180 does not define the key schedule.
+In Aeneas, `Usize.max` depends on the platform: it is $`2^{32} - 1` or $`2^{64} - 1`.
+RFC 9180, section 7.2.1, limits `info` to $`2^{61} - 91` bytes for HKDF-SHA256. On a 64-bit
+platform, hypothesis 7 admits longer `info` values. On such inputs the theorem relates the
+two programs, but RFC 9180 does not define the key schedule. On a 32-bit platform,
+hypothesis 7 is stronger than the limit of the RFC.
 
 The
 [track README](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/hpke/README.md)

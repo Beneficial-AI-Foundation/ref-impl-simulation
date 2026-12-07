@@ -145,7 +145,8 @@ Premises. They appear in the statement.
    provider's `kdf_expand` returns the shared model's HKDF-Expand. If the model fails, the
    provider returns some error. RFC 5869 requires a PRK of at least the hash length, and
    the key schedule passes exactly that length.
-3. `LengthsStd inst`: for every AEAD and KDF, the provider's `Nk`, `Nn` and `Nh` methods
+3. `LengthsStd inst`: for every AEAD and KDF, the provider's methods `aead_key_length`,
+   `aead_nonce_length` and `kdf_digest_length` (the lengths `Nk`, `Nn` and `Nh` of RFC 9180)
    return `ok` with the values of the default methods of `HpkeCrypto`. These are the RFC 9180 values, and 0 for
    the export-only AEAD, for which the RFC gives no value.
 4. The provider's random generator constructor `prng` returns `ok`.
