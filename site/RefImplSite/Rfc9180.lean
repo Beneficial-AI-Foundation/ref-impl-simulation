@@ -60,7 +60,7 @@ The badges name the claim:
 * {badge "open"}[open] The code exists on one side or on both sides, but no theorem covers
   it.
 
-The theorems quantify over all providers. Each theorem states its own hypotheses. The
+The theorems that take a provider quantify over all providers. Each theorem states its own hypotheses. The
 theorems on HKDF need HKDF-SHA256 on the reference side and the premises on the provider of
 the chapter {ref "hpke"}[HPKE] for that KDF. Only the key schedule theorem and the two lemmas of the VerifyPSKInputs card need base
 mode.
@@ -183,7 +183,8 @@ def LabeledExpand(prk, label, info, L):
 ::::results
 {badge "proved"}[proved against the reference]
 
-The theorem needs `L ≤ 255 * Nh`. The reference rejects a larger `L`. hpke-rs rejects only
+The theorem needs `L ≤ 255 * Nh`, where `L` is the output length that both calls receive
+and `Nh` is the hash length in bytes of the reference KDF. The reference rejects a larger `L`. hpke-rs rejects only
 `L > 65535` and leaves the rest to the provider.
 
 {statement "Sim.labeled_expand_refines"}

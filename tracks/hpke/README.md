@@ -142,11 +142,13 @@ and no theorem discharges the premises for the libsignal provider.
    constrains only PRKs (pseudorandom keys) of hash length and accepts any error value. No
    proof discharges them for a real provider. An extraction of a provider is a first step
    toward such a proof, not a proof. The HKDF model
-   is concrete except for HMAC on a normalized key and the hash of a key longer than a block,
+   is concrete except for HMAC on a normalized key and the HMAC key for a key longer than a
+   block (its hash, padded with zero bytes to the block length),
    so the theorem still covers the HKDF structure.
 3. Where the two programs group calls differently, the proof cannot pair their steps. It is
    manual. Each side needs closed forms of its small functions, and no tactic does this yet.
-4. The method found three differences. hpke-rs passes salt `[0x00]` where the RFC passes
+4. A comparison of the two programs during the proof found three differences. The
+   theorems exclude the second and the third by their hypotheses. hpke-rs passes salt `[0x00]` where the RFC passes
    the empty string, which gives the same PRK. In the PSK and AuthPSK modes, with a nonempty
    PSK identifier, hpke-rs rejects a nonempty PSK of fewer than 32 bytes, and the reference
    accepts it. hpke-rs checks `L > 65535` in `LabeledExpand`, where the

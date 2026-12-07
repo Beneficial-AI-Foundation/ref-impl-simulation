@@ -28,7 +28,9 @@ hpke-spec, a hacspec reference for RFC 9180. The main theorem,
 {name Sim.key_schedule_base_refines}`key_schedule_base_refines`, states the following. Let
 the mode be base mode, let the KDF be HKDF-SHA256, and let the PSK (pre-shared key) and the
 PSK identifier be empty on both sides. Let the two programs receive equal shared secrets and
-equal `info` bytes, with matching KEM, KDF and AEAD identifiers and a bound on the length of
+equal `info` bytes, with matching identifiers of the KEM (key encapsulation mechanism), the
+KDF (key derivation function) and the AEAD (authenticated encryption with associated data),
+and a bound on the length of
 `info`. Let the provider of hpke-rs satisfy four premises (section 3). Then both programs
 return a context without a panic, an overflow or divergence, and the two contexts have
 equal key, base nonce, sequence number and exporter secret.
@@ -297,7 +299,7 @@ lists the axioms and the models.
 
 The theorem covers one function, in base mode, with one KDF. Full refinement of base-mode
 HPKE needs five more results: the extraction of the reference API above `KeySchedule`, the
-KEM, the context, the AEAD (authenticated encryption) and the composition of all layers into
+KEM, the context, the AEAD and the composition of all layers into
 theorems for `seal` and `open`. `seal` and `open` change the sequence number, and `export`
 reads the exporter secret. So the context needs a forward simulation, a relation that every
 call keeps. `KsRel` gives its start. The PSK, Auth and AuthPSK modes need the same chain
@@ -305,7 +307,10 @@ with their own setup functions. For HKDF-SHA384 and HKDF-SHA512 the reference re
 error. So a theorem with the relation `KsRel`, which needs `Ok` on both sides, cannot relate
 the two programs there.
 
-The proof found three differences between the two programs:
+A comparison of the two programs during the proof found three differences. The theorems
+exclude the second by base mode and empty PSK inputs. They exclude the third by the
+hypothesis `L ≤ 255 · Nh` of `labeled_expand_refines` and by `LengthsStd` in the key
+schedule theorem.
 
 1. In the key schedule context, hpke-rs passes the salt `[0x00]` where the RFC passes the
    empty string. Both give the same pseudorandom key.

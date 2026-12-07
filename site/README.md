@@ -65,8 +65,10 @@ the chapter before `lake build`, and the chapter builds again each time.
 
 The badges name the claim of a card:
 
-1. `proved`: a Lean theorem relates x25519-dalek to the reference. That the reference
-   matches the RFC rests on review and tests.
+1. `proved`: a Lean theorem relates the real implementation (x25519-dalek or hpke-rs) to
+   the reference. That the reference matches the RFC rests on review. For X25519, tests
+   also run the reference on the RFC vectors. For HPKE, the reference behind its shim did
+   not run them.
 2. `tested`: tests run the reference on the RFC vectors.
 3. `open`: no theorem covers the code.
 4. `out`: functional refinement cannot state it, or neither program has it.
