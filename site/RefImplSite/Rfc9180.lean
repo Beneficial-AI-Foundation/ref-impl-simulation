@@ -42,7 +42,7 @@ card has five columns:
    bodies of the three length methods are axioms in the Lean translation.
 
 Columns 2 to 5 hold only code copied from the sources when the site builds, and notes of
-one line where a column has no code. Each piece of code names its crate or module, its file
+one line: links to hpke-spec, and notes in place of code that a column does not have. Each piece of code names its crate or module, its file
 and its lines, with a link to the file. Below the columns, each card shows the theorems that
 relate the reference and hpke-rs, or says that there are none.
 
