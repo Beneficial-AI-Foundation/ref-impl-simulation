@@ -26,11 +26,11 @@ This page walks through the parts of [RFC 9180](https://www.rfc-editor.org/rfc/r
 track C touches: the labeled KDF functions, the key schedule in base mode and the DHKEM. Each
 card has five columns:
 
-1. RFC 9180: unchanged quotes from the RFC.
+1. RFC 9180: unchanged quotes from the RFC. A script checks each quote against the RFC
+   text.
 2. Reference, Rust: a link to the hpke-spec source (a function, or its tests in the last
-   card), and, in the two KDF cards, the shim
-   function that Aeneas reads in place of the crypto library. hpke-spec has no license, so
-   the site does not show its code.
+   card), and, in the two KDF cards, the shim function that Aeneas reads in place of the
+   crypto library. hpke-spec has no license, so the site does not show its code.
 3. Reference, Lean: the Aeneas translation of hpke-spec behind the shim, and, in the two KDF
    cards, the hand-written Lean model of the crypto library function.
 4. hpke-rs, Rust: the functions of hpke-rs 0.6.1, and, where it applies, the method of the
@@ -41,13 +41,10 @@ card has five columns:
    `HpkeCrypto` is a field of a structure in Lean and has no definition to show. The default
    bodies of the three length methods are axioms in the Lean translation.
 
-A column that has no code for a card holds a note of one line instead.
-
-The RFC column holds unchanged quotes of RFC 9180, and a script checks each of them against
-the RFC text. The other columns hold only code copied from the sources when the site
-builds, and notes of one line. Each piece of code names its crate or module, its file and
-its lines, with a link to the file. Below the columns, each card shows the theorems that relate the reference
-and hpke-rs, or says that there are none.
+Columns 2 to 5 hold only code copied from the sources when the site builds, and notes of
+one line where a column has no code. Each piece of code names its crate or module, its file
+and its lines, with a link to the file. Below the columns, each card shows the theorems that
+relate the reference and hpke-rs, or says that there are none.
 
 Click the head of a column to fold or expand it. The buttons below do this for all cards.
 The Lean code is plain text.
@@ -61,11 +58,11 @@ The badges name the claim:
 * {badge "open"}[open] The code exists on one side or on both sides, but no theorem covers
   it.
 
-The theorems that take a provider quantify over all providers. Each theorem states its own hypotheses. The
-theorems on HKDF need HKDF-SHA256 on the reference side and the premises on the provider of
-the chapter {ref "hpke"}[HPKE] for that KDF. Only the key schedule theorem and the two lemmas of the VerifyPSKInputs card need base
-mode.
-The theorems are about return values, not about side effects such as the erasure of
+Each theorem states its own hypotheses. The theorems that take a provider quantify over all
+providers. The theorems on HKDF need HKDF-SHA256 on the reference side and the premises on
+the provider of the chapter {ref "hpke"}[HPKE] for that KDF. Only the key schedule theorem and
+the two lemmas of the VerifyPSKInputs card need base mode. The theorems are about return
+values, not about side effects such as the erasure of
 secrets.
 
 :::table +header
