@@ -66,7 +66,8 @@ supplies the cryptographic primitives. In this chapter, a _provider_ is an insta
 function generic over `HpkeCrypto` takes a provider as an argument. One source line changed
 for the extraction: `label: &'static str` became `label: &str`. The extraction starts from
 all public items of hpke-rs, with no Cargo feature enabled. The RustCrypto provider does not
-extract, so the Lean code has no concrete provider.
+extract, so the Lean code has no translation of a Rust provider. The only Lean provider is
+the hand-written witness of section 3, which shows that the premises can hold together.
 
 :::heading "2. The theorems"
 :::
@@ -103,7 +104,10 @@ Its conclusion is `rel (Real.Hpke.key_schedule …) (Ref.KeySchedule …) KsRel`
 `kdf::labeled_expand` of hpke-rs to `LabeledExtract` and `LabeledExpand` of the reference,
 with the output relation `OkRel`. They need HKDF-SHA256 on the reference side, the
 correspondence of the two KDF identifiers ({name Sim.KdfRel}`KdfRel`), the premise
-`ExtractIsShared` or `ExpandIsShared` for that KDF, and equal byte arguments. They also need
+`ExtractIsShared` or `ExpandIsShared` for that KDF, and equal byte arguments. In hpke-rs
+the label is a `&str`, which Aeneas models as a byte slice (`Str`). The theorems require its
+bytes to equal the bytes of the reference label. A Rust caller can pass only valid UTF-8, and
+the labels of RFC 9180 are ASCII. The two theorems also need
 a bound on the length of the labeled input: `7 + |suite_id| + |label| + |ikm| ≤ Usize.max`
 for extraction and `9 + |suite_id| + |label| + |info| ≤ Usize.max` for expansion.
 `labeled_expand_refines` passes the same output length `L` to both calls. It also needs a
@@ -308,7 +312,8 @@ error. So a theorem with the relation `KsRel`, which needs `Ok` on both sides, c
 the two programs there.
 
 A comparison of the two programs during the proof found three differences. The theorems
-exclude the second by base mode and empty PSK inputs. They exclude the third by the
+do not cover the second: the key schedule theorem assumes base mode and empty PSK inputs,
+and the labeled KDF theorems do not involve the PSK. They exclude the third by the
 hypothesis `L ≤ 255 · Nh` of `labeled_expand_refines` and by `LengthsStd` in the key
 schedule theorem.
 

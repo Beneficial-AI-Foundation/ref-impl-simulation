@@ -92,8 +92,9 @@ Hand-written Lean. `lean/patch-externals.py` turns the generated templates into 
 `hkdf_expand` from the shared model (section 5). On the real side, it replaces 6 of the 50
 function axioms with models of `std` functions. 44 function axioms remain. Section 5 lists
 the ones that the theorem uses. One `sed` line in `ref-extract.sh` removes a `discriminant` attribute that clashes
-with an instance name on the real side. No reference code reads that discriminant. The
-script also copies `Real/TypesExternal_Template.lean` to `Real/TypesExternal.lean`, which
+with an instance name on the real side. No reference code reads that discriminant.
+`patch-externals.py` also copies `Real/TypesExternal_Template.lean` to
+`Real/TypesExternal.lean`, which
 keeps 2 type axioms (`core.fmt.builders.DebugStruct`, `Real.subtle.Choice`).
 `patch-externals.py` moves five external names into the namespace `Real`: `subtle.Choice`,
 `Bool.Insts.CoreConvertFromChoice.from`, the two `SubtleConstantTimeEq.ct_eq` axioms and
