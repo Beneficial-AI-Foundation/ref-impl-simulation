@@ -292,8 +292,8 @@ The proofs contain no `sorry`. No hand-written proof raises the heartbeat limit.
     multiplication, the last two under premises
 :::
 
-The HPKE theorem assumes that the crypto provider agrees with a shared model of HKDF. No
-extracted provider discharges this premise. The X25519 and ristretto255 theorems of the
+The HPKE theorem assumes four premises on the crypto provider. Two of them state that it
+agrees with a shared model of HKDF. No extracted provider discharges these premises. The X25519 and ristretto255 theorems of the
 first four rows use only the three standard axioms. The fork track proves the dalek
 versions that libsignal uses, for four builds. It adds three axioms of the fork, which
 state that the crates `core`, `subtle` and `zeroize` meet the fork's contracts. It proves

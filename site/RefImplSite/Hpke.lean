@@ -243,11 +243,10 @@ copy of the `Hpke` value, which holds the KEM identifier. `KsRel` does not compa
 The hypothesis {name Sim.KemRel}`KemRel` relates the two KEM identifiers. The reference has
 only the five DHKEMs of RFC 9180, so `KemRel` has five cases. The theorem applies only to
 suites with one of these KEMs. It does not apply to the other
-KEMs of hpke-rs, for example X-Wing, a hybrid of X25519 and ML-KEM-768. In the five KEMs
-that `KemRel` covers, elliptic curves enter only through the DHKEM.
+KEMs of hpke-rs, for example X-Wing, a hybrid of X25519 and ML-KEM-768.
 
 No theorem relates the DHKEM of the two programs, and no theorem composes the key schedule
-with DHKEM(X25519). Four points stand in the way:
+with DHKEM(X25519). Five points stand in the way:
 
 1. The reference DHKEM is not in Lean, because its extraction starts from `KeySchedule`.
 2. The DHKEM function `ExtractAndExpand` calls `LabeledExtract` and `LabeledExpand` with the
@@ -265,6 +264,10 @@ with DHKEM(X25519). Four points stand in the way:
    hpke-rs leaves the check to the provider, and the RustCrypto provider rejects the
    all-zero value. A DHKEM theorem must exclude these inputs or relate the error of hpke-rs
    to a success of the reference.
+5. `Encap` is randomized. The reference takes the ephemeral randomness as an argument.
+   hpke-rs draws it from the random generator of the provider, inside `kem::encaps`. Both
+   derive the ephemeral key pair with `DeriveKeyPair` (RFC 9180, section 7.1.3). A theorem
+   needs a premise or a hypothesis that makes the two randomness inputs equal.
 
 libsignal encrypts with hpke-rs 0.7.0 in base mode with the suite
 DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-256-GCM, through its own provider. The theorem
@@ -331,7 +334,10 @@ A comparison of the two programs during the proof found three differences:
 1. In the key schedule context, hpke-rs passes the salt `[0x00]` where the RFC passes the
    empty string. Both give the same pseudorandom key (section 5).
 2. In the PSK and AuthPSK modes, with a nonempty PSK identifier, hpke-rs rejects a nonempty
-   PSK of fewer than 32 bytes, and the reference accepts it.
+   PSK of fewer than 32 bytes, and the reference accepts it. RFC 9180 puts no length check
+   in the pseudocode of `VerifyPSKInputs`, and the reference follows that pseudocode.
+   RFC 9180, section 9.5, requires at least 32 bytes of entropy in the PSK, so a PSK that
+   meets this requirement has at least 32 bytes.
 3. In `LabeledExpand`, hpke-rs rejects `L > 65535` and leaves the check against
    `255 · Nh` to the provider. The reference rejects `L > 255 · Nh`.
 
@@ -341,7 +347,7 @@ third difference by the hypothesis `L ≤ 255 · Nh` of `labeled_expand_refines`
 `LengthsStd` in the key schedule theorem.
 
 Related work: the [report on SymCrypt](https://arxiv.org/abs/2609.15648) by Microsoft
-lists an experimental, unpublished verification of HPKE over ML-KEM with Aeneas and Lean.
+describes an experimental verification of HPKE over ML-KEM with Aeneas and Lean.
 
 The
 [track README](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/hpke/README.md)

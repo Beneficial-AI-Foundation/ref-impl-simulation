@@ -283,7 +283,9 @@ def VerifyPSKInputs(mode, psk, psk_id):
 The two lemmas state that both checks return `Ok ()` in base mode with an empty PSK and an
 empty PSK identifier. No lemma covers the other inputs. In the PSK and AuthPSK modes, with a
 nonempty PSK identifier, hpke-rs rejects a nonempty PSK of fewer than 32 bytes, and the
-reference accepts it.
+reference accepts it. RFC 9180 puts no length check in the pseudocode of `VerifyPSKInputs`,
+and the reference follows that pseudocode. RFC 9180, section 9.5, requires at least 32 bytes
+of entropy in the PSK, so a PSK that meets this requirement has at least 32 bytes.
 
 {statement "Sim.ref_verify_base"}
 
@@ -420,7 +422,9 @@ Not in Lean: the extraction of the reference starts from KeySchedule.
 No theorem. The reference DHKEM is not in Lean. `ExtractAndExpand` calls `LabeledExtract`
 and `LabeledExpand` with the KDF of the KEM. For DHKEM(X25519, HKDF-SHA256) this KDF is
 HKDF-SHA256, the KDF that the theorems of the first two cards need. The Diffie-Hellman
-function is a method of the provider, and no premise relates it to a model of X25519.
+function is a method of the provider, and no premise relates it to a model of X25519. The
+ephemeral randomness is an argument of the reference `Encap`, and hpke-rs draws it from the
+random generator of the provider.
 ::::
 :::::::
 

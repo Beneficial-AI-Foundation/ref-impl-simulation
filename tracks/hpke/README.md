@@ -118,7 +118,9 @@ HPKE needs five more results:
 2. The KEM, with a shared X25519 model and premises on the provider.
 3. The context. `seal` and `open` change the sequence number, and `export` reads the
    exporter secret. They need a forward simulation, a relation that every call keeps.
-   `KsRel` gives its start.
+   `KsRel` gives its start. The reference counter is a `u32`, and hpke-rs uses a `u64`
+   with an overflow check. So the simulation also needs a bound on the number of messages
+   below $2^{32} - 1$, or a relation between the two overflow behaviors.
 4. The AEAD (authenticated encryption), with a shared model as for HKDF.
 5. Composition of all layers into theorems for `seal` and `open`.
 
@@ -155,7 +157,9 @@ and no theorem discharges the premises for the libsignal provider.
 4. A comparison of the two programs during the proof found three differences. hpke-rs
    passes salt `[0x00]` where the RFC passes the empty string, which gives the same PRK. In
    the PSK and AuthPSK modes, with a nonempty PSK identifier, hpke-rs rejects a nonempty PSK
-   of fewer than 32 bytes, and the reference accepts it. hpke-rs checks `L > 65535` in
+   of fewer than 32 bytes, and the reference accepts it. RFC 9180 puts no length check in
+   the pseudocode of `VerifyPSKInputs`, and the reference follows it. RFC 9180, section
+   9.5, requires at least 32 bytes of entropy in the PSK. hpke-rs checks `L > 65535` in
    `LabeledExpand`, where the reference rejects `L > 255 * Nh`, with `Nh` the hash length in
    bytes. The theorems do not cover the second difference: the key schedule theorem assumes
    base mode and empty PSK inputs, and the labeled KDF theorems do not involve the PSK. They

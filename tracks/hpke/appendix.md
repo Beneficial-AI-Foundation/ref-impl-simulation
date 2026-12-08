@@ -21,8 +21,8 @@ repository root.
 | Reference library | [`hacspec/hacspec` `lib/`](https://github.com/hacspec/hacspec/tree/4ecc847fc944fe996e19423aa41f002f2039dab0/lib) | `4ecc847f` |
 | Real | [`cryspen/hpke-rs` 0.6.1](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82) | `e1a4b12d` (2026-07-16) |
 
-The unit is the key schedule of RFC 9180 section 5.1 in base mode: `KeySchedule`,
-`LabeledExtract` and `LabeledExpand`. The theorems cover the key schedule only. The
+The unit is the key schedule of RFC 9180, section 5.1, in base mode (`KeySchedule`), and
+the labeled KDF functions of section 4 (`LabeledExtract` and `LabeledExpand`). The theorems cover the key schedule only. The
 [README](README.md#how-the-proof-goes) shows where it sits in the full HPKE API.
 
 libsignal `fc90b90f` (2026-10-23) locks hpke-rs and hpke-rs-crypto 0.7.0 in its
@@ -55,7 +55,11 @@ Full refinement of base-mode HPKE needs five more results:
    with premises on the provider, can play the same role as the shared HKDF model. DHKEM
    derives the shared secret with `LabeledExtract` and `LabeledExpand` under the KDF of the
    KEM. For a DHKEM with HKDF-SHA256, the labeled KDF theorems apply once the provider
-   premises and the argument hypotheses hold for that KDF. RFC 9180, section 7.1.4,
+   premises and the argument hypotheses hold for that KDF. For the DHKEMs with HKDF-SHA384
+   or HKDF-SHA512 the reference returns an error, and the theorems do not apply. `Encap` is
+   randomized: the reference takes the ephemeral randomness as an argument, and hpke-rs
+   draws it from the random generator of the provider. A theorem needs a premise or a
+   hypothesis that makes the two equal. RFC 9180, section 7.1.4,
    requires an abort when the X25519 shared secret is all zero. hpke-spec and its original
    crypto library return the X25519 output without this check. hpke-rs leaves the check to
    the provider, and the RustCrypto provider rejects the all-zero value. A DHKEM theorem
@@ -237,7 +241,9 @@ hash length, so the model cannot fail there (`Shared.expand_ne_none`). This is w
 
 A comparison of the two programs during the proof also found two differences outside the
 premises. In the PSK and AuthPSK modes, with a nonempty PSK identifier, hpke-rs rejects a
-nonempty PSK of fewer than 32 bytes, and the reference accepts it. For `LabeledExpand`, the reference rejects `L > 255 * Nh`, but hpke-rs checks
+nonempty PSK of fewer than 32 bytes, and the reference accepts it. RFC 9180 puts no length
+check in the pseudocode of `VerifyPSKInputs`, and the reference follows it. RFC 9180,
+section 9.5, requires at least 32 bytes of entropy in the PSK. For `LabeledExpand`, the reference rejects `L > 255 * Nh`, but hpke-rs checks
 only `L > 65535` and leaves the rest to the provider.
 
 ## 7. Checks
