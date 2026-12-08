@@ -51,9 +51,9 @@ The Lean code is plain text.
 
 The badges name the claim:
 
-* {badge "proved"}[proved against the reference] A Lean theorem relates hpke-rs to the
-  Aeneas translation of the reference, or, where the card says so, one lemma per side
-  computes both results in the same closed form. The card shows the hypotheses. Some of
+* {badge "proved"}[proved against the reference] A Lean theorem relates the Aeneas
+  translations of hpke-rs and of the reference. Where the card says so, two lemmas, one
+  for each translation, give the two results in the same closed form. The card shows the hypotheses. Some of
   them are premises on the provider. That the reference matches the RFC rests on review,
   not on a proof or on tests.
 * {badge "open"}[open] The code exists on one side or on both sides, but no theorem covers

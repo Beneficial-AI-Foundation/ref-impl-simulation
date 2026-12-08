@@ -45,7 +45,10 @@ it relates the real `Hpke::seal` and `Hpke::open` to the reference `HpkeSeal` an
 corresponding functions from this pair down to the unit. A full proof relates each pair of
 functions in the table. hpke-rs implements single-shot encryption with the context methods.
 The reference `HpkeSeal` and `HpkeOpen` call the AEAD directly with the key and the base
-nonce of the setup. So a single-shot theorem needs only the first context step.
+nonce of the setup. So a single-shot theorem needs only the first context step. In base
+mode, hpke-rs takes optional PSK arguments and rejects a nonempty PSK, as RFC 9180
+requires. The reference single-shot functions ignore them in base mode. So a single-shot
+theorem needs absent or empty PSK inputs on the hpke-rs side.
 
 The reference extraction starts from `KeySchedule` (`ref-extract.sh`), so the reference
 functions above it are not in Lean. The real extraction starts from all public items, with no Cargo feature enabled. 44
@@ -72,7 +75,10 @@ Full refinement of base-mode HPKE needs five more results:
    Diffie-Hellman only for P-256 and X25519. The RustCrypto provider rejects X25519 keys
    that do not have 32 bytes. The reference checks the length only with a debug assertion
    of hacspec, so in a release build it pads a shorter key with zeros and panics on a
-   longer key. A DHKEM theorem must require 32-byte keys or relate these behaviors. hpke-rs leaves the check to
+   longer key. A DHKEM theorem must require 32-byte keys or relate these behaviors.
+   Track B uses the hacspec curve25519 spec of hacspec/specs as its reference. The reference
+   of this track calls `x25519_scalarmult` of the hacspec/hacspec repository. A proof or a
+   review must also relate these two X25519 functions. hpke-rs leaves the check to
    the provider, and the RustCrypto provider rejects the all-zero value. A DHKEM theorem
    must exclude these inputs or relate the error of hpke-rs to a success of the reference.
 3. The context API. `seal` and `open` change the sequence number, and `export` reads the
@@ -82,7 +88,9 @@ Full refinement of base-mode HPKE needs five more results:
    correspond. `KsRel`, the relation of the key schedule theorem, gives the start for the
    key, the base nonce, the sequence number and the exporter secret. The relation must also
    carry the correspondence of the configuration, which hpke-rs stores in its context and
-   the reference takes as an argument.
+   the reference takes as an argument. The nonce computation of hpke-rs calls
+   `util::xor_bytes`, which is an axiom in the extraction. The context proof needs a model
+   of it and a lemma that equal base nonces and sequence numbers give equal nonces.
    The reference counter is a `u32`, and its increment overflows at $2^{32} - 1$, before
    the reference reaches its own limit of $2^{96} - 1$. The counter of hpke-rs is a `u64`
    with an overflow check. So the simulation needs the counter to stay below $2^{32} - 1$
@@ -221,7 +229,7 @@ Trusted definitions. `#print axioms` does not show them.
     `hkdf_extract` and `hkdf_expand` from the shared model for SHA-256. For SHA-384 and
     SHA-512 it returns `UNSUPPORTED_ALGORITHM`, as the original cryptolib does. On a 32-bit
     platform, the original hacspec SHA-256 computes the bit length of its input in `usize`
-    and overflows for inputs of $2^{29}$ bytes or more. So the model does not agree with the
+    and overflows for inputs of $2^{29}$ bytes or more. So the model can differ from the
     original library for HKDF inputs of about $2^{29}$ bytes or more: `info` and the shared
     secret (the salt of the extraction of `secret`) in the key schedule, and the suite
     identifier, the label, `ikm`, `info` and the salt of `labeled_extract_refines` in the

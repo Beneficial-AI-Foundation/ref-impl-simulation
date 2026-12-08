@@ -264,7 +264,9 @@ with DHKEM(X25519). Five points stand in the way:
    RustCrypto provider implements it for X25519 with x25519-dalek (version 2 in its
    manifest, 2.0.1 in the build of this project) and adds length checks and the all-zero
    check. A premise, or a proof of this wrapper, must relate the provider to the result of
-   track B. The RustCrypto provider rejects X25519 keys that do not have 32 bytes. The
+   track B. Track B uses the hacspec curve25519 spec of hacspec/specs as its reference. The
+   reference of this track calls `x25519_scalarmult` of the hacspec/hacspec repository. A
+   proof or a review must also relate these two X25519 functions. The RustCrypto provider rejects X25519 keys that do not have 32 bytes. The
    reference checks the length only with a debug assertion of hacspec. In a release build
    it pads a shorter key with zeros and panics on a longer key. A DHKEM theorem must
    require 32-byte keys and encapsulated values, or relate these behaviors.
@@ -327,7 +329,7 @@ cannot hold more than `isize::MAX` bytes. On a 32-bit platform,
 hypothesis 7 is stronger than the limit of the RFC. On such a platform, the original hacspec
 SHA-256 computes the bit length of its input in `usize`, and this overflows for inputs of
 $`2^{29}` bytes or more. On HKDF inputs of about $`2^{29}` bytes or more, the Lean model of
-the crypto library does not agree with the original library (item 3). In the key schedule
+the crypto library can differ from the original library (item 3). In the key schedule
 this concerns `info` and the shared secret, which is the salt of the extraction of
 `secret`. A shared secret from one of the five DHKEMs has at most 64 bytes, so for these
 KEMs only `info` can reach the limit. In the labeled KDF theorems it concerns the suite
@@ -350,7 +352,7 @@ the two contexts that holds at the start. On success, matching calls of `seal` a
 must return related results and related next contexts. On failure, the two errors must
 correspond. `KsRel` gives the start for the key, the base nonce, the sequence number and
 the exporter secret. The relation must also carry the correspondence of the configuration,
-which hpke-rs stores in its context and the reference takes as an argument. The reference counter is a `u32`, and its
+which hpke-rs stores in its context and the reference takes as an argument. The nonce computation of hpke-rs calls `util::xor_bytes`, which is an axiom in the extraction. The context proof needs a model of it and a lemma that equal base nonces and sequence numbers give equal nonces. The reference counter is a `u32`, and its
 increment overflows at $`2^{32} - 1`, before the reference reaches its own limit of
 $`2^{96} - 1`. The counter of hpke-rs is a `u64` with an overflow check. So the forward
 simulation needs the counter to stay below $`2^{32} - 1` before each increment, which
@@ -362,7 +364,7 @@ export-only AEAD. In
 the single-shot API, both sides return an error for this AEAD. hpke-rs implements
 single-shot encryption with the context methods, and the reference calls the AEAD directly
 with the key and the base nonce of the setup. So a single-shot theorem needs only the first
-context step. The original crypto library of hpke-spec
+context step. In base mode, hpke-rs takes optional PSK arguments and rejects a nonempty PSK, as RFC 9180 requires. The reference single-shot functions ignore them in base mode. So a single-shot theorem needs absent or empty PSK inputs on the hpke-rs side. The original crypto library of hpke-spec
 implements only AES-128-GCM and ChaCha20-Poly1305. The PSK, Auth and AuthPSK modes need the same chain
 with their own setup functions. For HKDF-SHA384 and HKDF-SHA512 the reference returns an
 error. So a theorem with the relation `KsRel`, which needs `Ok` on both sides, cannot relate
