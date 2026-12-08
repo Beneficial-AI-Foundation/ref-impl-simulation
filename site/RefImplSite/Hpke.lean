@@ -323,7 +323,8 @@ hypothesis 7 is stronger than the limit of the RFC. On such a platform, the orig
 SHA-256 computes the bit length of its input in `usize`, and this overflows for inputs of
 $`2^{29}` bytes or more. On HKDF inputs of about $`2^{29}` bytes or more, the Lean model of
 the crypto library does not agree with the original library (item 3). In the key schedule
-this concerns `info`. In the labeled KDF theorems it concerns `ikm` and `info`.
+this concerns `info`. In the labeled KDF theorems it concerns the salt, `ikm` and `info`. A
+salt longer than the block is hashed as the HMAC key.
 
 The
 [track README](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/hpke/README.md)
@@ -345,9 +346,13 @@ which hpke-rs stores in its context and the reference takes as an argument. The 
 increment overflows at $`2^{32} - 1`, before the reference reaches its own limit of
 $`2^{96} - 1`. The counter of hpke-rs is a `u64` with an overflow check. So the forward
 simulation needs the counter to stay below $`2^{32} - 1` before each increment, which
-allows $`2^{32} - 1` messages. For the export-only AEAD, hpke-rs rejects `seal` and `open`
-with `InvalidConfig`, but the reference underflows in `ComputeNonce`. So a theorem for
-`seal` and `open` applies only to the other AEADs. The original crypto library of hpke-spec
+allows $`2^{32} - 1` messages. For the export-only AEAD, the context functions `seal` and
+`open` of hpke-rs return `InvalidConfig`, but the reference context functions underflow in
+`ComputeNonce`. So a theorem for the context functions applies only to the other AEADs. In
+the single-shot API, both sides return an error for this AEAD. hpke-rs implements
+single-shot encryption with the context methods, and the reference calls the AEAD directly
+with the key and the base nonce of the setup. So a single-shot theorem needs only the first
+context step. The original crypto library of hpke-spec
 implements only AES-128-GCM and ChaCha20-Poly1305. The PSK, Auth and AuthPSK modes need the same chain
 with their own setup functions. For HKDF-SHA384 and HKDF-SHA512 the reference returns an
 error. So a theorem with the relation `KsRel`, which needs `Ok` on both sides, cannot relate

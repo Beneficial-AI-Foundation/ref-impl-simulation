@@ -18,8 +18,11 @@ repository root.
 | Role | Code | Commit |
 |---|---|---|
 | Reference | [`cryspen/hpke-spec`](https://github.com/cryspen/hpke-spec/tree/85429a9ab519ca6eb5b286294203cefe75399223), old hacspec | `85429a9a` (2022-09-15) |
-| Reference library | [`hacspec/hacspec` `lib/`](https://github.com/hacspec/hacspec/tree/4ecc847fc944fe996e19423aa41f002f2039dab0/lib) | `4ecc847f` |
+| Reference library | [`hacspec/hacspec`](https://github.com/hacspec/hacspec/tree/4ecc847fc944fe996e19423aa41f002f2039dab0): `lib/` and the primitives under `examples/` | `4ecc847f` |
 | Real | [`cryspen/hpke-rs` 0.6.1](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82) | `e1a4b12d` (2026-07-16) |
+
+The manifests of hpke-spec do not pin the hacspec revision, and hpke-spec has no lockfile.
+This project compares against hacspec at `4ecc847f`.
 
 The unit is the key schedule of RFC 9180, section 5.1, in base mode (`KeySchedule`), and
 the labeled KDF functions of section 4 (`LabeledExtract` and `LabeledExpand`). The theorems cover these three functions only. The
@@ -38,9 +41,11 @@ builds the work tree `ref-shim/` from a clone and `patches/hpke-spec.patch`.
 
 Full refinement for HPKE is a theorem about the public API. For single-shot encryption,
 it relates the real `Hpke::seal` and `Hpke::open` to the reference `HpkeSeal` and
-`HpkeOpen`. The layer table in the [README](README.md#how-the-proof-goes) follows the call
-path from this pair down to the unit. A full proof relates each pair of functions in the
-table.
+`HpkeOpen`. The layer table in the [README](README.md#how-the-proof-goes) lists the
+corresponding functions from this pair down to the unit. A full proof relates each pair of
+functions in the table. hpke-rs implements single-shot encryption with the context methods.
+The reference `HpkeSeal` and `HpkeOpen` call the AEAD directly with the key and the base
+nonce of the setup. So a single-shot theorem needs only the first context step.
 
 The reference extraction starts from `KeySchedule` (`ref-extract.sh`), so the reference
 functions above it are not in Lean. The real extraction covers the whole public surface with no Cargo feature enabled
@@ -67,7 +72,7 @@ Full refinement of base-mode HPKE needs five more results:
    Diffie-Hellman only for P-256 and X25519. hpke-rs leaves the check to
    the provider, and the RustCrypto provider rejects the all-zero value. A DHKEM theorem
    must exclude these inputs or relate the error of hpke-rs to a success of the reference.
-3. The context. `seal` and `open` change the sequence number, and `export` reads the
+3. The context API. `seal` and `open` change the sequence number, and `export` reads the
    exporter secret. So the context needs a forward simulation: a relation between the two
    contexts that holds at the start. On success, matching calls of `seal` and `open` must
    return related results and related next contexts. On failure, the two errors must
@@ -79,8 +84,9 @@ Full refinement of base-mode HPKE needs five more results:
    the reference reaches its own limit of $2^{96} - 1$. The counter of hpke-rs is a `u64`
    with an overflow check. So the simulation needs the counter to stay below $2^{32} - 1$
    before each increment, which allows $2^{32} - 1$ messages. For the export-only AEAD,
-   hpke-rs rejects `seal` and `open` with `InvalidConfig`, but the reference underflows in
-   `ComputeNonce`.
+   the context functions of hpke-rs return `InvalidConfig`, but the
+   reference context functions underflow in `ComputeNonce`. In the single-shot API, both
+   sides return an error for this AEAD.
 4. The AEAD. It is opaque on both sides, like HMAC. A shared AEAD model, with premises on
    the provider, can play the role of the HKDF model. The original crypto library of
    hpke-spec implements only AES-128-GCM and ChaCha20-Poly1305, and it returns an error
@@ -187,8 +193,9 @@ Premises. They appear in the statement.
 8. The inputs correspond: equal shared secret and `info` bytes, and matching KEM, KDF and
    AEAD identifiers.
 
-The premises cover only the KDF of the suite, only PRKs of hash length, and any Rust error
-value when the model fails. `ExpandIsShared` still quantifies over every output length. The
+The HKDF premises cover only the KDF of the suite. `ExtractIsShared` requires the model
+value for every salt and input. `ExpandIsShared` covers only PRKs of hash length and allows
+any Rust error value when the model fails. `LengthsStd` covers every AEAD and KDF. `ExpandIsShared` still quantifies over every output length. The
 RustCrypto provider allocates the output before it checks the length, so in Rust it aborts
 on a very large length instead of returning an error. A proof for this provider needs a
 premise restricted to the lengths that the theorems use. hpke-rs is generic, so the theorem holds
@@ -210,7 +217,8 @@ Trusted definitions. `#print axioms` does not show them.
     platform, the original hacspec SHA-256 computes the bit length of its input in `usize`
     and overflows for inputs of $2^{29}$ bytes or more. So the model does not agree with the
     original library for HKDF inputs of about $2^{29}$ bytes or more: `info` in the key
-    schedule, and `ikm` and `info` in the labeled KDF theorems.
+    schedule, and the salt, `ikm` and `info` in the labeled KDF theorems. A salt longer than
+    the block is hashed as the HMAC key.
 11. The `hacspec_lib` shim computes the same as the original library. Nothing checks this.
     The spec's known-answer tests do not compile against the shim, so the shimmed reference
     never ran the RFC test vectors.

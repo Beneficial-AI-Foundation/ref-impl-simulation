@@ -49,8 +49,12 @@ sides return `Ok` and that the four context fields above are equal.
 
 ## How the proof goes
 
-Full refinement relates the public API of the two programs. The table follows the call
-path from single-shot encryption down to the unit, with KDF for key derivation function.
+Full refinement relates the public API of the two programs. The table lists corresponding
+functions, from single-shot encryption down to the unit, with KDF for key derivation
+function. hpke-rs implements single-shot encryption with the context methods. The
+reference calls the AEAD directly with the key and the base nonce of the setup. So a
+single-shot theorem needs only the first context step, and the forward simulation is needed
+for the context API.
 
 | Layer | Reference (`lean/Ref`) | Real (`lean/Real`) | Status |
 |---|---|---|---|
