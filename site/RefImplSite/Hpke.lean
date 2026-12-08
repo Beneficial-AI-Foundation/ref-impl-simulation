@@ -261,9 +261,13 @@ with DHKEM(X25519). Five points stand in the way:
 3. The Diffie-Hellman function needs a shared X25519 model, with a premise on the provider,
    as for HKDF. Track B proves x25519-dalek 2.0.1 against an X25519 reference (chapter
    {ref "x25519"}[X25519]). hpke-rs calls the Diffie-Hellman function of the provider. The
-   RustCrypto provider implements it for X25519 with x25519-dalek 2.0.1 and adds length
-   checks and the all-zero check. A premise, or a proof of this wrapper, must relate the
-   provider to the result of track B.
+   RustCrypto provider implements it for X25519 with x25519-dalek (version 2 in its
+   manifest, 2.0.1 in the build of this project) and adds length checks and the all-zero
+   check. A premise, or a proof of this wrapper, must relate the provider to the result of
+   track B. The RustCrypto provider rejects X25519 keys that do not have 32 bytes. The
+   reference checks the length only with a debug assertion of hacspec. In a release build
+   it pads a shorter key with zeros and panics on a longer key. A DHKEM theorem must
+   require 32-byte keys and encapsulated values, or relate these behaviors.
 4. RFC 9180, section 7.1.4, requires recipients to abort when the X25519 Diffie-Hellman
    output is all zero. hpke-spec and its original crypto library pass this output to
    `ExtractAndExpand` without the check.
@@ -325,10 +329,10 @@ SHA-256 computes the bit length of its input in `usize`, and this overflows for 
 $`2^{29}` bytes or more. On HKDF inputs of about $`2^{29}` bytes or more, the Lean model of
 the crypto library does not agree with the original library (item 3). In the key schedule
 this concerns `info` and the shared secret, which is the salt of the extraction of
-`secret`. A KEM output has a fixed length of at most 64 bytes, so only `info` matters for
-real inputs. In the labeled KDF theorems it concerns every argument: the salt, the suite
-identifier, the label, `ikm` and `info`. A salt longer than the block is hashed as the HMAC
-key.
+`secret`. A shared secret from one of the five DHKEMs has at most 64 bytes, so for these
+KEMs only `info` can reach the limit. In the labeled KDF theorems it concerns the suite
+identifier, the label, `ikm` and `info`, and the salt of `labeled_extract_refines`. A salt
+longer than the block is hashed as the HMAC key.
 
 The
 [track README](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/hpke/README.md)
@@ -353,8 +357,8 @@ simulation needs the counter to stay below $`2^{32} - 1` before each increment, 
 allows $`2^{32} - 1` messages. For the export-only AEAD, the context functions `seal` and
 `open` of hpke-rs return `InvalidConfig`, but the reference context functions underflow in
 `ComputeNonce`. So a theorem for the context functions `seal` and `open` applies only to
-the other AEADs. Context `export` computes no nonce, and it works with the export-only AEAD
-on both sides. In
+the other AEADs. Context `export` computes no nonce, and both programs accept it with the
+export-only AEAD. In
 the single-shot API, both sides return an error for this AEAD. hpke-rs implements
 single-shot encryption with the context methods, and the reference calls the AEAD directly
 with the key and the base nonce of the setup. So a single-shot theorem needs only the first

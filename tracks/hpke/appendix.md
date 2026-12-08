@@ -69,7 +69,10 @@ Full refinement of base-mode HPKE needs five more results:
    `secret_to_public`. RFC 9180, section 7.1.4, requires recipients to abort when the
    X25519 Diffie-Hellman output is all zero. hpke-spec and its original crypto library
    pass this output to `ExtractAndExpand` without the check. That library implements
-   Diffie-Hellman only for P-256 and X25519. hpke-rs leaves the check to
+   Diffie-Hellman only for P-256 and X25519. The RustCrypto provider rejects X25519 keys
+   that do not have 32 bytes. The reference checks the length only with a debug assertion
+   of hacspec, so in a release build it pads a shorter key with zeros and panics on a
+   longer key. A DHKEM theorem must require 32-byte keys or relate these behaviors. hpke-rs leaves the check to
    the provider, and the RustCrypto provider rejects the all-zero value. A DHKEM theorem
    must exclude these inputs or relate the error of hpke-rs to a success of the reference.
 3. The context API. `seal` and `open` change the sequence number, and `export` reads the
@@ -86,7 +89,7 @@ Full refinement of base-mode HPKE needs five more results:
    before each increment, which allows $2^{32} - 1$ messages. For the export-only AEAD,
    the context functions `seal` and `open` of hpke-rs return `InvalidConfig`, but the
    reference context functions underflow in `ComputeNonce`. Context `export` computes no
-   nonce, and it works with the export-only AEAD on both sides. In the single-shot API, both
+   nonce, and both programs accept it with the export-only AEAD. In the single-shot API, both
    sides return an error for this AEAD.
 4. The AEAD. It is opaque on both sides, like HMAC. A shared AEAD model, with premises on
    the provider, can play the role of the HKDF model. The original crypto library of
@@ -220,9 +223,11 @@ Trusted definitions. `#print axioms` does not show them.
     platform, the original hacspec SHA-256 computes the bit length of its input in `usize`
     and overflows for inputs of $2^{29}$ bytes or more. So the model does not agree with the
     original library for HKDF inputs of about $2^{29}$ bytes or more: `info` and the shared
-    secret (the salt of the extraction of `secret`) in the key schedule, and every argument
-    in the labeled KDF theorems. A salt longer than the block is hashed as the HMAC key. A
-    KEM output has at most 64 bytes, so only `info` matters for real key schedule inputs.
+    secret (the salt of the extraction of `secret`) in the key schedule, and the suite
+    identifier, the label, `ikm`, `info` and the salt of `labeled_extract_refines` in the
+    labeled KDF theorems. A salt longer than the block is hashed as the HMAC key. A shared
+    secret from one of the five DHKEMs has at most 64 bytes, so for these KEMs only `info`
+    can reach the limit in the key schedule.
 11. The `hacspec_lib` shim computes the same as the original library. Nothing checks this.
     The spec's known-answer tests do not compile against the shim, so the shimmed reference
     never ran the RFC test vectors.
