@@ -318,9 +318,9 @@ two Lean translations, but RFC 9180 does not define the key schedule, and a Rust
 cannot hold more than `isize::MAX` bytes. On a 32-bit platform,
 hypothesis 7 is stronger than the limit of the RFC. On such a platform, the original hacspec
 SHA-256 computes the bit length of its input in `usize`, and this overflows for inputs of
-$`2^{29}` bytes or more. In the key schedule this happens for `info` of about $`2^{29}`
-bytes or more. On these inputs the Lean model of the crypto library does not agree with the
-original library (item 3).
+$`2^{29}` bytes or more. On HKDF inputs of about $`2^{29}` bytes or more, the Lean model of
+the crypto library does not agree with the original library (item 3). In the key schedule
+this concerns `info`. In the labeled KDF theorems it concerns `ikm` and `info`.
 
 The
 [track README](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/hpke/README.md)

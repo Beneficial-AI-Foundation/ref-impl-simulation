@@ -209,7 +209,8 @@ Trusted definitions. `#print axioms` does not show them.
     SHA-512 it returns `UNSUPPORTED_ALGORITHM`, as the original cryptolib does. On a 32-bit
     platform, the original hacspec SHA-256 computes the bit length of its input in `usize`
     and overflows for inputs of $2^{29}$ bytes or more. So the model does not agree with the
-    original library for `info` of about $2^{29}$ bytes or more.
+    original library for HKDF inputs of about $2^{29}$ bytes or more: `info` in the key
+    schedule, and `ikm` and `info` in the labeled KDF theorems.
 11. The `hacspec_lib` shim computes the same as the original library. Nothing checks this.
     The spec's known-answer tests do not compile against the shim, so the shimmed reference
     never ran the RFC test vectors.
