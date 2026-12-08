@@ -156,8 +156,8 @@ and no theorem discharges the premises for the libsignal provider.
 
 ## Lessons from this track
 
-1. The proof is about the translation of the released source. hpke-rs changed by one line,
-   and the spec source files did not change. On the reference side, a shim and Lean models
+1. The proof is about the translations of the pinned sources. The hpke-rs source at
+   `e1a4b12d` changed by one line, and the spec source files did not change. On the reference side, a shim and Lean models
    replace the hacspec library and the crypto library. On the real side, Lean models
    replace 6 `std` functions ([appendix section 5](appendix.md#5-trusted-base)).
 2. Opaque primitives turn into premises. The theorem holds for every provider that meets

@@ -11,7 +11,9 @@ The project asks three questions:
 2. Can Lean prove a refinement theorem between the two translations?
 3. How much of that proof is generic, so that a tactic can produce it?
 
-Both programs are deterministic. Thus the target theorem of the README states that the
+The units of the tracks are deterministic functions of their inputs. In track C, the
+provider is a parameter, and the output relation leaves out the random generator of the
+context. Thus the target theorem of the README states that the
 results agree on every input that satisfies the premises. Full refinement for one API pair
 says nothing about the other public functions of either program. The end goal is full
 refinement for every public function of the real implementation that has a counterpart in
@@ -117,7 +119,7 @@ proved](../tracks/x25519/appendix.md#2-how-each-layer-is-proved) in its appendix
 |---|---|---|
 | [A](../tracks/chacha20poly1305/appendix.md#2-the-unit-in-full-refinement) | `chacha20_encrypt` against `chacha20`, then the AEAD | the key setup, the message loop, and a Poly1305 reference |
 | [B](../tracks/x25519/README.md#what-is-not-covered) | `x25519_dalek::x25519` and the three `diffie_hellman` methods against `x25519_scalarmult`, and `was_contributory` after `diffie_hellman` against the negation of our all-zero check | none for these pairs. `X25519Sim.x25519_refines`, `X25519Sim.static_diffie_hellman_as_bytes_refines` and the theorems for the other secret types and for `was_contributory` are proved. The two `From<[u8; 32]>` impls that libsignal uses, at key construction and in the agreement, are linked by review, not by proof. Key generation, `PublicKey::from(&secret)`, which derives the public key through Edwards tables, the conversions and the trait impls are not covered |
-| [C](../tracks/hpke/appendix.md#2-full-refinement-what-is-missing) | `Hpke::seal` and `open` against `HpkeSeal` and `HpkeOpen` | extraction of the reference API, the KEM, and the context as a forward simulation |
+| [C](../tracks/hpke/appendix.md#2-full-refinement-what-is-missing) | `Hpke::seal` and `open` against `HpkeSeal` and `HpkeOpen` | extraction of the reference API, the KEM, and the first context step (the forward simulation is needed for the context API) |
 | [D](../tracks/ristretto/README.md#what-is-proved) | `decompress` against `decode`, `compress` against `encode` | none for these pairs. `RistrettoSim.decompress_refines` and `RistrettoSim.compress_refines` are proved. For scalar multiplication, only the reference side is proved (`RistrettoSim.point_mul_spec`). The real side is proved for curve25519-dalek 5.0.0 through the fork ([`tracks/fork/` appendix, section 7](../tracks/fork/appendix.md#7-ristretto-track-d)). The other group operations and `from_uniform_bytes` are not covered |
 
 ### 6.3 Theorems and trusted base
@@ -170,7 +172,8 @@ appendix, section 4](../tracks/fork/appendix.md#4-assumptions)).
 ### 6.5 RFC test vectors and reference gaps
 
 No reference is checked against its RFC by proof. Only tracks B and D run RFC test
-vectors. Track B runs the RFC 7748 vectors of sections 5.2 and 6.1 and a set of edge
+vectors against their references. In track C, hpke-rs runs the RFC 9180 vectors, and the
+reference behind its shim runs none. Track B runs the RFC 7748 vectors of sections 5.2 and 6.1 and a set of edge
 inputs. The iterated test runs up to 1,000 iterations. Track D runs the 45 cases of RFC
 9496, Appendix A.1 and A.2, and the 6 cases of A.4. The reference of track D is modelled
 on dalek, so a shared error of the two programs is not found. Track B's reference also
@@ -181,7 +184,8 @@ B appendix lists the gaps between the RFC, the reference and x25519-dalek ([sect
 
 ### 6.6 Differences found and code in libsignal
 
-The proofs found real differences between the implementations. hpke-rs passes the HKDF
+The proofs and a comparison of the source during the proofs found real differences between
+the implementations. hpke-rs passes the HKDF
 salt `[0x00]` where RFC 9180 passes the empty salt, and it has its own short-PSK check
 (track C). dalek computes `z2` of the ladder step with a different formula from RFC 7748
 (track B).

@@ -44,8 +44,8 @@ builds the work tree `ref-shim/` from a clone and `patches/hpke-spec.patch`.
 Full refinement for HPKE is a theorem about the public API. For single-shot encryption,
 it relates the real `Hpke::seal` and `Hpke::open` to the reference `HpkeSeal` and
 `HpkeOpen`. The layer table in the [README](README.md#how-the-proof-goes) lists the
-corresponding functions from this pair down to the unit. A full proof relates each pair of
-functions in the table. hpke-rs implements single-shot encryption with the context methods.
+corresponding functions from this pair down to the unit. A full proof relates the setup,
+the KEM, the key schedule and the first context step. hpke-rs implements single-shot encryption with the context methods.
 The reference `HpkeSeal` and `HpkeOpen` call the AEAD directly with the key and the base
 nonce of the setup. So a single-shot theorem needs only the first context step. In base
 mode, hpke-rs takes optional PSK arguments and rejects a nonempty PSK, as RFC 9180

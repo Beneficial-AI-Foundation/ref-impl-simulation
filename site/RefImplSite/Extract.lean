@@ -175,10 +175,17 @@ partial def crateOf (file : System.FilePath) : IO (Option (String × String)) :=
 def lineRange (first last : Nat) : String :=
   if first == last then s!"line {first}" else s!"lines {first}–{last}"
 
+/-- The pinned commit of crates whose manifest version is not a release: the hpke-rs code of
+track C is 21 commits after its 0.6.1 release, and its manifests still say 0.6.1. -/
+def pinnedCommit (file : String) : Option String :=
+  if file.startsWith "tracks/hpke/real-work/" then some "e1a4b12d" else none
+
 /-- The caption and the link of lines `first` to `last` of the Rust file `file`. -/
 def rustCaption (file : String) (first last : Nat) : IO (String × String) := do
   let crate ← match ← crateOf file with
-    | some (n, v) => pure s!"{n} {v}"
+    | some (n, v) => pure <| match pinnedCommit file with
+      | some c => s!"{n} at {c} (manifest version {v})"
+      | none => s!"{n} {v}"
     | none => pure "no crate"
   pure (s!"{crate} · {file}, {lineRange first last}", s!"{repoBlob}{file}#L{first}-L{last}")
 
