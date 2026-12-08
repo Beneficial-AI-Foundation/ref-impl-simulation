@@ -117,16 +117,21 @@ The theorem covers one function, in base mode, with one KDF. Full refinement of 
 HPKE needs five more results:
 
 1. Extraction of the reference API above `KeySchedule`.
-2. The KEM, with a shared X25519 model and premises on the provider.
+2. The KEM, with a shared X25519 model and premises on the provider. The theorem must also
+   make the ephemeral randomness of the two sides equal, and handle the all-zero check of
+   RFC 9180, section 7.1.4, which hpke-spec does not do
+   ([appendix section 2](appendix.md#2-full-refinement-what-is-missing)).
 3. The context. `seal` and `open` change the sequence number, and `export` reads the
    exporter secret. They need a forward simulation: a relation that holds at the start,
-   such that matching calls return related results and keep the relation. `KsRel` gives
+   such that matching calls return related results and related next contexts on success,
+   and corresponding errors on failure. The relation also carries the configuration. `KsRel` gives
    its start. The reference counter is a `u32` that overflows at $2^{32} - 1$, and hpke-rs
    uses a `u64` with an overflow check. So the simulation needs the counter to stay below
    $2^{32} - 1$ before each increment.
 4. The AEAD (authenticated encryption), with a shared model as for HKDF. The original
    crypto library of hpke-spec does not implement AES-256-GCM.
-5. Composition of all layers into theorems for `seal` and `open`.
+5. Composition of all layers into theorems for `seal`, `open` and the secret export
+   functions.
 
 The PSK, Auth and AuthPSK modes need the same chain with their own setup functions. For
 HKDF-SHA384 and HKDF-SHA512 the reference returns an error, so a theorem with the current

@@ -470,8 +470,8 @@ Context::seal, Context::open and Context::export are in Real.Funs, but no theore
 No theorem. The context needs a forward simulation, and the PSK, Auth and AuthPSK modes need their
 own setup functions. In this repository, only hpke-rs runs the RFC test vectors. The tests
 of hpke-spec run the vectors of the suites that its original crypto library supports:
-DHKEM(X25519) or DHKEM(P-256), HKDF-SHA256, and ChaCha20-Poly1305 or AES-128-GCM. They do
-not compile against the shim.
+DHKEM(X25519) or DHKEM(P-256), HKDF-SHA256, and ChaCha20-Poly1305 or AES-128-GCM, with
+AES-128-GCM only on x86-64. They do not compile against the shim.
 ::::
 :::::::
 

@@ -241,11 +241,10 @@ KEM only through its identifier in the suite identifier. The hpke-rs context als
 copy of the `Hpke` value, which holds the KEM identifier. `KsRel` does not compare it.
 
 The hypothesis {name Sim.KemRel}`KemRel` relates the two KEM identifiers. The `KEM` type of
-the reference has the five DHKEMs of RFC 9180, so `KemRel` has five cases. The original
-crypto library of hpke-spec implements Diffie-Hellman only for P-256 and X25519. The key
-schedule theorem does not depend on this, because it takes the shared secret as an input. The theorem applies only to
-suites with one of these KEMs. It does not apply to the other
-KEMs of hpke-rs, for example X-Wing, a hybrid of X25519 and ML-KEM-768.
+the reference has the five DHKEMs of RFC 9180, so `KemRel` has five cases. The key schedule
+theorem covers all five, because it takes the shared secret as an input. It does not apply
+to the other KEMs of hpke-rs, for example X-Wing, a hybrid of X25519 and ML-KEM-768. The
+original crypto library of hpke-spec implements Diffie-Hellman only for P-256 and X25519.
 
 No theorem relates the DHKEM of the two programs, and no theorem composes the key schedule
 with DHKEM(X25519). Five points stand in the way:
@@ -317,7 +316,11 @@ RFC 9180, section 7.2.1, limits `info` to $`2^{61} - 91` bytes for HKDF-SHA256. 
 platform, hypothesis 7 admits longer `info` values. On such inputs the theorem relates the
 two Lean translations, but RFC 9180 does not define the key schedule, and a Rust `Vec`
 cannot hold more than `isize::MAX` bytes. On a 32-bit platform,
-hypothesis 7 is stronger than the limit of the RFC.
+hypothesis 7 is stronger than the limit of the RFC. On such a platform, the original hacspec
+SHA-256 computes the bit length of its input in `usize`, and this overflows for inputs of
+$`2^{29}` bytes or more. In the key schedule this happens for `info` of about $`2^{29}`
+bytes or more. On these inputs the Lean model of the crypto library does not agree with the
+original library (item 3).
 
 The
 [track README](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/hpke/README.md)
@@ -328,11 +331,14 @@ lists the axioms and the models.
 
 The key schedule theorem covers one function, in base mode, with one KDF. Full refinement of base-mode
 HPKE needs five more results: the extraction of the reference API above `KeySchedule`, the
-KEM, the context, the AEAD and the composition of all layers into theorems for `seal` and
-`open`. `seal` and `open` change the sequence number, and `export`
+KEM, the context, the AEAD and the composition of all layers into theorems for `seal`,
+`open` and the secret export functions. `seal` and `open` change the sequence number, and `export`
 reads the exporter secret. So the context needs a forward simulation: a relation between
-the two contexts that holds at the start, such that matching calls return related results
-and keep the relation. `KsRel` gives its start. The reference counter is a `u32`, and its
+the two contexts that holds at the start. On success, matching calls of `seal` and `open`
+must return related results and related next contexts. On failure, the two errors must
+correspond. `KsRel` gives the start for the key, the base nonce, the sequence number and
+the exporter secret. The relation must also carry the correspondence of the configuration,
+which hpke-rs stores in its context and the reference takes as an argument. The reference counter is a `u32`, and its
 increment overflows at $`2^{32} - 1`, before the reference reaches its own limit of
 $`2^{96} - 1`. The counter of hpke-rs is a `u64` with an overflow check. So the forward
 simulation needs the counter to stay below $`2^{32} - 1` before each increment, which

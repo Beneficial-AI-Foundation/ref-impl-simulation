@@ -69,8 +69,12 @@ Full refinement of base-mode HPKE needs five more results:
    must exclude these inputs or relate the error of hpke-rs to a success of the reference.
 3. The context. `seal` and `open` change the sequence number, and `export` reads the
    exporter secret. So the context needs a forward simulation: a relation between the two
-   contexts that holds at the start, such that matching calls return related results and
-   keep the relation. `KsRel`, the relation of the key schedule theorem, gives the start.
+   contexts that holds at the start. On success, matching calls of `seal` and `open` must
+   return related results and related next contexts. On failure, the two errors must
+   correspond. `KsRel`, the relation of the key schedule theorem, gives the start for the
+   key, the base nonce, the sequence number and the exporter secret. The relation must also
+   carry the correspondence of the configuration, which hpke-rs stores in its context and
+   the reference takes as an argument.
    The reference counter is a `u32`, and its increment overflows at $2^{32} - 1$, before
    the reference reaches its own limit of $2^{96} - 1$. The counter of hpke-rs is a `u64`
    with an overflow check. So the simulation needs the counter to stay below $2^{32} - 1$
@@ -83,7 +87,8 @@ Full refinement of base-mode HPKE needs five more results:
    for AES-256-GCM. So a `seal` or `open` theorem for the libsignal suite needs a
    reference that implements AES-256-GCM. That library also subtracts the tag length from
    the ciphertext length without a check.
-5. Composition. The theorems for `seal` and `open` chain the results of all layers.
+5. Composition. The theorems for `seal`, `open` and the secret export functions chain the
+   results of all layers.
 
 The other modes need more. The key schedule theorem covers base mode with an empty PSK
 only. The PSK, Auth and AuthPSK modes need the same chain with their own setup functions.
@@ -182,8 +187,11 @@ Premises. They appear in the statement.
 8. The inputs correspond: equal shared secret and `info` bytes, and matching KEM, KDF and
    AEAD identifiers.
 
-The premises are stated so that a real provider can meet them: they cover only the suite's
-KDF, only PRKs of hash length, and any Rust error value when the model fails. hpke-rs is generic, so the theorem holds
+The premises cover only the KDF of the suite, only PRKs of hash length, and any Rust error
+value when the model fails. `ExpandIsShared` still quantifies over every output length. The
+RustCrypto provider allocates the output before it checks the length, so in Rust it aborts
+on a very large length instead of returning an error. A proof for this provider needs a
+premise restricted to the lengths that the theorems use. hpke-rs is generic, so the theorem holds
 for every provider that satisfies them. No extracted provider discharges premises 1 to 4,
 because the RustCrypto provider does not extract. The witness of section 4 is a model, not
 a real provider. For an extracted provider, premise 3 also needs models of the three trait
@@ -198,7 +206,10 @@ Trusted definitions. `#print axioms` does not show them.
    Both sides use this one model. The theorem says nothing about HMAC or SHA-2.
 10. The reference model of the crypto library (`lean/Ref/FunsExternal.lean`). It defines
     `hkdf_extract` and `hkdf_expand` from the shared model for SHA-256. For SHA-384 and
-    SHA-512 it returns `UNSUPPORTED_ALGORITHM`, as the original cryptolib does.
+    SHA-512 it returns `UNSUPPORTED_ALGORITHM`, as the original cryptolib does. On a 32-bit
+    platform, the original hacspec SHA-256 computes the bit length of its input in `usize`
+    and overflows for inputs of $2^{29}$ bytes or more. So the model does not agree with the
+    original library for `info` of about $2^{29}$ bytes or more.
 11. The `hacspec_lib` shim computes the same as the original library. Nothing checks this.
     The spec's known-answer tests do not compile against the shim, so the shimmed reference
     never ran the RFC test vectors.
@@ -230,9 +241,10 @@ The three KDF theorems depend on the three standard axioms and on the library ax
 
 ## 6. Proof structure
 
-The proof uses three rules: `rel_bind_left` takes a step on the real side, `rel_bind_right`
-on the reference side, and `rel_bind` a matched pair of steps. The two control flows do not
-match call for call, so `rel_bind` is never used. hpke-rs groups calls into helper
+The proof uses two rules: `rel_bind_left` takes a step on the real side, and
+`rel_bind_right` a step on the reference side. `Rel.lean` also defines the lockstep rule
+`rel_bind`, for a matched pair of steps. The two control flows do not match call for call,
+so the proof does not use it. hpke-rs groups calls into helper
 functions, maps errors after each primitive call and joins several slices in one
 `concat`. The reference uses label functions and binary `concat`. The two sides meet only
 at the calls of the shared HKDF functions. The proof is manual. Each side needs closed
