@@ -48,8 +48,8 @@ The reference `HpkeSeal` and `HpkeOpen` call the AEAD directly with the key and 
 nonce of the setup. So a single-shot theorem needs only the first context step.
 
 The reference extraction starts from `KeySchedule` (`ref-extract.sh`), so the reference
-functions above it are not in Lean. The real extraction covers the whole public surface with no Cargo feature enabled
-(section 3).
+functions above it are not in Lean. The real extraction starts from all public items, with no Cargo feature enabled. 44
+function bodies remain axioms (section 3).
 
 Full refinement of base-mode HPKE needs five more results:
 
@@ -84,8 +84,9 @@ Full refinement of base-mode HPKE needs five more results:
    the reference reaches its own limit of $2^{96} - 1$. The counter of hpke-rs is a `u64`
    with an overflow check. So the simulation needs the counter to stay below $2^{32} - 1$
    before each increment, which allows $2^{32} - 1$ messages. For the export-only AEAD,
-   the context functions of hpke-rs return `InvalidConfig`, but the
-   reference context functions underflow in `ComputeNonce`. In the single-shot API, both
+   the context functions `seal` and `open` of hpke-rs return `InvalidConfig`, but the
+   reference context functions underflow in `ComputeNonce`. Context `export` computes no
+   nonce, and it works with the export-only AEAD on both sides. In the single-shot API, both
    sides return an error for this AEAD.
 4. The AEAD. It is opaque on both sides, like HMAC. A shared AEAD model, with premises on
    the provider, can play the role of the HKDF model. The original crypto library of
@@ -119,7 +120,8 @@ Real. hpke-rs is generic over the trait `HpkeCrypto`, which supplies the primiti
 turns the trait into a structure. Each Lean function that translates a function generic
 over `HpkeCrypto` takes an instance as a parameter. One
 source line changed: `label: &'static str` became `label: &str` (`real-work/src/kdf.rs`).
-`util::xor_bytes` is opaque. `real-extract.sh` extracts the whole public surface, with no Cargo feature enabled. The
+`util::xor_bytes` is opaque. `real-extract.sh` starts the extraction from all public items, with no Cargo feature
+enabled. The
 RustCrypto provider does not extract (Charon issue #1519, then Aeneas issue #1112).
 
 Hand-written Lean. `lean/patch-externals.py` turns the generated templates into the
@@ -196,9 +198,10 @@ Premises. They appear in the statement.
 The HKDF premises cover only the KDF of the suite. `ExtractIsShared` requires the model
 value for every salt and input. `ExpandIsShared` covers only PRKs of hash length and allows
 any Rust error value when the model fails. `LengthsStd` covers every AEAD and KDF. `ExpandIsShared` still quantifies over every output length. The
-RustCrypto provider allocates the output before it checks the length, so in Rust it aborts
-on a very large length instead of returning an error. A proof for this provider needs a
-premise restricted to the lengths that the theorems use. hpke-rs is generic, so the theorem holds
+RustCrypto provider allocates the output before it checks the length, so in Rust it panics
+or aborts on a very large length instead of returning an error. To cover this provider, the
+premise must be restricted to the lengths that hpke-rs passes, and the theorems restated and
+proved again with the restricted premise. hpke-rs is generic, so the theorem holds
 for every provider that satisfies them. No extracted provider discharges premises 1 to 4,
 because the RustCrypto provider does not extract. The witness of section 4 is a model, not
 a real provider. For an extracted provider, premise 3 also needs models of the three trait
@@ -216,9 +219,10 @@ Trusted definitions. `#print axioms` does not show them.
     SHA-512 it returns `UNSUPPORTED_ALGORITHM`, as the original cryptolib does. On a 32-bit
     platform, the original hacspec SHA-256 computes the bit length of its input in `usize`
     and overflows for inputs of $2^{29}$ bytes or more. So the model does not agree with the
-    original library for HKDF inputs of about $2^{29}$ bytes or more: `info` in the key
-    schedule, and the salt, `ikm` and `info` in the labeled KDF theorems. A salt longer than
-    the block is hashed as the HMAC key.
+    original library for HKDF inputs of about $2^{29}$ bytes or more: `info` and the shared
+    secret (the salt of the extraction of `secret`) in the key schedule, and every argument
+    in the labeled KDF theorems. A salt longer than the block is hashed as the HMAC key. A
+    KEM output has at most 64 bytes, so only `info` matters for real key schedule inputs.
 11. The `hacspec_lib` shim computes the same as the original library. Nothing checks this.
     The spec's known-answer tests do not compile against the shim, so the shimmed reference
     never ran the RFC test vectors.

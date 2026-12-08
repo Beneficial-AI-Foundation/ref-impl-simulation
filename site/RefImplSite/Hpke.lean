@@ -163,8 +163,9 @@ hpke-rs. A Lean value `ok r` is a return without a panic, an overflow or diverge
 
 No extracted provider discharges these premises. Premise 2 quantifies over every output
 length `L`. The RustCrypto provider allocates the output before it checks `L`, so in Rust it
-aborts on a very large `L`. hpke-rs passes at most 65535. A proof for this provider needs
-the premise only for these lengths. The witness
+panics or aborts on a very large `L`. hpke-rs passes at most 65535. To cover this provider,
+the premise must be restricted to these lengths, and the theorems restated and proved again
+with the restricted premise. The witness
 {name Sim.Witness.key_schedule_instance}`key_schedule_instance` shows that they can hold
 together. It defines a provider whose `kdf_extract` and `kdf_expand` compute the shared
 model, whose length functions return the values of premise 3, and whose `prng` returns
@@ -323,8 +324,11 @@ hypothesis 7 is stronger than the limit of the RFC. On such a platform, the orig
 SHA-256 computes the bit length of its input in `usize`, and this overflows for inputs of
 $`2^{29}` bytes or more. On HKDF inputs of about $`2^{29}` bytes or more, the Lean model of
 the crypto library does not agree with the original library (item 3). In the key schedule
-this concerns `info`. In the labeled KDF theorems it concerns the salt, `ikm` and `info`. A
-salt longer than the block is hashed as the HMAC key.
+this concerns `info` and the shared secret, which is the salt of the extraction of
+`secret`. A KEM output has a fixed length of at most 64 bytes, so only `info` matters for
+real inputs. In the labeled KDF theorems it concerns every argument: the salt, the suite
+identifier, the label, `ikm` and `info`. A salt longer than the block is hashed as the HMAC
+key.
 
 The
 [track README](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/hpke/README.md)
@@ -348,7 +352,9 @@ $`2^{96} - 1`. The counter of hpke-rs is a `u64` with an overflow check. So the 
 simulation needs the counter to stay below $`2^{32} - 1` before each increment, which
 allows $`2^{32} - 1` messages. For the export-only AEAD, the context functions `seal` and
 `open` of hpke-rs return `InvalidConfig`, but the reference context functions underflow in
-`ComputeNonce`. So a theorem for the context functions applies only to the other AEADs. In
+`ComputeNonce`. So a theorem for the context functions `seal` and `open` applies only to
+the other AEADs. Context `export` computes no nonce, and it works with the export-only AEAD
+on both sides. In
 the single-shot API, both sides return an error for this AEAD. hpke-rs implements
 single-shot encryption with the context methods, and the reference calls the AEAD directly
 with the key and the base nonce of the setup. So a single-shot theorem needs only the first
