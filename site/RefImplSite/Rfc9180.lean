@@ -79,7 +79,7 @@ secrets.
   * 5.1
   * {badge "proved"}[proved, inside the key schedule]
 * * {ref "rfc9180-verify"}[VerifyPSKInputs]
-  * 5.1
+  * 5.1, 5.1.2
   * {badge "proved"}[proved, base mode with empty PSK inputs]
 * * {ref "rfc9180-ks"}[The key schedule]
   * 5.1, 7.2
@@ -88,7 +88,7 @@ secrets.
   * 4.1
   * {badge "open"}[open]
 * * {ref "rfc9180-not-covered"}[Context, secret export, other modes, test vectors]
-  * 5.1.2, 5.2, 5.3, A
+  * 5.1.2, 5.1.3, 5.1.4, 5.2, 5.3, A
   * {badge "open"}[open]
 :::
 
@@ -469,8 +469,9 @@ Context::seal, Context::open and Context::export are in Real.Funs, but no theore
 
 No theorem. The context needs a forward simulation, and the PSK, Auth and AuthPSK modes need their
 own setup functions. In this repository, only hpke-rs runs the RFC test vectors. The tests
-of hpke-spec run the vectors with the original crypto library of hpke-spec, and they do not
-compile against the shim.
+of hpke-spec run the vectors of the suites that its original crypto library supports:
+DHKEM(X25519) or DHKEM(P-256), HKDF-SHA256, and ChaCha20-Poly1305 or AES-128-GCM. They do
+not compile against the shim.
 ::::
 :::::::
 

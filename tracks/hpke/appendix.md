@@ -22,7 +22,7 @@ repository root.
 | Real | [`cryspen/hpke-rs` 0.6.1](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82) | `e1a4b12d` (2026-07-16) |
 
 The unit is the key schedule of RFC 9180, section 5.1, in base mode (`KeySchedule`), and
-the labeled KDF functions of section 4 (`LabeledExtract` and `LabeledExpand`). The theorems cover the key schedule only. The
+the labeled KDF functions of section 4 (`LabeledExtract` and `LabeledExpand`). The theorems cover these three functions only. The
 [README](README.md#how-the-proof-goes) shows where it sits in the full HPKE API.
 
 libsignal `fc90b90f` (2026-10-23) locks hpke-rs and hpke-rs-crypto 0.7.0 in its
@@ -59,20 +59,30 @@ Full refinement of base-mode HPKE needs five more results:
    or HKDF-SHA512 the reference returns an error, and the theorems do not apply. `Encap` is
    randomized: the reference takes the ephemeral randomness as an argument, and hpke-rs
    draws it from the random generator of the provider. A theorem needs a premise or a
-   hypothesis that makes the two equal. RFC 9180, section 7.1.4,
-   requires an abort when the X25519 shared secret is all zero. hpke-spec and its original
-   crypto library return the X25519 output without this check. hpke-rs leaves the check to
+   hypothesis that makes the two equal. On the real side, `dh_kem::derive_key_pair` is an
+   axiom of the extraction, and the public key comes from the provider method
+   `secret_to_public`. RFC 9180, section 7.1.4, requires recipients to abort when the
+   X25519 Diffie-Hellman output is all zero. hpke-spec and its original crypto library
+   pass this output to `ExtractAndExpand` without the check. That library implements
+   Diffie-Hellman only for P-256 and X25519. hpke-rs leaves the check to
    the provider, and the RustCrypto provider rejects the all-zero value. A DHKEM theorem
    must exclude these inputs or relate the error of hpke-rs to a success of the reference.
 3. The context. `seal` and `open` change the sequence number, and `export` reads the
    exporter secret. So the context needs a forward simulation: a relation between the two
-   contexts that holds at the start and that every call keeps. `KsRel`, the relation of
-   the key schedule theorem, gives the start. The reference counter is a `u32`, and
-   hpke-rs uses a `u64` with an overflow check. So the forward simulation also needs a
-   bound on the number of messages below $2^{32} - 1$, or a relation between the two
-   overflow behaviors.
-4. The AEAD. It is opaque on both sides, like HMAC. The theorem can use a shared AEAD
-   model, with premises on the provider, as it does for HKDF.
+   contexts that holds at the start, such that matching calls return related results and
+   keep the relation. `KsRel`, the relation of the key schedule theorem, gives the start.
+   The reference counter is a `u32`, and its increment overflows at $2^{32} - 1$, before
+   the reference reaches its own limit of $2^{96} - 1$. The counter of hpke-rs is a `u64`
+   with an overflow check. So the simulation needs the counter to stay below $2^{32} - 1$
+   before each increment, which allows $2^{32} - 1$ messages. For the export-only AEAD,
+   hpke-rs rejects `seal` and `open` with `InvalidConfig`, but the reference underflows in
+   `ComputeNonce`.
+4. The AEAD. It is opaque on both sides, like HMAC. A shared AEAD model, with premises on
+   the provider, can play the role of the HKDF model. The original crypto library of
+   hpke-spec implements only AES-128-GCM and ChaCha20-Poly1305, and it returns an error
+   for AES-256-GCM. So a `seal` or `open` theorem for the libsignal suite needs a
+   reference that implements AES-256-GCM. That library also subtracts the tag length from
+   the ciphertext length without a check.
 5. Composition. The theorems for `seal` and `open` chain the results of all layers.
 
 The other modes need more. The key schedule theorem covers base mode with an empty PSK
@@ -197,7 +207,8 @@ Trusted definitions. `#print axioms` does not show them.
     modeled as total and returns the opaque string `Real.fmtString`. If a `Display` impl
     fails, Rust's `format!` panics. The helper `Real.vecOfList` builds a `Vec` and panics
     if the length exceeds `Usize.max`.
-13. The hacspec spec is a correct reading of RFC 9180. This project does not check it.
+13. The key schedule and the labeled KDF functions of hpke-spec are a correct reading of RFC 9180, sections 4 and 5.1. This project does not check it. Other parts of
+    hpke-spec differ from the RFC, for example in the all-zero check (section 2).
 
 Axioms. `lake env lean HpkeSim/Axioms.lean` gives, for `key_schedule_base_refines`:
 
@@ -206,7 +217,8 @@ Axioms. `lake env lean HpkeSim/Axioms.lean` gives, for `key_schedule_base_refine
   `Str.Insts.CoreFmtDisplay.fmt`, `hpke_rs_crypto.error.Error.Insts.CoreFmtDisplay.fmt` and
   `alloc.string.ToString.Blanket.to_string` come from the real extraction
   (`lean/Real/FunsExternal.lean`). `Formatter` occurs in the type of the provider
-  structure. The three functions occur only on error paths. Each is a type or a
+  structure. In the code that the key schedule calls, the three functions occur only on
+  error paths. Each is a type or a
   function into an inhabited type, so they are consistent.
 - 24 `native_decide` auxiliary axioms. 11 come from `toStr` in the generated `Real` code.
   13 come from the proofs: the 6 label lemmas `Sim.str_*` give 12, and the theorem itself

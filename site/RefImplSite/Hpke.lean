@@ -240,8 +240,10 @@ KEM computed it. The key, the base nonce and the exporter secret depend on the
 KEM only through its identifier in the suite identifier. The hpke-rs context also stores a
 copy of the `Hpke` value, which holds the KEM identifier. `KsRel` does not compare it.
 
-The hypothesis {name Sim.KemRel}`KemRel` relates the two KEM identifiers. The reference has
-only the five DHKEMs of RFC 9180, so `KemRel` has five cases. The theorem applies only to
+The hypothesis {name Sim.KemRel}`KemRel` relates the two KEM identifiers. The `KEM` type of
+the reference has the five DHKEMs of RFC 9180, so `KemRel` has five cases. The original
+crypto library of hpke-spec implements Diffie-Hellman only for P-256 and X25519. The key
+schedule theorem does not depend on this, because it takes the shared secret as an input. The theorem applies only to
 suites with one of these KEMs. It does not apply to the other
 KEMs of hpke-rs, for example X-Wing, a hybrid of X25519 and ML-KEM-768.
 
@@ -259,20 +261,25 @@ with DHKEM(X25519). Five points stand in the way:
    RustCrypto provider implements it for X25519 with x25519-dalek 2.0.1 and adds length
    checks and the all-zero check. A premise, or a proof of this wrapper, must relate the
    provider to the result of track B.
-4. RFC 9180, section 7.1.4, requires an abort when the X25519 shared secret is all zero.
-   hpke-spec and its original crypto library return the X25519 output without this check.
+4. RFC 9180, section 7.1.4, requires recipients to abort when the X25519 Diffie-Hellman
+   output is all zero. hpke-spec and its original crypto library pass this output to
+   `ExtractAndExpand` without the check.
    hpke-rs leaves the check to the provider, and the RustCrypto provider rejects the
    all-zero value. A DHKEM theorem must exclude these inputs or relate the error of hpke-rs
    to a success of the reference.
 5. `Encap` is randomized. The reference takes the ephemeral randomness as an argument.
    hpke-rs draws it from the random generator of the provider, inside `kem::encaps`. Both
    derive the ephemeral key pair with `DeriveKeyPair` (RFC 9180, section 7.1.3). A theorem
-   needs a premise or a hypothesis that makes the two randomness inputs equal.
+   needs a premise or a hypothesis that makes the two randomness inputs equal. On the real
+   side, `dh_kem::derive_key_pair` is an axiom of the extraction, and the public key comes
+   from the method `secret_to_public` of the provider. Both need a translation or a
+   premise.
 
 libsignal encrypts with hpke-rs 0.7.0 in base mode with the suite
 DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-256-GCM, through its own provider. The theorem
 is about hpke-rs 0.6.1 and its key schedule only. No comparison of 0.6.1 with 0.7.0 exists,
-and no theorem discharges the premises for the libsignal provider.
+and no theorem discharges the premises for the libsignal provider. The original crypto
+library of hpke-spec does not implement AES-256-GCM, the AEAD of this suite.
 
 :::heading "7. From the Lean theorem to the Rust programs"
 :::
@@ -281,8 +288,8 @@ The Lean kernel checks the theorem under its hypotheses and the axioms that
 `#print axioms` lists. Beyond the three standard axioms `propext`, `Classical.choice` and
 `Quot.sound`, the main theorem depends on 28 axioms. 4 are formatting declarations. One is
 the type `Formatter` of the Aeneas library, which occurs in the type of the provider
-structure. The other 3 are functions of the real extraction that occur only on error
-paths. 24 are auxiliary axioms of `native_decide`: 11 come from the
+structure. The other 3 are functions of the real extraction. In the code that the key
+schedule calls, they occur only on error paths. 24 are auxiliary axioms of `native_decide`: 11 come from the
 generated code and 13 come from the proofs. They trust the Lean compiler as well as the
 kernel.
 
@@ -300,8 +307,10 @@ proof checks:
 4. The Lean models of 6 `std` functions on the real side agree with the Rust functions.
 5. The opaque functions of the HKDF model stand for HMAC as RFC 2104 defines it, and a
    provider meets the premises of section 3.
-6. hpke-spec is a correct reading of RFC 9180. This project does not check it, and the
-   reference behind its shim never ran the RFC test vectors.
+6. The key schedule and the labeled KDF functions of hpke-spec are a correct reading of
+   RFC 9180, sections 4 and 5.1. This project does not check it, and the reference behind
+   its shim never ran the RFC test vectors. Other parts of hpke-spec differ from the RFC,
+   for example in the all-zero check (section 6).
 
 In Aeneas, `Usize.max` depends on the platform: it is $`2^{32} - 1` or $`2^{64} - 1`.
 RFC 9180, section 7.2.1, limits `info` to $`2^{61} - 91` bytes for HKDF-SHA256. On a 64-bit
@@ -321,10 +330,16 @@ The key schedule theorem covers one function, in base mode, with one KDF. Full r
 HPKE needs five more results: the extraction of the reference API above `KeySchedule`, the
 KEM, the context, the AEAD and the composition of all layers into theorems for `seal` and
 `open`. `seal` and `open` change the sequence number, and `export`
-reads the exporter secret. So the context needs a forward simulation, a relation that every
-call keeps. `KsRel` gives its start. The reference counter is a `u32`, and hpke-rs uses a
-`u64` with an overflow check. So the forward simulation also needs a bound on the number of
-messages below $`2^{32} - 1`, or a relation between the two overflow behaviors. The PSK, Auth and AuthPSK modes need the same chain
+reads the exporter secret. So the context needs a forward simulation: a relation between
+the two contexts that holds at the start, such that matching calls return related results
+and keep the relation. `KsRel` gives its start. The reference counter is a `u32`, and its
+increment overflows at $`2^{32} - 1`, before the reference reaches its own limit of
+$`2^{96} - 1`. The counter of hpke-rs is a `u64` with an overflow check. So the forward
+simulation needs the counter to stay below $`2^{32} - 1` before each increment, which
+allows $`2^{32} - 1` messages. For the export-only AEAD, hpke-rs rejects `seal` and `open`
+with `InvalidConfig`, but the reference underflows in `ComputeNonce`. So a theorem for
+`seal` and `open` applies only to the other AEADs. The original crypto library of hpke-spec
+implements only AES-128-GCM and ChaCha20-Poly1305. The PSK, Auth and AuthPSK modes need the same chain
 with their own setup functions. For HKDF-SHA384 and HKDF-SHA512 the reference returns an
 error. So a theorem with the relation `KsRel`, which needs `Ok` on both sides, cannot relate
 the two programs there.

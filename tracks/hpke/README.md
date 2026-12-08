@@ -98,11 +98,13 @@ argument close the proved layers:
 6. 28 non-standard axioms. 4 are formatting declarations: the type
    `Aeneas.Std.core.fmt.Formatter` of the Aeneas library and three `Display` and
    `to_string` functions of the real extraction. `Formatter` occurs in the type of the
-   provider structure. The three functions occur only on error paths. 24 are
+   provider structure. In the code that the key schedule calls, the three functions occur
+   only on error paths. 24 are
    `native_decide` auxiliary axioms, 11 from `toStr` in the generated code and 13 from the
    proofs. They trust the Lean compiler as well as the kernel.
    [Appendix section 5](appendix.md#5-trusted-base) lists them.
-7. The hacspec spec is a correct reading of RFC 9180. This project does not check it.
+7. The key schedule and the labeled KDF functions of hpke-spec are a correct reading of RFC 9180, sections 4 and 5.1. This project does not check it. Other parts of
+   hpke-spec differ from the RFC, for example in the all-zero check.
 
 The theorem also assumes HKDF-SHA256, base mode with an empty PSK (pre-shared key) and
 empty PSK identifiers on both sides, equal shared secrets and `info` bytes, matching
@@ -117,11 +119,13 @@ HPKE needs five more results:
 1. Extraction of the reference API above `KeySchedule`.
 2. The KEM, with a shared X25519 model and premises on the provider.
 3. The context. `seal` and `open` change the sequence number, and `export` reads the
-   exporter secret. They need a forward simulation, a relation that every call keeps.
-   `KsRel` gives its start. The reference counter is a `u32`, and hpke-rs uses a `u64`
-   with an overflow check. So the simulation also needs a bound on the number of messages
-   below $2^{32} - 1$, or a relation between the two overflow behaviors.
-4. The AEAD (authenticated encryption), with a shared model as for HKDF.
+   exporter secret. They need a forward simulation: a relation that holds at the start,
+   such that matching calls return related results and keep the relation. `KsRel` gives
+   its start. The reference counter is a `u32` that overflows at $2^{32} - 1$, and hpke-rs
+   uses a `u64` with an overflow check. So the simulation needs the counter to stay below
+   $2^{32} - 1$ before each increment.
+4. The AEAD (authenticated encryption), with a shared model as for HKDF. The original
+   crypto library of hpke-spec does not implement AES-256-GCM.
 5. Composition of all layers into theorems for `seal` and `open`.
 
 The PSK, Auth and AuthPSK modes need the same chain with their own setup functions. For
