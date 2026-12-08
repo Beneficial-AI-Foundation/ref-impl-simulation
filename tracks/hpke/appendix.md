@@ -19,7 +19,9 @@ repository root.
 |---|---|---|
 | Reference | [`cryspen/hpke-spec`](https://github.com/cryspen/hpke-spec/tree/85429a9ab519ca6eb5b286294203cefe75399223), old hacspec | `85429a9a` (2022-09-15) |
 | Reference library | [`hacspec/hacspec`](https://github.com/hacspec/hacspec/tree/4ecc847fc944fe996e19423aa41f002f2039dab0): `lib/` and the primitives under `examples/` | `4ecc847f` |
-| Real | [`cryspen/hpke-rs` 0.6.1](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82) | `e1a4b12d` (2026-07-16) |
+| Real | [`cryspen/hpke-rs`](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82), manifest version 0.6.1 | `e1a4b12d` (2026-07-16) |
+
+This commit is 21 commits after the release 0.6.1, and its manifest still gives version 0.6.1. Between the tag `v0.6.1` and this commit, `Hpke::key_schedule` and `src/kdf.rs` did not change. Other files changed, among them `dh_kem::derive_key_pair` and the random-generator traits.
 
 The manifests of hpke-spec do not pin the hacspec revision, and hpke-spec has no lockfile.
 This project compares against hacspec at `4ecc847f`.
@@ -32,7 +34,7 @@ libsignal `fc90b90f` (2026-10-23) locks hpke-rs and hpke-rs-crypto 0.7.0 in its
 `Cargo.lock`. `rust/crypto/src/hpke.rs` uses one suite, `Base_X25519_HkdfSha256_Aes256Gcm`:
 base mode, DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and AES-256-GCM. It calls `seal` and
 `open` of hpke-rs with its own provider `CryptoProvider` (`rust/crypto/src/hpke/provider.rs`),
-which implements `HpkeCrypto`. This track proves 0.6.1 and does not compare it with 0.7.0.
+which implements `HpkeCrypto`. This track proves hpke-rs at commit `e1a4b12d`. This repository has no checked comparison of this commit with 0.7.0.
 
 hpke-spec has no license, so this repository does not include it. `make-ref-shim.sh`
 builds the work tree `ref-shim/` from a clone and `patches/hpke-spec.patch`.
@@ -57,7 +59,9 @@ function bodies remain axioms (section 3).
 Full refinement of base-mode HPKE needs five more results:
 
 1. Extraction of the reference API. The reference extraction must start from the
-   functions above `KeySchedule`. This project did not try it.
+   functions above `KeySchedule`. An earlier run extracted the whole spec with
+   `--start-from-pub`, and the result built. It is not in this repository. The proofs use
+   the extraction from `KeySchedule`, and no proof uses the functions above it.
 2. The KEM. On the reference side, the Diffie-Hellman functions of the crypto library are
    opaque. On the real side, they are methods of the provider. A shared model of X25519,
    with premises on the provider, can play the same role as the shared HKDF model. DHKEM
@@ -319,5 +323,5 @@ lake env lean HpkeSim/Axioms.lean
 for d in Ref Real; do ../../../scripts/check-short-names.py $(ls $d/*.lean | grep -v _Template); done
 ```
 
-The extraction scripts overwrite `lean/Ref` and `lean/Real`. The committed files are their
+The extraction scripts and `patch-externals.py` overwrite `lean/Ref` and `lean/Real`. The committed files are their
 output.

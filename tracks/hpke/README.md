@@ -1,6 +1,7 @@
 # Track C: HPKE key schedule (RFC 9180)
 
-Track C proves in Lean that the Aeneas translations of the key schedule of hpke-rs 0.6.1
+Track C proves in Lean that the Aeneas translations of the key schedule of hpke-rs at
+commit `e1a4b12d`
 and of the key schedule of hpke-spec, a hacspec reference of RFC 9180, agree in base mode
 with HKDF-SHA256. hpke-rs is generic over a provider, a trait instance that supplies
 cryptographic primitives. Let the provider meet four premises. Let the two sides receive
@@ -13,7 +14,7 @@ which HMAC is opaque. The [appendix](appendix.md) has all the details.
 
 ## What is proved
 
-| Real (hpke-rs 0.6.1) | Reference (hpke-spec) | Theorem |
+| Real (hpke-rs `e1a4b12d`) | Reference (hpke-spec) | Theorem |
 |---|---|---|
 | `Hpke::key_schedule`, base mode, HKDF-SHA256 | `KeySchedule` | `Sim.key_schedule_base_refines` |
 | `kdf::labeled_extract` | `LabeledExtract` | `Sim.labeled_extract_refines` |
@@ -149,7 +150,7 @@ relation `KsRel`, which needs `Ok` on both sides, cannot relate the two sides.
 
 libsignal `fc90b90f` encrypts with hpke-rs 0.7.0 in base mode with the suite
 DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-256-GCM, through its own provider. The theorem
-covers hpke-rs 0.6.1 and its key schedule only. No comparison of 0.6.1 with 0.7.0 exists,
+covers hpke-rs at commit `e1a4b12d` and its key schedule only. This repository has no checked comparison of this commit with 0.7.0,
 and no theorem discharges the premises for the libsignal provider.
 [Appendix section 1](appendix.md#1-sources) gives the sources.
 

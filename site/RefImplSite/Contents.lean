@@ -278,7 +278,7 @@ The proofs contain no `sorry`. No hand-written proof raises the heartbeat limit.
     `diffie_hellman`
 * * [RFC 9180](https://www.rfc-editor.org/rfc/rfc9180) (HPKE)
   * [hacspec](https://github.com/cryspen/hpke-spec/tree/85429a9ab519ca6eb5b286294203cefe75399223), behind a shim
-  * [hpke-rs 0.6.1](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82)
+  * [hpke-rs `e1a4b12d`](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82)
   * unit, with premises: the key schedule, base mode, HKDF-SHA256
 * * [RFC 9496](https://www.rfc-editor.org/rfc/rfc9496) (ristretto255)
   * [hacspec](https://github.com/hacspec/specs/blob/c511110d6f4bb4628da193a2c8e44c928d9555b8/ristretto/src/ristretto.rs), ported to plain Rust

@@ -23,7 +23,7 @@ file := "hpke"
 %%%
 
 :::box "site-lead"
-*Summary.* Track C relates the key schedule of hpke-rs 0.6.1 to the key schedule of
+*Summary.* Track C relates the key schedule of hpke-rs at commit `e1a4b12d` to the key schedule of
 hpke-spec, a hacspec reference for RFC 9180. The main theorem,
 {name Sim.key_schedule_base_refines}`key_schedule_base_refines`, states the following. Let
 the mode be base mode, let the KDF (key derivation function) be HKDF-SHA256, and let the
@@ -42,7 +42,7 @@ This chapter applies the [refinement method](./) to the key schedule of HPKE
 ([RFC 9180](https://www.rfc-editor.org/rfc/rfc9180)). The reference $`S` is the
 [hacspec specification of HPKE](https://github.com/cryspen/hpke-spec/tree/85429a9ab519ca6eb5b286294203cefe75399223)
 (hpke-spec). The implementation $`I` is
-[hpke-rs 0.6.1](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82).
+[hpke-rs at commit `e1a4b12d`](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82).
 The result is a unit theorem. It covers the key schedule, not the public `seal` and `open`
 API. The subchapter {ref "rfc9180"}[RFC 9180 and the Lean proofs] puts the parts of the RFC
 that the track touches next to the code and the theorems.
@@ -59,7 +59,7 @@ the 8 functions of the crypto library, and Charon treats them as opaque. The spe
 files are unchanged. The extraction of the reference starts from `KeySchedule`. So the
 reference functions above it, for example the KEM and the setup functions, are not in Lean.
 
-The implementation is hpke-rs 0.6.1. It is generic over the trait `HpkeCrypto`, which
+The implementation is hpke-rs at commit `e1a4b12d`. This commit is 21 commits after the release 0.6.1, and its manifest still gives version 0.6.1. Between the tag `v0.6.1` and this commit, `Hpke::key_schedule` and `src/kdf.rs` did not change. Other files changed, among them `dh_kem::derive_key_pair` and the random-generator traits. hpke-rs is generic over the trait `HpkeCrypto`, which
 supplies cryptographic primitives such as HKDF, Diffie-Hellman and the AEAD. In this chapter, a _provider_ is an instance of
 `HpkeCrypto`. Aeneas turns the trait into a structure. Each Lean function that translates a
 function generic over `HpkeCrypto` takes a provider as an argument. One source line changed
@@ -286,7 +286,7 @@ with DHKEM(X25519). Five points stand in the way:
 
 libsignal encrypts with hpke-rs 0.7.0 in base mode with the suite
 DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-256-GCM, through its own provider. The theorem
-is about hpke-rs 0.6.1 and its key schedule only. No comparison of 0.6.1 with 0.7.0 exists,
+is about hpke-rs at commit `e1a4b12d` and its key schedule only. This repository has no checked comparison of this commit with 0.7.0,
 and no theorem discharges the premises for the libsignal provider. The original crypto
 library of hpke-spec does not implement AES-256-GCM, the AEAD of this suite.
 

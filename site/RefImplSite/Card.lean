@@ -228,7 +228,7 @@ def colKindsHpke : List (String × String × String × Bool) := [
   ("rfc", "RFC 9180", "", true),
   ("ref-rust", "Reference · Rust", "hpke-spec, linked because it has no license, and in the two KDF cards the shim of its crypto library (shim/hacspec_cryptolib)", true),
   ("ref-lean", "Reference · Lean", "Aeneas translation of hpke-spec behind the shim (module Ref.Funs), and in the two KDF cards the hand-written model of its crypto library (module Ref.FunsExternal)", false),
-  ("real-rust", "hpke-rs · Rust", "hpke-rs 0.6.1 and hpke-rs-crypto 0.6.1, with one line edited for extraction", true),
+  ("real-rust", "hpke-rs · Rust", "hpke-rs and hpke-rs-crypto at commit e1a4b12d (manifest version 0.6.1), with one line edited for extraction", true),
   ("real-lean", "hpke-rs · Lean", "Aeneas translation: module Real.Funs", false)
 ]
 
