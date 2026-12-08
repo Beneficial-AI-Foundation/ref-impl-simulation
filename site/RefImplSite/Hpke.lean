@@ -161,7 +161,10 @@ hpke-rs. A Lean value `ok r` is a return without a panic, an overflow or diverge
 4. The random generator constructor of the provider, `prng`, returns `ok`. hpke-rs calls it
    when it copies the `Hpke` value into the context.
 
-No extracted provider discharges these premises. The witness
+No extracted provider discharges these premises. Premise 2 quantifies over every output
+length `L`. The RustCrypto provider allocates the output before it checks `L`, so in Rust it
+aborts on a very large `L`. hpke-rs passes at most 65535. A proof for this provider needs
+the premise only for these lengths. The witness
 {name Sim.Witness.key_schedule_instance}`key_schedule_instance` shows that they can hold
 together. It defines a provider whose `kdf_extract` and `kdf_expand` compute the shared
 model, whose length functions return the values of premise 3, and whose `prng` returns

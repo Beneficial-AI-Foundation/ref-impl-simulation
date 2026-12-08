@@ -81,7 +81,9 @@ argument close the proved layers:
 1. Premises on the provider. Its `kdf_extract` and `kdf_expand` return the shared HKDF
    model for the suite's KDF (`ExtractIsShared`, `ExpandIsShared`). For expansion this
    holds for keys of hash length: the provider returns `ok (.Ok v)` when the model returns
-   `v`, and `ok (.Err e)` for some error `e` when the model fails. For every AEAD and KDF, its key, nonce and hash length methods return `ok` with the
+   `v`, and `ok (.Err e)` for some error `e` when the model fails. The premise covers every
+   output length. The RustCrypto provider aborts on a very large one, so a proof for it
+   needs a premise restricted to the lengths that hpke-rs passes. For every AEAD and KDF, its key, nonce and hash length methods return `ok` with the
    values of the default methods of `HpkeCrypto` (`LengthsStd`). These are the RFC 9180 values, and 0 for
    the export-only AEAD, for which the RFC gives no value. Its random generator constructor
    `prng` returns `ok`. No extracted provider discharges these premises, because the
