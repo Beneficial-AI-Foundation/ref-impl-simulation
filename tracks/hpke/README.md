@@ -1,11 +1,13 @@
 # Track C: HPKE key schedule (RFC 9180)
 
-Track C proves that the key schedule of hpke-rs computes the same as the hacspec reference
-of RFC 9180, in base mode with HKDF-SHA256. hpke-rs is generic over a provider, a trait
-instance that supplies the cryptographic primitives. For every provider that meets four
-premises and for matching inputs, the real `Hpke::key_schedule` and the reference
-`KeySchedule` both return without panic, overflow or divergence, with equal key, base
-nonce, sequence number and exporter secret. This is a unit result: it covers the key
+Track C proves in Lean that the Aeneas translations of the key schedule of hpke-rs 0.6.1
+and of the key schedule of hpke-spec, a hacspec reference of RFC 9180, agree in base mode
+with HKDF-SHA256. hpke-rs is generic over a provider, a trait instance that supplies
+cryptographic primitives. Let the provider meet four premises. Let the two sides receive
+corresponding KEM, KDF and AEAD identifiers, equal shared secrets, equal `info` bytes of
+bounded length, and an empty PSK and PSK identifier. Then the real `Hpke::key_schedule` and
+the reference `KeySchedule` both return without panic, overflow or divergence, with equal
+key, base nonce, sequence number and exporter secret. This is a unit result: it covers the key
 schedule, not the public `seal` and `open` API. Both sides use one shared HKDF model in
 which HMAC is opaque. The [appendix](appendix.md) has all the details.
 
@@ -68,8 +70,8 @@ argument close the proved layers:
    proof steps each side alone, and the sides meet only at the shared HKDF calls.
 2. Representation lemmas. Five gaps need a lemma: the HKDF salt (`[0x00]` against the
    empty string), big-endian encoding, identifiers, lengths and byte-string types.
-3. Bounds. Each HKDF-Expand in the key schedule asks for at most 255 times the hash length,
-   so the model cannot fail there. For this reason `KsRel` has no error case.
+3. Bounds. Under `LengthsStd`, each HKDF-Expand in the key schedule asks for at most 255
+   times the hash length, so the model cannot fail there (`Shared.expand_ne_none`). For this reason `KsRel` has no error case.
 
 [Appendix section 6](appendix.md#6-proof-structure) explains the proof, and
 [section 3](appendix.md#3-translation) the translation.
@@ -78,8 +80,8 @@ argument close the proved layers:
 
 1. Premises on the provider. Its `kdf_extract` and `kdf_expand` return the shared HKDF
    model for the suite's KDF (`ExtractIsShared`, `ExpandIsShared`). For expansion this
-   holds for keys of hash length, and the provider returns some error when the model
-   fails. For every AEAD and KDF, its key, nonce and hash length methods return `ok` with the
+   holds for keys of hash length: the provider returns `ok (.Ok v)` when the model returns
+   `v`, and `ok (.Err e)` for some error `e` when the model fails. For every AEAD and KDF, its key, nonce and hash length methods return `ok` with the
    values of the default methods of `HpkeCrypto` (`LengthsStd`). These are the RFC 9180 values, and 0 for
    the export-only AEAD, for which the RFC gives no value. Its random generator constructor
    `prng` returns `ok`. No extracted provider discharges these premises, because the
@@ -135,11 +137,14 @@ and no theorem discharges the premises for the libsignal provider.
 
 ## Lessons from this track
 
-1. The proof is about the shipped code. hpke-rs changed by one line, and the spec source
-   files did not change.
+1. The proof is about the translation of the released source. hpke-rs changed by one line,
+   and the spec source files did not change. On the reference side, a shim and Lean models
+   replace the hacspec library and the crypto library. On the real side, Lean models
+   replace 6 `std` functions ([appendix section 5](appendix.md#5-trusted-base)).
 2. Opaque primitives turn into premises. The theorem holds for every provider that meets
    them. The HKDF premises constrain only the KDF of the suite, and the expansion premise
-   constrains only PRKs (pseudorandom keys) of hash length and accepts any error value. No
+   constrains only PRKs (pseudorandom keys) of hash length and accepts any Rust error value
+   when the model fails. No
    proof discharges them for a real provider. An extraction of a provider is a first step
    toward such a proof, not a proof. The HKDF model
    is concrete except for HMAC on a normalized key and the HMAC key for a key longer than a
@@ -147,12 +152,14 @@ and no theorem discharges the premises for the libsignal provider.
    so the theorem still covers the HKDF structure.
 3. Where the two programs group calls differently, the proof cannot pair their steps. It is
    manual. Each side needs closed forms of its small functions, and no tactic does this yet.
-4. A comparison of the two programs during the proof found three differences. The
-   theorems exclude the second and the third by their hypotheses. hpke-rs passes salt `[0x00]` where the RFC passes
-   the empty string, which gives the same PRK. In the PSK and AuthPSK modes, with a nonempty
-   PSK identifier, hpke-rs rejects a nonempty PSK of fewer than 32 bytes, and the reference
-   accepts it. hpke-rs checks `L > 65535` in `LabeledExpand`, where the
-   reference rejects `L > 255 * Nh`, with `Nh` the hash length in bytes.
+4. A comparison of the two programs during the proof found three differences. hpke-rs
+   passes salt `[0x00]` where the RFC passes the empty string, which gives the same PRK. In
+   the PSK and AuthPSK modes, with a nonempty PSK identifier, hpke-rs rejects a nonempty PSK
+   of fewer than 32 bytes, and the reference accepts it. hpke-rs checks `L > 65535` in
+   `LabeledExpand`, where the reference rejects `L > 255 * Nh`, with `Nh` the hash length in
+   bytes. The theorems do not cover the second difference: the key schedule theorem assumes
+   base mode and empty PSK inputs, and the labeled KDF theorems do not involve the PSK. They
+   exclude the third by the hypothesis `L ≤ 255 * Nh` and by `LengthsStd`.
 5. The reference is a 2022 hacspec spec behind a hand-written shim, and that combination
    never ran the RFC test vectors. A refinement theorem is only as good as its reference.
 

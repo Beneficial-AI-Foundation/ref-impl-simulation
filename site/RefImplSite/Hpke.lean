@@ -234,8 +234,9 @@ no error case.
 :::
 
 The key schedule receives the shared secret of the KEM as a byte string. The theorem
-quantifies over all pairs of equal shared secrets. So it does not depend on how the KEM
-computed the shared secret. The key, the base nonce and the exporter secret depend on the
+quantifies over all pairs of equal byte strings in this position, of any length. In HPKE
+this string is the KEM output of `Nsecret` bytes. So the theorem does not depend on how the
+KEM computed it. The key, the base nonce and the exporter secret depend on the
 KEM only through its identifier in the suite identifier. The hpke-rs context also stores a
 copy of the `Hpke` value, which holds the KEM identifier. `KsRel` does not compare it.
 
@@ -246,7 +247,7 @@ KEMs of hpke-rs, for example X-Wing, a hybrid of X25519 and ML-KEM-768. In the f
 that `KemRel` covers, elliptic curves enter only through the DHKEM.
 
 No theorem relates the DHKEM of the two programs, and no theorem composes the key schedule
-with DHKEM(X25519). Three results are missing:
+with DHKEM(X25519). Four points stand in the way:
 
 1. The reference DHKEM is not in Lean, because its extraction starts from `KeySchedule`.
 2. The DHKEM function `ExtractAndExpand` calls `LabeledExtract` and `LabeledExpand` with the
@@ -255,8 +256,15 @@ with DHKEM(X25519). Three results are missing:
    premises for this KDF and the hypotheses of these theorems on the arguments.
 3. The Diffie-Hellman function needs a shared X25519 model, with a premise on the provider,
    as for HKDF. Track B proves x25519-dalek 2.0.1 against an X25519 reference (chapter
-   {ref "x25519"}[X25519]). hpke-rs calls the Diffie-Hellman function of the provider, not
-   x25519-dalek. A premise must relate the provider to that result.
+   {ref "x25519"}[X25519]). hpke-rs calls the Diffie-Hellman function of the provider. The
+   RustCrypto provider implements it for X25519 with x25519-dalek 2.0.1 and adds length
+   checks and the all-zero check. A premise, or a proof of this wrapper, must relate the
+   provider to the result of track B.
+4. RFC 9180, section 7.1.4, requires an abort when the X25519 shared secret is all zero.
+   hpke-spec and its original crypto library return the X25519 output without this check.
+   hpke-rs leaves the check to the provider, and the RustCrypto provider rejects the
+   all-zero value. A DHKEM theorem must exclude these inputs or relate the error of hpke-rs
+   to a success of the reference.
 
 libsignal encrypts with hpke-rs 0.7.0 in base mode with the suite
 DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-256-GCM, through its own provider. The theorem
@@ -295,7 +303,8 @@ proof checks:
 In Aeneas, `Usize.max` depends on the platform: it is $`2^{32} - 1` or $`2^{64} - 1`.
 RFC 9180, section 7.2.1, limits `info` to $`2^{61} - 91` bytes for HKDF-SHA256. On a 64-bit
 platform, hypothesis 7 admits longer `info` values. On such inputs the theorem relates the
-two programs, but RFC 9180 does not define the key schedule. On a 32-bit platform,
+two Lean translations, but RFC 9180 does not define the key schedule, and a Rust `Vec`
+cannot hold more than `isize::MAX` bytes. On a 32-bit platform,
 hypothesis 7 is stronger than the limit of the RFC.
 
 The
@@ -310,7 +319,9 @@ HPKE needs five more results: the extraction of the reference API above `KeySche
 KEM, the context, the AEAD and the composition of all layers into theorems for `seal` and
 `open`. `seal` and `open` change the sequence number, and `export`
 reads the exporter secret. So the context needs a forward simulation, a relation that every
-call keeps. `KsRel` gives its start. The PSK, Auth and AuthPSK modes need the same chain
+call keeps. `KsRel` gives its start. The reference counter is a `u32`, and hpke-rs uses a
+`u64` with an overflow check. So the forward simulation also needs a bound on the number of
+messages below $`2^{32} - 1`, or a relation between the two overflow behaviors. The PSK, Auth and AuthPSK modes need the same chain
 with their own setup functions. For HKDF-SHA384 and HKDF-SHA512 the reference returns an
 error. So a theorem with the relation `KsRel`, which needs `Ok` on both sides, cannot relate
 the two programs there.

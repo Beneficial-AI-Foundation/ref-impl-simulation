@@ -432,7 +432,7 @@ number := false
 
 :::::::card
 ::::::cols
-:::::col "rfc" (sections := "5.1.2, 5.2, 5.3, A")
+:::::col "rfc" (sections := "5.1.2, 5.1.3, 5.1.4, 5.2, 5.3, A")
 > "The primary difference from the base case is that the psk and psk\_id values are used as ikm inputs to the KDF (instead of using the empty string)."
 
 > "In order to avoid nonce reuse, however, this encryption must be stateful."
@@ -463,7 +463,7 @@ Context::seal, Context::open and Context::export are in Real.Funs, but no theore
 ::::results
 {badge "open"}[open]
 
-No theorem. The context needs a forward simulation, and the PSK and Auth modes need their
+No theorem. The context needs a forward simulation, and the PSK, Auth and AuthPSK modes need their
 own setup functions. In this repository, only hpke-rs runs the RFC test vectors. The tests
 of hpke-spec run the vectors with the original crypto library of hpke-spec, and they do not
 compile against the shim.

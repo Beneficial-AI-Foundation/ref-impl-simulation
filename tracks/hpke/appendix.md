@@ -53,20 +53,29 @@ Full refinement of base-mode HPKE needs five more results:
 2. The KEM. On the reference side, the Diffie-Hellman functions of the crypto library are
    opaque. On the real side, they are methods of the provider. A shared model of X25519,
    with premises on the provider, can play the same role as the shared HKDF model. DHKEM
-   derives the shared secret with `LabeledExtract` and `LabeledExpand`, so the KDF
-   theorems apply there.
-3. The context. `seal`, `open` and `export` change the sequence number, so they need a
-   forward simulation: a relation between the two contexts that holds at the start and
-   that every call keeps. `KsRel`, the relation of the key schedule theorem, gives the
-   start.
+   derives the shared secret with `LabeledExtract` and `LabeledExpand` under the KDF of the
+   KEM. For a DHKEM with HKDF-SHA256, the labeled KDF theorems apply once the provider
+   premises and the argument hypotheses hold for that KDF. RFC 9180, section 7.1.4,
+   requires an abort when the X25519 shared secret is all zero. hpke-spec and its original
+   crypto library return the X25519 output without this check. hpke-rs leaves the check to
+   the provider, and the RustCrypto provider rejects the all-zero value. A DHKEM theorem
+   must exclude these inputs or relate the error of hpke-rs to a success of the reference.
+3. The context. `seal` and `open` change the sequence number, and `export` reads the
+   exporter secret. So the context needs a forward simulation: a relation between the two
+   contexts that holds at the start and that every call keeps. `KsRel`, the relation of
+   the key schedule theorem, gives the start. The reference counter is a `u32`, and
+   hpke-rs uses a `u64` with an overflow check. So the forward simulation also needs a
+   bound on the number of messages below $2^{32} - 1$, or a relation between the two
+   overflow behaviors.
 4. The AEAD. It is opaque on both sides, like HMAC. The theorem can use a shared AEAD
    model, with premises on the provider, as it does for HKDF.
 5. Composition. The theorems for `seal` and `open` chain the results of all layers.
 
 The other modes need more. The key schedule theorem covers base mode with an empty PSK
-only. The PSK, Auth and AuthPSK modes need the same chain, with their own setup functions
-and the PSK premises. For the KDFs HKDF-SHA384 and HKDF-SHA512 the reference fails
-(section 5), so no theorem can relate the two sides there.
+only. The PSK, Auth and AuthPSK modes need the same chain with their own setup functions.
+The PSK and AuthPSK modes also need hypotheses on the PSK inputs. For HKDF-SHA384 and
+HKDF-SHA512 the reference returns an error (section 5). So a theorem with the relation
+`KsRel`, which needs `Ok` on both sides, cannot relate the two programs there.
 
 ## 3. Translation
 
@@ -82,7 +91,8 @@ removes the 5 per-crate toolchain files and adds a lockfile.
 `ref-extract.sh` runs the extraction, starting from `KeySchedule`.
 
 Real. hpke-rs is generic over the trait `HpkeCrypto`, which supplies the primitives. Aeneas
-turns the trait into a structure, so every function takes an instance as a parameter. One
+turns the trait into a structure. Each Lean function that translates a function generic
+over `HpkeCrypto` takes an instance as a parameter. One
 source line changed: `label: &'static str` became `label: &str` (`real-work/src/kdf.rs`).
 `util::xor_bytes` is opaque. `real-extract.sh` extracts the whole public surface, with no Cargo feature enabled. The
 RustCrypto provider does not extract (Charon issue #1519, then Aeneas issue #1112).
@@ -143,8 +153,8 @@ Premises. They appear in the statement.
 1. `ExtractIsShared inst alg`: for the KDF of the suite, the provider's `kdf_extract`
    returns the shared model's HKDF-Extract.
 2. `ExpandIsShared inst alg`: for the KDF of the suite and a PRK of hash length, the
-   provider's `kdf_expand` returns the shared model's HKDF-Expand. If the model fails, the
-   provider returns some error. RFC 5869 requires a PRK of at least the hash length, and
+   provider's `kdf_expand` returns `ok (.Ok v)` when the model returns `v`, and
+   `ok (.Err e)` for some error `e` when the model fails. RFC 5869 requires a PRK of at least the hash length, and
    the key schedule passes exactly that length.
 3. `LengthsStd inst`: for every AEAD and KDF, the provider's methods `aead_key_length`,
    `aead_nonce_length` and `kdf_digest_length` (the lengths `Nk`, `Nn` and `Nh` of RFC 9180)
@@ -159,7 +169,7 @@ Premises. They appear in the statement.
    AEAD identifiers.
 
 The premises are stated so that a real provider can meet them: they cover only the suite's
-KDF, only PRKs of hash length, and any error value. hpke-rs is generic, so the theorem holds
+KDF, only PRKs of hash length, and any Rust error value when the model fails. hpke-rs is generic, so the theorem holds
 for every provider that satisfies them. No extracted provider discharges premises 1 to 4,
 because the RustCrypto provider does not extract. The witness of section 4 is a model, not
 a real provider. For an extracted provider, premise 3 also needs models of the three trait
@@ -168,7 +178,8 @@ default methods, which are axioms in the generated Lean today.
 Trusted definitions. `#print axioms` does not show them.
 
 9. The shared HKDF model (`lean/Shared/Hkdf.lean`). `hmacBlock` (HMAC on a normalized key)
-   and `longKey` (the hashed form of a key longer than the block) are opaque. The RFC 2104
+   and `longKey` (the hash of a key longer than the block, padded with zero bytes to the block
+   length) are opaque. The RFC 2104
    key padding (`normKey`), HKDF-Extract and HKDF-Expand (RFC 5869) are defined from them.
    Both sides use this one model. The theorem says nothing about HMAC or SHA-2.
 10. The reference model of the crypto library (`lean/Ref/FunsExternal.lean`). It defines
@@ -221,10 +232,10 @@ Five representation gaps need a lemma or a relation:
 4. Lengths: values from the provider against constants.
 5. Byte strings: `Seq U8` against `Vec U8`.
 
-Each HKDF-Expand in the key schedule requests at most 255 times the hash length, so the
-model cannot fail there (`Shared.expand_ne_none`). This is why `KsRel` has no error case.
+Under `LengthsStd`, each HKDF-Expand in the key schedule requests at most 255 times the
+hash length, so the model cannot fail there (`Shared.expand_ne_none`). This is why `KsRel` has no error case.
 
-The proof also found two differences between hpke-rs and the reference outside the
+A comparison of the two programs during the proof also found two differences outside the
 premises. In the PSK and AuthPSK modes, with a nonempty PSK identifier, hpke-rs rejects a
 nonempty PSK of fewer than 32 bytes, and the reference accepts it. For `LabeledExpand`, the reference rejects `L > 255 * Nh`, but hpke-rs checks
 only `L > 65535` and leaves the rest to the provider.
