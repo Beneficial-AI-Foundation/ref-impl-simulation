@@ -28,9 +28,10 @@ card has five columns:
 
 1. RFC 9180: unchanged quotes from the RFC. A script checks each quote against the RFC
    text.
-2. Reference, Rust: a link to the hpke-spec source (a function, or its tests in the last
-   card), and, in the two KDF cards, the shim function that Aeneas reads in place of the
-   crypto library. hpke-spec has no license, so the site does not show its code.
+2. Reference, Rust: the functions of hpke-spec, from the patched copy of commit `7ec8ab0`
+   in `tracks/hpke/ref-shim/` (its Rust sources are unchanged), and, in the two KDF cards,
+   the shim function that Aeneas reads in place of the crypto library. The last card links
+   to the tests of hpke-spec instead.
 3. Reference, Lean: the Aeneas translation of hpke-spec behind the shim, and, in the two KDF
    cards, the hand-written Lean model of the crypto library function.
 4. hpke-rs, Rust: the functions of hpke-rs at commit `e1a4b12d`, and, where it applies, the method of the
@@ -42,7 +43,7 @@ card has five columns:
    bodies of the three length methods are axioms in the Lean translation.
 
 Columns 2 to 5 hold only code copied from the sources when the site builds, and notes of
-one line: links to hpke-spec, and notes in place of code that a column does not have. Each piece of code names its crate or module, its file
+one line: a link to the tests of hpke-spec, and notes in place of code that a column does not have. Each piece of code names its crate or module, its file
 and its lines, with a link to the file. Below the columns, each card shows the theorems that
 relate the reference and hpke-rs, or says that there are none.
 
@@ -113,9 +114,7 @@ def LabeledExtract(salt, label, ikm):
 ```
 :::::
 :::::col "ref-rust"
-:::box "col-none"
-[LabeledExtract in hpke-spec](https://github.com/cryspen/hpke-spec/blob/85429a9ab519ca6eb5b286294203cefe75399223/kdf/src/kdf.rs#L100-L118), not shown: hpke-spec has no license.
-:::
+{rustOf "Ref.hpke_kdf.LabeledExtract"}
 
 {rustItem "tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs" "pub fn hkdf_extract("}
 :::::
@@ -159,9 +158,7 @@ def LabeledExpand(prk, label, info, L):
 ```
 :::::
 :::::col "ref-rust"
-:::box "col-none"
-[LabeledExpand in hpke-spec](https://github.com/cryspen/hpke-spec/blob/85429a9ab519ca6eb5b286294203cefe75399223/kdf/src/kdf.rs#L128-L156), not shown: hpke-spec has no license.
-:::
+{rustOf "Ref.hpke_kdf.LabeledExpand"}
 
 {rustItem "tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs" "pub fn hkdf_expand("}
 :::::
@@ -211,9 +208,7 @@ suite_id = concat(
 ```
 :::::
 :::::col "ref-rust"
-:::box "col-none"
-[suite\_id in hpke-spec](https://github.com/cryspen/hpke-spec/blob/85429a9ab519ca6eb5b286294203cefe75399223/hpke/src/hpke.rs#L164-L170), not shown: hpke-spec has no license.
-:::
+{rustOf "Ref.suite_id"}
 :::::
 :::::col "ref-lean"
 {leanText "Ref.suite_id"}
@@ -264,9 +259,7 @@ def VerifyPSKInputs(mode, psk, psk_id):
 > "The PSK MUST have at least 32 bytes of entropy and SHOULD be of length Nh bytes or longer."
 :::::
 :::::col "ref-rust"
-:::box "col-none"
-[VerifyPSKInputs in hpke-spec](https://github.com/cryspen/hpke-spec/blob/85429a9ab519ca6eb5b286294203cefe75399223/hpke/src/hpke.rs#L216-L234), not shown: hpke-spec has no license.
-:::
+{rustOf "Ref.VerifyPSKInputs"}
 :::::
 :::::col "ref-lean"
 {leanText "Ref.VerifyPSKInputs"}
@@ -329,9 +322,7 @@ def KeySchedule<ROLE>(mode, shared_secret, info, psk, psk_id):
 ```
 :::::
 :::::col "ref-rust"
-:::box "col-none"
-[KeySchedule in hpke-spec](https://github.com/cryspen/hpke-spec/blob/85429a9ab519ca6eb5b286294203cefe75399223/hpke/src/hpke.rs#L317-L373), not shown: hpke-spec has no license.
-:::
+{rustOf "Ref.KeySchedule"}
 :::::
 :::::col "ref-lean"
 {leanText "Ref.KeySchedule"}
@@ -397,9 +388,9 @@ suite_id = concat("KEM", I2OSP(kem_id, 2))
 > "For X25519 and X448, the size Ndh is equal to 32 and 56, respectively (see \[RFC7748\], Section 5)."
 :::::
 :::::col "ref-rust"
-:::box "col-none"
-[ExtractAndExpand](https://github.com/cryspen/hpke-spec/blob/85429a9ab519ca6eb5b286294203cefe75399223/kem/src/kem.rs#L318-L334) and [Encap](https://github.com/cryspen/hpke-spec/blob/85429a9ab519ca6eb5b286294203cefe75399223/kem/src/kem.rs#L484-L494) in hpke-spec, not shown: hpke-spec has no license.
-:::
+{rustItem "tracks/hpke/ref-shim/kem/src/kem.rs" "fn ExtractAndExpand("}
+
+{rustItem "tracks/hpke/ref-shim/kem/src/kem.rs" "pub fn Encap("}
 :::::
 :::::col "ref-lean"
 :::box "col-none"
@@ -448,7 +439,7 @@ number := false
 :::::
 :::::col "ref-rust"
 :::box "col-none"
-[The tests of hpke-spec](https://github.com/cryspen/hpke-spec/tree/85429a9ab519ca6eb5b286294203cefe75399223/hpke/tests) do not compile against the shim.
+[The tests of hpke-spec](https://github.com/celabshq/hpke-spec/tree/7ec8ab0989229b93ddcf20357aa8545e57c3c82e/hpke/tests) do not compile against the shim.
 :::
 :::::
 :::::col "ref-lean"

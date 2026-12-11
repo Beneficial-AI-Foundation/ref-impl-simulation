@@ -22,12 +22,13 @@ unchanged. Copyright (c) 2016 IETF Trust and the persons identified as the docum
 authors. The IETF Trust Legal Provisions allow copies of the full text without changes.
 `site/scripts/check-rfc-chapter.py` checks the quotes of the site against it.
 
-`cryspen/hpke-spec` (`85429a9ab519ca6eb5b286294203cefe75399223`), the reference of track C,
-has no license. This repository does not include a copy of it.
-`scripts/fetch-upstreams.sh` clones it, and `tracks/hpke/make-ref-shim.sh` builds the work
-tree `tracks/hpke/ref-shim/` from the clone and `tracks/hpke/patches/hpke-spec.patch`. The
-patch changes the manifests and the root toolchain file, removes the 5 per-crate toolchain
-files and adds a lockfile.
+`tracks/hpke/ref-shim/` is a modified copy of `celabshq/hpke-spec`
+(`7ec8ab0989229b93ddcf20357aa8545e57c3c82e`), the reference of track C, under the Apache
+License 2.0. Copyright 2026 CE Labs. The copy holds the license in `LICENSE`, and its
+`README.md` lists the changes. `tracks/hpke/make-ref-shim.sh` builds it from a clone of
+hpke-spec and `tracks/hpke/patches/hpke-spec.patch`. The patch changes the manifests and the
+root toolchain file, removes the 5 per-crate toolchain files and adds a lockfile. The Rust
+sources are unchanged.
 
 The other upstream repositories that the tracks use are cloned by
 `scripts/fetch-upstreams.sh` and are not part of this repository.

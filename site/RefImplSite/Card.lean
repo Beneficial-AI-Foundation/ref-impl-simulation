@@ -222,11 +222,11 @@ def colKindsX25519 : List (String × String × String × Bool) := [
   ("real-lean", "dalek · Lean", "Aeneas translation: modules X25519Dalek.Funs and Curve25519Dalek.Funs", false)
 ]
 
-/-- The five columns of the HPKE cards. hpke-spec has no license, so the reference Rust column
-links to it and shows only the shim that this repository holds. -/
+/-- The five columns of the HPKE cards. The reference Rust column shows hpke-spec from the
+patched copy in tracks/hpke/ref-shim/. -/
 def colKindsHpke : List (String × String × String × Bool) := [
   ("rfc", "RFC 9180", "", true),
-  ("ref-rust", "Reference · Rust", "hpke-spec, linked because it has no license, and in the two KDF cards the shim of its crypto library (shim/hacspec_cryptolib)", true),
+  ("ref-rust", "Reference · Rust", "hpke-spec at commit 7ec8ab0 (patched copy in ref-shim/, sources unchanged), and in the two KDF cards the shim of its crypto library (shim/hacspec_cryptolib)", true),
   ("ref-lean", "Reference · Lean", "Aeneas translation of hpke-spec behind the shim (module Ref.Funs), and in the two KDF cards the hand-written model of its crypto library (module Ref.FunsExternal)", false),
   ("real-rust", "hpke-rs · Rust", "hpke-rs and hpke-rs-crypto at commit e1a4b12d (manifest version 0.6.1), with one line edited for extraction", true),
   ("real-lean", "hpke-rs · Lean", "Aeneas translation: module Real.Funs", false)

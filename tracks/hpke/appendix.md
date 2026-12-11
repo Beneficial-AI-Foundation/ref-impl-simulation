@@ -17,7 +17,7 @@ repository root.
 
 | Role | Code | Commit |
 |---|---|---|
-| Reference | [`cryspen/hpke-spec`](https://github.com/cryspen/hpke-spec/tree/85429a9ab519ca6eb5b286294203cefe75399223), old hacspec | `85429a9a` (2022-09-15) |
+| Reference | [`celabshq/hpke-spec`](https://github.com/celabshq/hpke-spec/tree/7ec8ab0989229b93ddcf20357aa8545e57c3c82e), old hacspec, Apache-2.0 | `7ec8ab09` (2026-12-07). It differs from `85429a9a` (2022-09-15) by the license and one word in a comment |
 | Reference library | [`hacspec/hacspec`](https://github.com/hacspec/hacspec/tree/4ecc847fc944fe996e19423aa41f002f2039dab0): `lib/` and the primitives under `examples/` | `4ecc847f` |
 | Real | [`cryspen/hpke-rs`](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82), manifest version 0.6.1 | `e1a4b12d` (2026-07-16) |
 
@@ -37,8 +37,9 @@ base mode, DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and AES-256-GCM. It calls `se
 which implements `HpkeCrypto`. This track proves the base-mode key schedule and the labeled
 KDF functions of hpke-rs at commit `e1a4b12d`, under premises on the provider. This repository has no checked comparison of this commit with 0.7.0.
 
-hpke-spec has no license, so this repository does not include it. `make-ref-shim.sh`
-builds the work tree `ref-shim/` from a clone and `patches/hpke-spec.patch`.
+`ref-shim/` is a modified copy of hpke-spec under its Apache-2.0 license. `make-ref-shim.sh`
+builds it from a clone and `patches/hpke-spec.patch`, and `ref-shim/README.md` lists the
+changes.
 
 ## 2. Full refinement: what is missing
 

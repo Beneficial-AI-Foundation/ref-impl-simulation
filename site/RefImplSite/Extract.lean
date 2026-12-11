@@ -175,17 +175,18 @@ partial def crateOf (file : System.FilePath) : IO (Option (String × String)) :=
 def lineRange (first last : Nat) : String :=
   if first == last then s!"line {first}" else s!"lines {first}–{last}"
 
-/-- The pinned commit of crates whose manifest version is not a release: the hpke-rs code of
-track C is 21 commits after its 0.6.1 release, and its manifests still say 0.6.1. -/
-def pinnedCommit (file : String) : Option String :=
-  if file.startsWith "tracks/hpke/real-work/" then some "e1a4b12d" else none
+/-- The caption of a crate `n` with manifest version `v` that holds `file`. Two trees of track C
+name their commit: the hpke-rs code is 21 commits after its 0.6.1 release, and its manifests
+still say 0.6.1. The reference is the patched copy of hpke-spec at commit 7ec8ab0. -/
+def crateCaption (file n v : String) : String :=
+  if file.startsWith "tracks/hpke/real-work/" then s!"{n} at e1a4b12d (manifest version {v})"
+  else if file.startsWith "tracks/hpke/ref-shim/" then s!"{n} {v}, patched copy of hpke-spec at 7ec8ab0"
+  else s!"{n} {v}"
 
 /-- The caption and the link of lines `first` to `last` of the Rust file `file`. -/
 def rustCaption (file : String) (first last : Nat) : IO (String × String) := do
   let crate ← match ← crateOf file with
-    | some (n, v) => pure <| match pinnedCommit file with
-      | some c => s!"{n} at {c} (manifest version {v})"
-      | none => s!"{n} {v}"
+    | some (n, v) => pure (crateCaption file n v)
     | none => pure "no crate"
   pure (s!"{crate} · {file}, {lineRange first last}", s!"{repoBlob}{file}#L{first}-L{last}")
 
@@ -264,6 +265,7 @@ def rustRoot : String → Option String
   | "X25519Ref" => some "tracks/x25519/ref-plain"
   | "X25519Dalek" => some "tracks/x25519/real-x25519"
   | "Real" => some "tracks/hpke/real-work"
+  | "Ref" => some "tracks/hpke/ref-shim"
   | _ => none
 
 /-- The Lean module of a `.lean` file under one of the Lean folders of `leanRoot`. -/

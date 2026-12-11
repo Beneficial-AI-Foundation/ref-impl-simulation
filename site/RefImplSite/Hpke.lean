@@ -40,7 +40,7 @@ a statement about the Rust programs and RFC 9180 rests on the parts listed in se
 
 This chapter applies the [refinement method](./) to the key schedule of HPKE
 ([RFC 9180](https://www.rfc-editor.org/rfc/rfc9180)). The reference $`S` is the
-[hacspec specification of HPKE](https://github.com/cryspen/hpke-spec/tree/85429a9ab519ca6eb5b286294203cefe75399223)
+[hacspec specification of HPKE](https://github.com/celabshq/hpke-spec/tree/7ec8ab0989229b93ddcf20357aa8545e57c3c82e)
 (hpke-spec). The implementation $`I` is
 [hpke-rs at commit `e1a4b12d`](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82).
 The result is a unit theorem. It covers the key schedule, not the public `seal` and `open`
@@ -51,8 +51,10 @@ that the track touches next to the code and the theorems.
 :::
 
 The reference is {name Ref.KeySchedule}`KeySchedule` from hpke-spec, a hacspec
-specification of 2022. hpke-spec has no license, so the repository does not hold a copy of
-it. A script builds a work tree from a clone and a patch. Aeneas cannot read the hacspec
+specification of 2022, at commit `7ec8ab0`. Compared with commit `85429a9` of 2022, that
+commit adds the Apache-2.0 license and corrects one word in a comment. The repository holds a copy of hpke-spec in
+`tracks/hpke/ref-shim/`, built by a script from a clone and a patch. The patch changes only
+the manifests and the toolchain files. Aeneas cannot read the hacspec
 library, because of the supertraits of its sequence trait. A plain-Rust shim of 119 lines
 with the same names replaces that library. A second shim of 60 lines gives the signatures of
 the 8 functions of the crypto library, and Charon treats them as opaque. The spec source
