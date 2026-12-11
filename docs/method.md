@@ -192,8 +192,9 @@ salt `[0x00]` where RFC 9180 passes the empty salt, and it has its own short-PSK
 
 libsignal ships later versions of code that tracks B and D prove: dalek's X25519 agreement
 path from `StaticSecret::diffie_hellman` down (track B), and dalek's Ristretto decoding and
-encoding (track D). It also locks hpke-rs 0.7.0. Track C proves the key schedule of the
-commit `e1a4b12d`, after 0.6.1, and this repository has no checked comparison of that
+encoding (track D). It also locks hpke-rs 0.7.0. Track C proves the base-mode key schedule of the
+commit `e1a4b12d`, after 0.6.1, with HKDF-SHA256, under premises on the provider and
+hypotheses on the inputs, and this repository has no checked comparison of that
 commit with 0.7.0. libsignal uses later
 versions of dalek. For tracks B and D, a source comparison, not a proof, relates the
 proved code to those versions. `tracks/fork/` proves curve25519-dalek 5.0.0 and

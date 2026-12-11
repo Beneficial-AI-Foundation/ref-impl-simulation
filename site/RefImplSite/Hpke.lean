@@ -316,8 +316,9 @@ proof checks:
    and SHA-512 it returns an error, as the original library does. For this reason the
    theorem needs HKDF-SHA256.
 4. The Lean models of 6 `std` functions on the real side agree with the Rust functions on
-   the success paths of the theorems. The model of `fmt::format` returns one unspecified
-   string, and only error paths call it.
+   the success paths of the theorems, when the Rust allocations succeed. The model of
+   `<[T]>::join` allows up to `Usize.max` elements, more than a Rust `Vec` can hold. The
+   model of `fmt::format` returns one unspecified string, and only error paths call it.
 5. The opaque functions of the HKDF model stand for HMAC as RFC 2104 defines it, and a
    provider meets the premises of section 3.
 6. The key schedule and the labeled KDF functions of hpke-spec are a correct reading of

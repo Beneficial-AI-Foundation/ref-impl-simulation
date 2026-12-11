@@ -35,7 +35,7 @@ libsignal `fc90b90f` (2026-10-23) locks hpke-rs and hpke-rs-crypto 0.7.0 in its
 base mode, DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and AES-256-GCM. It calls `seal` and
 `open` of hpke-rs with its own provider `CryptoProvider` (`rust/crypto/src/hpke/provider.rs`),
 which implements `HpkeCrypto`. This track proves the base-mode key schedule and the labeled
-KDF functions of hpke-rs at commit `e1a4b12d`, under premises on the provider. This repository has no checked comparison of this commit with 0.7.0.
+KDF functions of hpke-rs at commit `e1a4b12d`, with HKDF-SHA256, under premises on the provider and hypotheses on the inputs. This repository has no checked comparison of this commit with 0.7.0.
 
 `ref-shim/` is a modified copy of hpke-spec under its Apache-2.0 license. `make-ref-shim.sh`
 builds it from a clone and `patches/hpke-spec.patch`, and `ref-shim/README.md` lists the
