@@ -190,10 +190,11 @@ salt `[0x00]` where RFC 9180 passes the empty salt, and it has its own short-PSK
 (track C). dalek computes `z2` of the ladder step with a different formula from RFC 7748
 (track B).
 
-libsignal ships later versions of code that the tracks prove: dalek's X25519 agreement
-path from `StaticSecret::diffie_hellman` down (track B), the hpke-rs key schedule (track
-C), and dalek's Ristretto decoding and encoding (track D). libsignal locks hpke-rs 0.7.0,
-and track C proves the commit `e1a4b12d`, after 0.6.1, with no checked comparison to 0.7.0. libsignal uses later
+libsignal ships later versions of code that tracks B and D prove: dalek's X25519 agreement
+path from `StaticSecret::diffie_hellman` down (track B), and dalek's Ristretto decoding and
+encoding (track D). It also locks hpke-rs 0.7.0. Track C proves the key schedule of the
+commit `e1a4b12d`, after 0.6.1, and this repository has no checked comparison of that
+commit with 0.7.0. libsignal uses later
 versions of dalek. For tracks B and D, a source comparison, not a proof, relates the
 proved code to those versions. `tracks/fork/` proves curve25519-dalek 5.0.0 and
 x25519-dalek 3.0.0, the versions in libsignal, through the fork.

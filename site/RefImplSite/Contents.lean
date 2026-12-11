@@ -99,7 +99,9 @@ Fix an RFC and two Rust programs:
 
 Aeneas does not read every Rust program as is, so $`I` can be an edited copy of the
 shipped code. The theorem then holds for the copy. A source comparison, not a proof,
-relates the copy to the shipped code.
+relates the copy to the shipped code. For HPKE, $`I` is hpke-rs at a commit 21 commits
+after its 0.6.1 release. The source of its key schedule is the same as in 0.6.1. No checked
+comparison relates it to 0.7.0, the version in libsignal.
 
 The trust in $`S` comes from review and, in some studies, from the RFC test vectors. A
 proof that $`I` computes what $`S` computes moves this trust from $`S` to $`I`. Figure 1

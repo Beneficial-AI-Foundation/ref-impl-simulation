@@ -34,7 +34,8 @@ libsignal `fc90b90f` (2026-10-23) locks hpke-rs and hpke-rs-crypto 0.7.0 in its
 `Cargo.lock`. `rust/crypto/src/hpke.rs` uses one suite, `Base_X25519_HkdfSha256_Aes256Gcm`:
 base mode, DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and AES-256-GCM. It calls `seal` and
 `open` of hpke-rs with its own provider `CryptoProvider` (`rust/crypto/src/hpke/provider.rs`),
-which implements `HpkeCrypto`. This track proves hpke-rs at commit `e1a4b12d`. This repository has no checked comparison of this commit with 0.7.0.
+which implements `HpkeCrypto`. This track proves the base-mode key schedule and the labeled
+KDF functions of hpke-rs at commit `e1a4b12d`, under premises on the provider. This repository has no checked comparison of this commit with 0.7.0.
 
 hpke-spec has no license, so this repository does not include it. `make-ref-shim.sh`
 builds the work tree `ref-shim/` from a clone and `patches/hpke-spec.patch`.

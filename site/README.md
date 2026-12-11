@@ -65,8 +65,9 @@ the chapter before `lake build`, and the chapter builds again each time.
 
 The badges name the claim of a card:
 
-1. `proved`: a Lean theorem relates the real implementation (x25519-dalek or hpke-rs) to
-   the reference. That the reference matches the RFC rests on review. For X25519, tests
+1. `proved`: a Lean theorem relates the Aeneas translations of the implementation
+   (x25519-dalek or hpke-rs) and of the reference. On some HPKE cards, two lemmas, one per
+   translation, give the two results in the same closed form. That the reference matches the RFC rests on review. For X25519, tests
    also run the reference on the RFC vectors. For HPKE, the reference behind its shim did
    not run them.
 2. `tested`: tests run the reference on the RFC vectors.
