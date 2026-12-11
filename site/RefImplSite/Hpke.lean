@@ -53,8 +53,8 @@ that the track touches next to the code and the theorems.
 The reference is {name Ref.KeySchedule}`KeySchedule` from hpke-spec, a hacspec
 specification of 2022, at commit `7ec8ab0`. Compared with commit `85429a9` of 2022, that
 commit adds the Apache-2.0 license and corrects one word in a comment. The repository holds a copy of hpke-spec in
-`tracks/hpke/ref-shim/`, built by a script from a clone and a patch. The patch changes only
-the manifests and the toolchain files. Aeneas cannot read the hacspec
+`tracks/hpke/ref-shim/`, built by a script from a clone and a patch. The patch changes the
+manifests and the toolchain files and adds a lockfile. The Rust sources are unchanged. Aeneas cannot read the hacspec
 library, because of the supertraits of its sequence trait. A plain-Rust shim of 119 lines
 with the same names replaces that library. A second shim of 60 lines gives the signatures of
 the 8 functions of the crypto library, and Charon treats them as opaque. The spec source

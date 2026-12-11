@@ -1,3 +1,4 @@
+# Modified by ref-impl-simulation. README.md lists the changes.
 [package]
 name = "hpke_aead"
 version = "0.1.0"

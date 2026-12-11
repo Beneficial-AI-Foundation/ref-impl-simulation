@@ -5,6 +5,7 @@
 set -euo pipefail
 clone() { # dir url commit
   [ -d "$1/.git" ] || git clone -q "$2" "$1"
+  git -C "$1" cat-file -e "$3^{commit}" 2>/dev/null || git -C "$1" fetch -q "$2" "$3"
   git -C "$1" checkout -q "$3"
 }
 clone tracks/hpke/hacspec    https://github.com/hacspec/hacspec.git  4ecc847fc944fe996e19423aa41f002f2039dab0
