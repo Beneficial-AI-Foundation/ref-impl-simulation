@@ -1,8 +1,8 @@
 name: Docs site
 
 # Builds the Verso site in site/ and deploys it to GitHub Pages from main.
-# The site imports track B, so the build also builds the shared dalek library, track B and
-# its checks. Mathlib comes from its own cache (`lake exe cache get`).
+# The site imports tracks B and C, so the build also builds the shared dalek library, track B
+# and its checks, and track C. Mathlib comes from its own cache (`lake exe cache get`).
 
 on:
   push:
@@ -10,6 +10,9 @@ on:
     paths:
       - "site/**"
       - "tracks/x25519/**"
+      - "tracks/hpke/lean/**"
+      - "tracks/hpke/shim/**"
+      - "tracks/hpke/real-work/**"
       - "shared/dalek/lean/**"
       - ".github/workflows/docs.yml"
   pull_request:
@@ -17,6 +20,9 @@ on:
     paths:
       - "site/**"
       - "tracks/x25519/**"
+      - "tracks/hpke/lean/**"
+      - "tracks/hpke/shim/**"
+      - "tracks/hpke/real-work/**"
       - "shared/dalek/lean/**"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
@@ -55,6 +61,7 @@ jobs:
             shared/dalek/lean/aeneas-backend/.lake
             shared/dalek/lean/primecert/.lake
             tracks/x25519/lean/.lake
+            tracks/hpke/lean/.lake
             site/.lake
           key: docs-lake-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('site/lean-toolchain', 'site/lake-manifest.json', 'site/bootstrap.sh') }}-${{ github.sha }}
           restore-keys: |
@@ -102,6 +109,7 @@ jobs:
             shared/dalek/lean/aeneas-backend/.lake
             shared/dalek/lean/primecert/.lake
             tracks/x25519/lean/.lake
+            tracks/hpke/lean/.lake
             site/.lake
           key: ${{ steps.lake-cache.outputs.cache-primary-key }}
 

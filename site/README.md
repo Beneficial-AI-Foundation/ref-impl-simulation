@@ -1,7 +1,8 @@
 # Docs site
 
 This folder builds the documentation site of the repository with
-[Verso](https://github.com/leanprover/verso). For now, the site covers track B (X25519):
+[Verso](https://github.com/leanprover/verso). For now, the site covers track B (X25519) and
+track C (HPKE):
 
 1. `RefImplSite/Contents.lean` is the first page: the method post. Its sections use the
    block `heading` (`RefImplSite/Heading.lean`), so that they stay on the first page. It
@@ -14,8 +15,16 @@ This folder builds the documentation site of the repository with
    reference in Rust (the hacspec file and its plain-Rust port), its Aeneas translation,
    the dalek function in Rust and its Aeneas translation. Below them, the card shows the
    theorems that relate the reference and dalek, with a status badge.
+4. `RefImplSite/Hpke.lean` is the chapter "HPKE". Its sections use the block `heading`.
+5. `RefImplSite/Rfc9180.lean` is the subchapter "RFC 9180 and the Lean proofs" of the
+   chapter "HPKE". Its cards have the same five columns, for RFC 9180, hpke-spec and
+   hpke-rs at commit `e1a4b12d`. The reference Rust column shows the hpke-spec code from the
+   patched copy in `tracks/hpke/ref-shim/`, and in the two KDF cards the shim of its crypto
+   library. The page sets
+   `set_option refImplSite.cards "hpke"`, which selects the RFC and the column titles
+   (`cardSet` in `RefImplSite/Card.lean`).
 
-The site imports track B. `{docstring}` and `{name}` show the real declarations, with their
+The site imports tracks B and C. `{docstring}` and `{name}` show the real declarations, with their
 types on hover. If a name is wrong, the build fails.
 
 `RefImplSite/Card.lean` defines the blocks of the site (`card`, `cols`, `col`, `results`,
@@ -57,8 +66,11 @@ the chapter before `lake build`, and the chapter builds again each time.
 
 The badges name the claim of a card:
 
-1. `proved`: a Lean theorem relates x25519-dalek to the reference. That the reference
-   matches the RFC rests on review and tests.
+1. `proved`: a Lean theorem relates the Aeneas translations of the implementation
+   (x25519-dalek or hpke-rs) and of the reference. On some HPKE cards, two lemmas, one per
+   translation, give the two results in the same closed form. That the reference matches the RFC rests on review. For X25519, tests
+   also run the reference on the RFC vectors. For HPKE, the reference behind its shim did
+   not run them.
 2. `tested`: tests run the reference on the RFC vectors.
 3. `open`: no theorem covers the code.
 4. `out`: functional refinement cannot state it, or neither program has it.
@@ -70,7 +82,7 @@ The site uses Lean `v4.31.0` and the Lake packages of `shared/dalek/lean`, like 
 1. Run `site/bootstrap.sh` once. It creates `shared/dalek/lean/aeneas-backend` from the
    Aeneas release and `shared/dalek/lean/primecert` at the recorded commit.
 2. In `site/`, run `lake exe cache get` to download Mathlib.
-3. Run `site/build.sh`. It builds the shared library, track B, its checks and the site,
+3. Run `site/build.sh`. It builds the shared library, track B, its checks, track C and the site,
    and renders the site to `site/_out/html-multi`.
 
 `build.sh` takes the lock of the track checks (`shared/dalek/lean/.lake/check.lock`),
@@ -88,14 +100,15 @@ python3 -m http.server 8765 --directory site/_out/html-multi
 
 `scripts/check-links.py` checks the links and images of the output.
 
-`scripts/check-rfc-chapter.py` checks the cards of the RFC 7748 chapter. Each card has the
-five columns in order. Every quote and code block in an RFC column occurs in `rfc7748.txt`,
-the text of the RFC, and code blocks keep their indentation. The other columns hold only
+`scripts/check-rfc-chapter.py` checks the cards of the RFC 7748 and RFC 9180 chapters. Each
+card has the five columns in order. Every quote and code block in an RFC column occurs in the
+text of the RFC (`rfc7748.txt`, `rfc9180.txt`), and code blocks keep their indentation. The other columns hold only
 extraction commands and one-line notes. `build.sh` runs it first.
 
 ## CI
 
 `.github/workflows/docs.yml` builds the site for each pull request to `main` that touches
-`site/`, `tracks/x25519/`, `shared/dalek/lean/` or the workflow. It deploys the site to GitHub Pages from
+`site/`, `tracks/x25519/`, the Lean, shim or hpke-rs folders of `tracks/hpke/`,
+`shared/dalek/lean/` or the workflow. It deploys the site to GitHub Pages from
 `main`. It caches the build folders of the project packages, not Mathlib, which
 comes from `lake exe cache get`.

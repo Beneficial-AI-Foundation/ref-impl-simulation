@@ -1,0 +1,20 @@
+# Modified by ref-impl-simulation. README.md lists the changes.
+[workspace]
+members = [
+    "aead",
+    "errors",
+    "hpke",
+    "kdf",
+    "kem",
+]
+
+default-members = [
+    "aead",
+    "errors",
+    "hpke",
+    "kdf",
+    "kem",
+]
+
+[patch."https://github.com/hacspec/hacspec"]
+hacspec-lib = { path = "../shim/hacspec-lib" }

@@ -2,9 +2,10 @@ import VersoManual
 import RefImplSite.Card
 import RefImplSite.Heading
 import RefImplSite.X25519
+import RefImplSite.Hpke
 
-/-! The root of the site. Its text is the method post. The X25519 chapter follows, then one
-placeholder chapter for each other track. -/
+/-! The root of the site. Its text is the method post. The X25519 and HPKE chapters follow,
+then one placeholder chapter for each other track. -/
 
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
@@ -78,7 +79,10 @@ applies the method in five tracks. Three of them prove full refinement of public
 of curve25519-dalek and x25519-dalek, one of them for the versions in libsignal. The
 chapter {ref "x25519"}[X25519] gives the X25519 proof in detail. Its subchapter
 {ref "rfc7748"}[RFC 7748 and the Lean proofs] puts each part of RFC 7748 next to its Lean
-code.
+code. The chapter {ref "hpke"}[HPKE] gives the proof for the HPKE key schedule, in base mode with
+HKDF-SHA256 and under premises on the crypto provider, and its
+subchapter {ref "rfc9180"}[RFC 9180 and the Lean proofs] puts the parts of RFC 9180 that
+the track touches next to their Lean code.
 
 ![The setting](figures/fig1-setting.svg)
 
@@ -95,7 +99,9 @@ Fix an RFC and two Rust programs:
 
 Aeneas does not read every Rust program as is, so $`I` can be an edited copy of the
 shipped code. The theorem then holds for the copy. A source comparison, not a proof,
-relates the copy to the shipped code.
+relates the copy to the shipped code. For HPKE, $`I` is hpke-rs at a commit 21 commits
+after its 0.6.1 release. The source of its key schedule is the same as in 0.6.1. No checked
+comparison relates it to 0.7.0, the version in libsignal.
 
 The trust in $`S` comes from review and, in some studies, from the RFC test vectors. A
 proof that $`I` computes what $`S` computes moves this trust from $`S` to $`I`. Figure 1
@@ -273,8 +279,8 @@ The proofs contain no `sorry`. No hand-written proof raises the heartbeat limit.
   * full: `x25519`, the three `diffie_hellman` methods, `was_contributory` after
     `diffie_hellman`
 * * [RFC 9180](https://www.rfc-editor.org/rfc/rfc9180) (HPKE)
-  * [hacspec](https://github.com/cryspen/hpke-spec/tree/85429a9ab519ca6eb5b286294203cefe75399223), behind a shim
-  * [hpke-rs 0.6.1](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82)
+  * [hacspec](https://github.com/celabshq/hpke-spec/tree/7ec8ab0989229b93ddcf20357aa8545e57c3c82e), behind a shim
+  * [hpke-rs `e1a4b12d`](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82)
   * unit, with premises: the key schedule, base mode, HKDF-SHA256
 * * [RFC 9496](https://www.rfc-editor.org/rfc/rfc9496) (ristretto255)
   * [hacspec](https://github.com/hacspec/specs/blob/c511110d6f4bb4628da193a2c8e44c928d9555b8/ristretto/src/ristretto.rs), ported to plain Rust
@@ -288,8 +294,8 @@ The proofs contain no `sorry`. No hand-written proof raises the heartbeat limit.
     multiplication, the last two under premises
 :::
 
-The HPKE theorem assumes that the crypto provider agrees with a shared model of HKDF. No
-extracted provider discharges this premise. The X25519 and ristretto255 theorems of the
+The HPKE theorem assumes four premises on the crypto provider. Two of them state that it
+agrees with a shared model of HKDF. No extracted provider discharges these premises. The X25519 and ristretto255 theorems of the
 first four rows use only the three standard axioms. The fork track proves the dalek
 versions that libsignal uses, for four builds. It adds three axioms of the fork, which
 state that the crates `core`, `subtle` and `zeroize` meet the fork's contracts. It proves
@@ -313,10 +319,12 @@ The track READMEs give the sources, the exact theorems and the trusted base of e
 [ristretto255](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/ristretto/README.md)
 and the
 [fork track](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/fork/README.md).
-The chapter {ref "x25519"}[X25519] covers track B. The other tracks do not have a chapter
-yet.
+The chapter {ref "x25519"}[X25519] covers track B, and the chapter {ref "hpke"}[HPKE]
+covers track C. The other tracks do not have a chapter yet.
 
 {include 0 RefImplSite.X25519}
+
+{include 0 RefImplSite.Hpke}
 
 # Todo: ChaCha20
 %%%
@@ -326,15 +334,6 @@ file := "chacha20"
 
 Track A, [RFC 8439](https://www.rfc-editor.org/rfc/rfc8439). See the
 [track README](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/chacha20poly1305/README.md).
-
-# Todo: HPKE
-%%%
-tag := "hpke"
-file := "hpke"
-%%%
-
-Track C, [RFC 9180](https://www.rfc-editor.org/rfc/rfc9180). See the
-[track README](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/hpke/README.md).
 
 # Todo: ristretto255
 %%%

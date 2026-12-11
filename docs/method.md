@@ -11,7 +11,9 @@ The project asks three questions:
 2. Can Lean prove a refinement theorem between the two translations?
 3. How much of that proof is generic, so that a tactic can produce it?
 
-Both programs are deterministic. Thus the target theorem of the README states that the
+The units of the tracks are deterministic functions of their inputs. In track C, the
+provider is a parameter, and the output relation leaves out the random generator of the
+context. Thus the target theorem of the README states that the
 results agree on every input that satisfies the premises. Full refinement for one API pair
 says nothing about the other public functions of either program. The end goal is full
 refinement for every public function of the real implementation that has a counterpart in
@@ -103,7 +105,7 @@ it, so its generated files keep 1,000,000.
 |---|---|---|---|---|
 | [A](../tracks/chacha20poly1305/README.md) | RFC 8439 (ChaCha20) | [hax-style ChaCha20 spec](https://github.com/cryspen/hax/tree/a1ddcfffd617a9f29442acb900a01df7339f3ea8/examples/chacha20) (`cryspen/hax`) | [libcrux HACL ChaCha20](https://github.com/cryspen/libcrux/tree/3ade18381ad3144d755507f97994933d8585839b/crates/algorithms/chacha20poly1305) (`cryspen/libcrux`) | block core |
 | [B](../tracks/x25519/README.md) | RFC 7748 (X25519) | [hacspec curve25519 spec](https://github.com/hacspec/specs/blob/c511110d6f4bb4628da193a2c8e44c928d9555b8/curve25519/src/curve25519.rs) (`hacspec/specs`), ported to plain Rust | [x25519-dalek 2.0.1](https://github.com/dalek-cryptography/curve25519-dalek/tree/4ac84dd0668b1d2e51654fcdffe4ae6a687bef00/x25519-dalek) on [curve25519-dalek 4.2.0](https://github.com/Beneficial-AI-Foundation/curve25519-dalek-lean-verify/tree/26d49052347e52cb3923952ea225d28faf48fe72/curve25519-dalek), as modified by `curve25519-dalek-lean-verify` | full refinement for these pairs: `x25519` and the three `diffie_hellman` methods against `x25519_scalarmult`. `x25519` on `X25519_BASEPOINT_BYTES` against `x25519_secret_to_public`. `was_contributory` after `diffie_hellman` against the negation of our all-zero check. The accessors are proved to be the identity |
-| [C](../tracks/hpke/README.md) | RFC 9180 (HPKE) | [hacspec HPKE spec](https://github.com/cryspen/hpke-spec/tree/85429a9ab519ca6eb5b286294203cefe75399223) (`cryspen/hpke-spec`) behind a library shim | [`cryspen/hpke-rs` 0.6.1](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82) | key schedule, base mode, HKDF-SHA256 |
+| [C](../tracks/hpke/README.md) | RFC 9180 (HPKE) | [hacspec HPKE spec](https://github.com/celabshq/hpke-spec/tree/7ec8ab0989229b93ddcf20357aa8545e57c3c82e) (`celabshq/hpke-spec`) behind a library shim | [`cryspen/hpke-rs` `e1a4b12d`](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82) | key schedule, base mode, HKDF-SHA256 |
 | [D](../tracks/ristretto/README.md) | RFC 9496 (ristretto255) | [hacspec ristretto spec](https://github.com/hacspec/specs/blob/c511110d6f4bb4628da193a2c8e44c928d9555b8/ristretto/src/ristretto.rs) (`hacspec/specs`), ported to plain Rust | [curve25519-dalek 4.2.0](https://github.com/Beneficial-AI-Foundation/curve25519-dalek-lean-verify/tree/26d49052347e52cb3923952ea225d28faf48fe72/curve25519-dalek), as modified by `curve25519-dalek-lean-verify` (the copy of track B) | `CompressedRistretto::decompress` against `decode`, and `RistrettoPoint::compress` against `encode` (full refinement for these pairs) |
 
 ### 6.2 API pairs and missing results
@@ -117,7 +119,7 @@ proved](../tracks/x25519/appendix.md#2-how-each-layer-is-proved) in its appendix
 |---|---|---|
 | [A](../tracks/chacha20poly1305/appendix.md#2-the-unit-in-full-refinement) | `chacha20_encrypt` against `chacha20`, then the AEAD | the key setup, the message loop, and a Poly1305 reference |
 | [B](../tracks/x25519/README.md#what-is-not-covered) | `x25519_dalek::x25519` and the three `diffie_hellman` methods against `x25519_scalarmult`, and `was_contributory` after `diffie_hellman` against the negation of our all-zero check | none for these pairs. `X25519Sim.x25519_refines`, `X25519Sim.static_diffie_hellman_as_bytes_refines` and the theorems for the other secret types and for `was_contributory` are proved. The two `From<[u8; 32]>` impls that libsignal uses, at key construction and in the agreement, are linked by review, not by proof. Key generation, `PublicKey::from(&secret)`, which derives the public key through Edwards tables, the conversions and the trait impls are not covered |
-| [C](../tracks/hpke/appendix.md#2-full-refinement-what-is-missing) | `Hpke::seal` and `open` against `HpkeSeal` and `HpkeOpen` | extraction of the reference API, the KEM, and the context as a forward simulation |
+| [C](../tracks/hpke/appendix.md#2-full-refinement-what-is-missing) | `Hpke::seal` and `open` against `HpkeSeal` and `HpkeOpen` | extraction of the reference API, the KEM, and the first context step (the forward simulation is needed for the context API) |
 | [D](../tracks/ristretto/README.md#what-is-proved) | `decompress` against `decode`, `compress` against `encode` | none for these pairs. `RistrettoSim.decompress_refines` and `RistrettoSim.compress_refines` are proved. For scalar multiplication, only the reference side is proved (`RistrettoSim.point_mul_spec`). The real side is proved for curve25519-dalek 5.0.0 through the fork ([`tracks/fork/` appendix, section 7](../tracks/fork/appendix.md#7-ristretto-track-d)). The other group operations and `from_uniform_bytes` are not covered |
 
 ### 6.3 Theorems and trusted base
@@ -170,7 +172,8 @@ appendix, section 4](../tracks/fork/appendix.md#4-assumptions)).
 ### 6.5 RFC test vectors and reference gaps
 
 No reference is checked against its RFC by proof. Only tracks B and D run RFC test
-vectors. Track B runs the RFC 7748 vectors of sections 5.2 and 6.1 and a set of edge
+vectors against their references. In track C, hpke-rs runs the RFC 9180 vectors, and the
+reference behind its shim runs none. Track B runs the RFC 7748 vectors of sections 5.2 and 6.1 and a set of edge
 inputs. The iterated test runs up to 1,000 iterations. Track D runs the 45 cases of RFC
 9496, Appendix A.1 and A.2, and the 6 cases of A.4. The reference of track D is modelled
 on dalek, so a shared error of the two programs is not found. Track B's reference also
@@ -181,15 +184,18 @@ B appendix lists the gaps between the RFC, the reference and x25519-dalek ([sect
 
 ### 6.6 Differences found and code in libsignal
 
-The proofs found real differences between the implementations. hpke-rs passes the HKDF
+The proofs and a comparison of the source during the proofs found real differences between
+the implementations. hpke-rs passes the HKDF
 salt `[0x00]` where RFC 9180 passes the empty salt, and it has its own short-PSK check
 (track C). dalek computes `z2` of the ladder step with a different formula from RFC 7748
 (track B).
 
-libsignal ships later versions of code that the tracks prove: dalek's X25519 agreement
-path from `StaticSecret::diffie_hellman` down (track B), the hpke-rs key schedule (track
-C), and dalek's Ristretto decoding and encoding (track D). libsignal locks hpke-rs 0.7.0,
-and track C proves 0.6.1 without a comparison of the two versions. libsignal uses later
+libsignal ships later versions of code that tracks B and D prove: dalek's X25519 agreement
+path from `StaticSecret::diffie_hellman` down (track B), and dalek's Ristretto decoding and
+encoding (track D). It also locks hpke-rs 0.7.0. Track C proves the base-mode key schedule of the
+commit `e1a4b12d`, after 0.6.1, with HKDF-SHA256, under premises on the provider and
+hypotheses on the inputs, and this repository has no checked comparison of that
+commit with 0.7.0. libsignal uses later
 versions of dalek. For tracks B and D, a source comparison, not a proof, relates the
 proved code to those versions. `tracks/fork/` proves curve25519-dalek 5.0.0 and
 x25519-dalek 3.0.0, the versions in libsignal, through the fork.

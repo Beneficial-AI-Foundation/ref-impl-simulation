@@ -80,5 +80,29 @@ def Real.vecOfList {T : Type} (l : List T) : Result (alloc.vec.Vec T) :=
   if h : l.length ≤ Usize.max then ok (alloc.vec.Vec.from l h) else fail .panic
 '''
 patch("Real/FunsExternal_Template.lean", "Real/FunsExternal.lean", REAL, REAL_PRE)
+
+# The shared dalek library (shared/dalek/lean) declares these external names too, at the root.
+# The docs site imports track C and the dalek library together, so track C declares them in the
+# namespace `Real`. The generated `Real` code is in that namespace, so its references resolve
+# to these declarations.
+RENAME = [
+    "subtle.Choice",
+    "Bool.Insts.CoreConvertFromChoice.from",
+    "Slice.Insts.SubtleConstantTimeEq.ct_eq",
+    "U8.Insts.SubtleConstantTimeEq.ct_eq",
+    "zeroize.Zeroize.Blanket.zeroize",
+]
+
+def rename(path):
+    s = (ROOT / path).read_text()
+    for name in RENAME:
+        s, n = re.subn(r'^axiom ' + re.escape(name) + r'\b', 'axiom Real.' + name, s, flags=re.M)
+        # References in signatures. A name that is part of a longer name does not match.
+        s = re.sub(r'(?<![\w.])' + re.escape(name) + r'(?![\w.])', 'Real.' + name, s)
+        s = s.replace('Real.Real.', 'Real.')
+    (ROOT / path).write_text(s)
+
 import shutil
 shutil.copy(ROOT / "Real/TypesExternal_Template.lean", ROOT / "Real/TypesExternal.lean")
+rename("Real/FunsExternal.lean")
+rename("Real/TypesExternal.lean")

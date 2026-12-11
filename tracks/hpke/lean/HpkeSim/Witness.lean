@@ -4,7 +4,7 @@ computes HKDF with the shared model and fails on every other operation. With it,
 theorem applies to the suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-128-GCM.
 -/
 module
-public import Sim.KeySchedule
+public import HpkeSim.KeySchedule
 @[expose] public section
 open Aeneas Aeneas.Std Result
 

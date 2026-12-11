@@ -1,0 +1,16 @@
+# Modified by ref-impl-simulation. README.md lists the changes.
+[package]
+name = "hpke_kdf"
+version = "0.1.0"
+edition = "2018"
+
+[lib]
+path = "src/kdf.rs"
+
+[dependencies]
+hacspec-lib = { git = "https://github.com/hacspec/hacspec", package = "hacspec-lib" }
+hacspec_cryptolib = { path = "../../shim/hacspec_cryptolib" }
+
+hpke_errors = { path = "../errors" }
+
+[features]
