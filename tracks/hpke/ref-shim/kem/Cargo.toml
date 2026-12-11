@@ -1,0 +1,16 @@
+[package]
+name = "hpke_kem"
+version = "0.1.0"
+edition = "2018"
+
+[lib]
+path = "src/kem.rs"
+
+[dependencies]
+hacspec-lib = { git = "https://github.com/hacspec/hacspec", package = "hacspec-lib" }
+hacspec_cryptolib = { path = "../../shim/hacspec_cryptolib" }
+
+hpke_errors = { path = "../errors" }
+hpke_kdf = { path = "../kdf" }
+
+[features]

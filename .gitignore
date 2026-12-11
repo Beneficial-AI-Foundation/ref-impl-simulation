@@ -25,7 +25,6 @@ tracks/x25519/lv-measure/
 # Local working notes (not published): open plans, and the archive of finished ones
 plans/
 archive/
-tracks/hpke/ref-shim/
 
 # Agent instructions (local only)
 CLAUDE.md
