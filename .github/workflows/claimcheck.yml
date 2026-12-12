@@ -1,0 +1,41 @@
+name: claimcheck
+
+# Checks that the statements of the fork track's top-level `*_refines` theorems say what the
+# track's README, appendix and docstrings say they do. claimcheck has one model translate each
+# Lean statement back to English without seeing the requirement, and a second model compare
+# that translation with the requirement in tracks/fork/lean/claimcheck-requirements.csv. The
+# sources of the requirements are in tracks/fork/lean/claimcheck-requirements.md.
+#
+# The fork track needs no bootstrap step (site/bootstrap.sh, scripts/fetch-upstreams.sh): its
+# lakefile.toml requires only git packages, which Lake fetches. The LLM step runs only when the repository has the secret
+# ANTHROPIC_API_KEY. Without it, the job builds the project and extracts the context, and skips
+# the check.
+
+on:
+  pull_request:
+    paths:
+      - "tracks/fork/**"
+      - ".github/workflows/claimcheck.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "claimcheck-${{ github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  claimcheck:
+    name: claimcheck (fork track)
+    # TODO: switch to @v1 (or @main) once Beneficial-AI-Foundation/veritooling merges the
+    # branch claude/claimcheck-workflow.
+    uses: Beneficial-AI-Foundation/veritooling/.github/workflows/claimcheck.yml@claude/claimcheck-workflow
+    with:
+      lake-package-directory: tracks/fork/lean
+      requirements-file: tracks/fork/lean/claimcheck-requirements.csv
+      # TODO: switch to main once Beneficial-AI-Foundation/claimcheck merges the branch
+      # claude/lean-probe-context, which adds `claimcheck lean`.
+      claimcheck-ref: claude/lean-probe-context
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
