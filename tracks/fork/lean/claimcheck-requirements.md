@@ -1,9 +1,18 @@
 # claimcheck requirements for the fork track
 
-`claimcheck-requirements.csv` pairs each top-level `*_refines` theorem of this Lake project
-with an English requirement, for the claimcheck workflow (`.github/workflows/claimcheck.yml`).
-claimcheck back-translates the Lean statement to English without seeing the requirement, and
-then compares the two.
+Two CSV files pair each top-level `*_refines` theorem of this Lake project with an English
+requirement, for the claimcheck workflow (`.github/workflows/claimcheck.yml`). claimcheck
+back-translates the Lean statement to English without seeing the requirement, and then compares
+the two.
+
+- `claimcheck-requirements-x25519.csv`: the 16 theorems of `ForkSim` (X25519 and x25519-dalek).
+- `claimcheck-requirements-ristretto.csv`: the 24 theorems of `ForkRistretto` (Ristretto, 6 per build).
+
+The two halves run as separate jobs. probe-lean loads the modules that it extracts into one Lean
+environment, and the two references cannot share one: `X25519Ref/TypesExternal.lean` and
+`RistrettoRef/TypesExternal.lean` both declare `field.Fe` and the other names of the root
+namespace `field`. So one job extracts the libraries `ForkSim`, `X25519Dalek`, `X25519Ref` and
+`ForkCommon`, and the other `ForkRistretto`, `RistrettoRef` and `ForkCommon`.
 
 Each requirement quotes the human-written statement of the theorem in the track appendix
 (`tracks/fork/appendix.md`), the track README or the theorem's docstring, close to verbatim.
@@ -13,7 +22,7 @@ each build" in section 7.1) are repeated in each row. In the Ristretto rows, onl
 the limb bound `n` are filled in, as section 7 of the appendix defines them. No requirement adds
 intent that these sources do not state.
 
-When a source changes, update its row in the CSV and this table together.
+When a source changes, update its row in the CSV file and this table together.
 
 ## Sources (40 rows)
 

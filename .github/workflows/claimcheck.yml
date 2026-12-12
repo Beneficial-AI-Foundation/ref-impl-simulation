@@ -3,12 +3,16 @@ name: claimcheck
 # Checks that the statements of the fork track's top-level `*_refines` theorems say what the
 # track's README, appendix and docstrings say they do. claimcheck has one model translate each
 # Lean statement back to English without seeing the requirement, and a second model compare
-# that translation with the requirement in tracks/fork/lean/claimcheck-requirements.csv. The
+# that translation with the requirement in tracks/fork/lean/claimcheck-requirements-*.csv. The
 # sources of the requirements are in tracks/fork/lean/claimcheck-requirements.md.
 #
+# Two jobs, because probe-lean loads the modules it extracts into one Lean environment, and
+# X25519Ref and RistrettoRef both declare `field.Fe` and the other names of the root namespace
+# `field`. Each job extracts only the libraries of one reference.
+#
 # The fork track needs no bootstrap step (site/bootstrap.sh, scripts/fetch-upstreams.sh): its
-# lakefile.toml requires only git packages, which Lake fetches. The LLM step runs only when the repository has the secret
-# ANTHROPIC_API_KEY. Without it, the job builds the project and extracts the context, and skips
+# lakefile.toml requires only git packages, which Lake fetches. The reusable workflow runs only
+# when the repository has the secret ANTHROPIC_API_KEY. Without it, the job skips the build and
 # the check.
 
 on:
@@ -26,16 +30,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  claimcheck:
-    name: claimcheck (fork track)
-    # TODO: switch to @v1 (or @main) once Beneficial-AI-Foundation/veritooling merges the
-    # branch claude/claimcheck-workflow.
+  # TODO: switch both `uses:` refs to @v1 (or @main) once Beneficial-AI-Foundation/veritooling
+  # merges the branch claude/claimcheck-workflow, and both `claimcheck-ref:` inputs to main once
+  # Beneficial-AI-Foundation/claimcheck merges claude/lean-probe-context (`claimcheck lean`).
+  x25519:
+    name: claimcheck (fork track, X25519)
     uses: Beneficial-AI-Foundation/veritooling/.github/workflows/claimcheck.yml@claude/claimcheck-workflow
     with:
       lake-package-directory: tracks/fork/lean
-      requirements-file: tracks/fork/lean/claimcheck-requirements.csv
-      # TODO: switch to main once Beneficial-AI-Foundation/claimcheck merges the branch
-      # claude/lean-probe-context, which adds `claimcheck lean`.
+      requirements-file: tracks/fork/lean/claimcheck-requirements-x25519.csv
+      probe-extract-args: --library ForkSim,X25519Dalek,X25519Ref,ForkCommon
+      artifact-name: claimcheck-report-x25519
+      claimcheck-ref: claude/lean-probe-context
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+  ristretto:
+    name: claimcheck (fork track, Ristretto)
+    uses: Beneficial-AI-Foundation/veritooling/.github/workflows/claimcheck.yml@claude/claimcheck-workflow
+    with:
+      lake-package-directory: tracks/fork/lean
+      requirements-file: tracks/fork/lean/claimcheck-requirements-ristretto.csv
+      probe-extract-args: --library ForkRistretto,RistrettoRef,ForkCommon
+      artifact-name: claimcheck-report-ristretto
       claimcheck-ref: claude/lean-probe-context
     secrets:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
