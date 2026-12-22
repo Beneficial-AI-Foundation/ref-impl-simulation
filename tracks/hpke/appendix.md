@@ -183,7 +183,7 @@ open. No theorem uses them yet.
 4. `RngYields inst p rand`: from the state `p`, the PRNG fills the zeroed 32-byte buffer of
    `Hpke::random` with `rand`.
 5. `SetupSpec inst` groups the HKDF premises on the base-mode domains, `LengthsStd`, the
-   PRNG premise, `DhIsShared` and `PkIsShared`. `ProviderSpec inst a m D` adds the two AEAD
+   premise that the PRNG constructor succeeds, `DhIsShared` and `PkIsShared`. `ProviderSpec inst a m D` adds the two AEAD
    premises.
 
 `lean/Sim/Witness.lean` shows that the premises can hold together. It defines a provider

@@ -107,8 +107,9 @@ argument close the proved layers:
    message limit. A real provider can meet these, and the unrestricted premises are
    stronger than any real provider allows. `lean/Sim/Provider.lean` states the premises
    for a later theorem on seal and open: X25519 (`DhIsShared`, `PkIsShared`), the AEAD on
-   a length domain (`SealIsShared`, `OpenIsShared`) and the PRNG output (`RngYields`),
-   grouped in `SetupSpec` and `ProviderSpec`. No theorem uses them yet. The witness
+   a length domain (`SealIsShared`, `OpenIsShared`) and the PRNG output (`RngYields`).
+   `SetupSpec` and `ProviderSpec` group all of them except `RngYields`. No theorem uses
+   them yet. The witness
    provider meets them.
 2. The HKDF model (`lean/Shared/Hkdf.lean`). Only HMAC, on a key normalized to the block
    size and a message of any length, and the padded hash of a key longer than a block are
