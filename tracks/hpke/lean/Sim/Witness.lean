@@ -155,7 +155,7 @@ theorem providerSpec (rand : List U8) (D : AeadDomain) :
 
 /-- The PRNG of `instR rand` yields `rand`, for any 32-byte `rand`. -/
 theorem rngYields (rand : List U8) (h : rand.length = 32) : RngYields (instR rand) () rand := by
-  intro s _
+  refine ⟨h, fun s _ => ?_⟩
   have : rand.length ≤ Usize.max := by rw [h]; scalar_tac
   exact ⟨(), Slice.from rand this, by simp [instR, tryRng0, this], by simp⟩
 

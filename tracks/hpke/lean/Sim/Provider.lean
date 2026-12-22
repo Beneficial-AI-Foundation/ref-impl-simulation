@@ -53,9 +53,9 @@ def OpenIsShared {C P E1 E2 : Type} (inst : HpkeCrypto C P E1 E2) (a : types.Aea
       | none => ∃ e, r = .Err e
 
 /-- From the state `p`, the generator fills the zeroed 32-byte buffer of `Hpke.random`
-with `rand`. -/
+with the 32 bytes `rand`. In Rust, `try_fill_bytes` cannot change the length of the buffer. -/
 def RngYields {C P E1 E2 : Type} (inst : HpkeCrypto C P E1 E2) (p : P) (rand : List U8) : Prop :=
-  ∀ s : Slice U8, s.val = List.replicate 32 0#u8 →
+  rand.length = 32 ∧ ∀ s : Slice U8, s.val = List.replicate 32 0#u8 →
     ∃ p' s', inst.rand_coreCryptoRngInst.RngInst.TryRngSelfNeverInst.try_fill_bytes p s =
       ok (.Ok (), p', s') ∧ s'.val = rand
 

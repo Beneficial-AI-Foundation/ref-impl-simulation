@@ -183,8 +183,8 @@ fields of `ProviderSpec`.
    returns the shared `aeadSeal m` and `aeadOpen m`, for a key of length `Nk`, a 12-byte
    nonce and lengths in the AEAD domain `D`. Seal also needs `pt.length + 16 ≤ Usize.max`.
    It returns an error when the model has no value, and only then.
-4. `RngYields inst p rand`: from the state `p`, the PRNG fills the zeroed 32-byte buffer of
-   `Hpke::random` with `rand`.
+4. `RngYields inst p rand`: `rand` has 32 bytes, and from the state `p`, the PRNG fills
+   the zeroed 32-byte buffer of `Hpke::random` with `rand`.
 5. `SetupSpec inst` groups the HKDF premises on the base-mode domains, `LengthsStd`, the
    premise that the PRNG constructor succeeds, `DhIsShared` and `PkIsShared`. `ProviderSpec inst a m D` adds the two AEAD
    premises.
