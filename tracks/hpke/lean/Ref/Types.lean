@@ -10,6 +10,7 @@ set_option linter.unusedVariables false
 set_option linter.style.whitespace false
 set_option linter.style.setOption false
 set_option linter.style.longLine false
+set_option linter.internalConstructors false
 
 /- You can set the `maxHeartbeats` value with the `-max-heartbeats` CLI option -/
 set_option maxHeartbeats 200000
@@ -56,7 +57,7 @@ inductive hacspec_cryptolib.AeadAlgorithm where
     Name pattern: [hacspec_lib::Seq]
     Visibility: public -/
 @[rust_type "hacspec_lib::Seq"]
-structure hacspec_lib.Seq (T : Type) where
+structure hacspec_lib.Seq (T : Type _) where
   b : alloc.vec.Vec T
 
 /-- [hpke_aead::AEAD]

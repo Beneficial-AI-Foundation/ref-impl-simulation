@@ -84,7 +84,15 @@ and the PSK premises. For the KDFs HKDF-SHA384 and HKDF-SHA512 the reference fai
 ## 3. Translation
 
 Both programs go through Charon and Aeneas into one Lake project (`lean/`), in the
-namespaces `Ref` and `Real`.
+namespaces `Ref` and `Real`. This track uses Aeneas `nightly-2026.12.17-ab0f217`, Charon
+`0.1.343`, Rust `nightly-2026-11-25` and Lean `v4.36.0`, the versions of the SPQR bridge.
+The other tracks stay on Aeneas `nightly-2026.10.12-d119a47` and Lean `v4.31.0`. The
+release bundle goes in `.aeneas-2026.12.17/` at the repository root.
+
+Two proof changes came with these versions. `Str` is a plain `def` of `Slice U8`. Lean
+`v4.36.0` rejects a `simp` or `rw` step on a term that uses a `Str` where a `Slice U8` is
+expected. `lean/Sim/Kdf.lean` adds `strBytes`, which makes the cast explicit, and the lemma
+`as_bytes_bind`. A `simp` call in `lean/Sim/Witness.lean` needs a different length fact.
 
 Reference. Aeneas fails on the original `hacspec_lib`, because of the supertraits of
 `SeqTrait` (Aeneas issue #1164). A plain-Rust shim with the same names replaces it
@@ -295,22 +303,26 @@ Trusted definitions. `#print axioms` does not show them.
 Axioms. `lake env lean Sim/Axioms.lean` gives, for `key_schedule_base_refines`:
 
 - `propext`, `Classical.choice`, `Quot.sound`.
-- 3 formatting axioms. `Aeneas.Std.core.fmt.Formatter` comes from the Aeneas library.
-  `Str.Insts.CoreFmtDisplay.fmt` and `hpke_rs_crypto.error.Error.Insts.CoreFmtDisplay.fmt`
-  come from the real extraction
-  (`lean/Real/FunsExternal.lean`). They occur only on error paths. Each is a type or a
+- 2 formatting axioms, `Str.Insts.CoreFmtDisplay.fmt` and
+  `hpke_rs_crypto.error.Error.Insts.CoreFmtDisplay.fmt`. They come from the real
+  extraction (`lean/Real/FunsExternal.lean`). They occur only on error paths. Each is a
   function into an inhabited type, so they are consistent.
-- 23 `native_decide` auxiliary axioms. 11 come from `toStr` in the generated `Real` code.
-  12 come from the 6 label lemmas `Sim.str_*`. They trust the Lean compiler as well as the
-  kernel. The kernel cannot evaluate `String.toByteArray`, so `decide` does not replace
-  them.
+- 6 `native_decide` auxiliary axioms, one for each label lemma `Sim.str_*`. They trust the
+  Lean compiler as well as the kernel. With Lean `v4.36.0`, `decide +kernel` also proves
+  `Sim.str_key`, so a later change can remove these 6 axioms.
 
 `key_schedule_base_refines_on`, `key_schedule_base_refines_base`,
 `real_key_schedule_base_spec_on`, `real_key_schedule_base_spec`,
 `Sim.Witness.key_schedule_instance` and `Sim.Witness.real_key_schedule_instance` have the
-same list. `ref_key_schedule_base_spec` depends on the three standard axioms only. The
-three KDF theorems, `Sim.Witness.providerSpec` and `Sim.Witness.rngYields` depend on the
-three standard axioms and on the library axiom `Aeneas.Std.core.fmt.Formatter`.
+same list. `ref_key_schedule_base_spec`, the three KDF theorems, `Sim.Witness.providerSpec`
+and `Sim.Witness.rngYields` depend on the three standard axioms only.
+
+The Lean and Aeneas versions of section 3 removed 18 axioms. Before, with Lean `v4.31.0`
+and Aeneas `nightly-2026.10.12-d119a47`, the list had 26 non-standard axioms. The Aeneas
+library declared `Aeneas.Std.core.fmt.Formatter` as an axiom. It is now an `opaque`
+type, which `#print axioms` does not show. `toStr` in the generated `Real` code used
+`native_decide` and gave 11 auxiliary axioms. It now uses `decide +kernel`. Each label
+lemma `Sim.str_*` gave 2 auxiliary axioms. It now gives 1.
 
 ## 6. Proof structure
 
@@ -362,7 +374,8 @@ only `L > 65535` and leaves the rest to the provider.
 
 ## 8. Reproduce
 
-From the repository root, run `scripts/fetch-upstreams.sh` once. Then, in `tracks/hpke/`:
+Unpack the Aeneas release `nightly-2026.12.17-ab0f217` into `.aeneas-2026.12.17/` at the
+repository root. Then, from the repository root, run `scripts/fetch-upstreams.sh` once. Then, in `tracks/hpke/`:
 
 ```bash
 ./ref-extract.sh && ./real-extract.sh

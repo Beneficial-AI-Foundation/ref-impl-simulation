@@ -143,7 +143,7 @@ theorem providerSpec (rand : List U8) (D : AeadDomain) :
     rcases h : Shared.aeadSeal .aes128gcm key.val nonce.val aad.val pt.val with _ | c
     · simp
     · have : c.val.length ≤ Usize.max := by rw [c.property]; exact hpt
-      simp [hpt, alloc.vec.Vec.from_val]
+      simp [this, alloc.vec.Vec.from_val]
   aeadOpen := by
     intro key nonce aad ct _ _ _
     refine ⟨_, rfl, ?_⟩

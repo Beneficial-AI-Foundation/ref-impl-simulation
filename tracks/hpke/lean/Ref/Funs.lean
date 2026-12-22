@@ -12,6 +12,7 @@ set_option linter.unusedVariables false
 set_option linter.style.whitespace false
 set_option linter.style.setOption false
 set_option linter.style.longLine false
+set_option linter.internalConstructors false
 
 /- You can set the `maxHeartbeats` value with the `-max-heartbeats` CLI option -/
 set_option maxHeartbeats 200000
@@ -55,7 +56,7 @@ def U8.Insts.Hacspec_libEqual.equal
     Visibility: public -/
 @[rust_fun "hacspec_lib::{core::clone::Clone<hacspec_lib::Seq<@T>>}::clone"]
 def hacspec_lib.Seq.Insts.CoreCloneClone.clone
-  {T : Type} (corecloneCloneInst : core.clone.Clone T)
+  {T : Type _} (corecloneCloneInst : core.clone.Clone T)
   (self : hacspec_lib.Seq T) :
   Result (hacspec_lib.Seq T)
   := do
@@ -68,7 +69,8 @@ def hacspec_lib.Seq.Insts.CoreCloneClone.clone
     Visibility: public -/
 @[rust_fun "hacspec_lib::{hacspec_lib::Seq<@T>}::from_vec"]
 def hacspec_lib.Seq.from_vec
-  {T : Type} (corecloneCloneInst : core.clone.Clone T) (b : alloc.vec.Vec T) :
+  {T : Type _} (corecloneCloneInst : core.clone.Clone T) (b : alloc.vec.Vec T)
+  :
   Result (hacspec_lib.Seq T)
   := do
   ok { b }
@@ -79,7 +81,7 @@ def hacspec_lib.Seq.from_vec
     Visibility: public -/
 @[rust_fun "hacspec_lib::{hacspec_lib::Seq<@T>}::len"]
 def hacspec_lib.Seq.len
-  {T : Type} (corecloneCloneInst : core.clone.Clone T)
+  {T : Type _} (corecloneCloneInst : core.clone.Clone T)
   (self : hacspec_lib.Seq T) :
   Result Std.Usize
   := do
@@ -91,8 +93,8 @@ def hacspec_lib.Seq.len
     Visibility: public -/
 @[rust_fun "hacspec_lib::{hacspec_lib::Seq<@T>}::from_seq"]
 def hacspec_lib.Seq.from_seq
-  {T : Type} (corecloneCloneInst : core.clone.Clone T) (s : hacspec_lib.Seq T)
-  :
+  {T : Type _} (corecloneCloneInst : core.clone.Clone T)
+  (s : hacspec_lib.Seq T) :
   Result (hacspec_lib.Seq T)
   := do
   hacspec_lib.Seq.Insts.CoreCloneClone.clone corecloneCloneInst s
@@ -103,7 +105,7 @@ def hacspec_lib.Seq.from_seq
     Visibility: public -/
 @[rust_fun "hacspec_lib::{hacspec_lib::Seq<@T>}::concat"]
 def hacspec_lib.Seq.concat
-  {T : Type} (corecloneCloneInst : core.clone.Clone T)
+  {T : Type _} (corecloneCloneInst : core.clone.Clone T)
   (self : hacspec_lib.Seq T) (next : hacspec_lib.Seq T) :
   Result (hacspec_lib.Seq T)
   := do
@@ -118,7 +120,7 @@ def hacspec_lib.Seq.concat
     Visibility: public -/
 @[rust_fun "hacspec_lib::{hacspec_lib::Seq<@T>}::concat_owned"]
 def hacspec_lib.Seq.concat_owned
-  {T : Type} (corecloneCloneInst : core.clone.Clone T)
+  {T : Type _} (corecloneCloneInst : core.clone.Clone T)
   (self : hacspec_lib.Seq T) (next : hacspec_lib.Seq T) :
   Result (hacspec_lib.Seq T)
   := do
@@ -132,7 +134,7 @@ def hacspec_lib.Seq.concat_owned
     Visibility: public -/
 @[rust_fun "hacspec_lib::{hacspec_lib::Seq<@T>}::into_slice"]
 def hacspec_lib.Seq.into_slice
-  {T : Type} (corecloneCloneInst : core.clone.Clone T)
+  {T : Type _} (corecloneCloneInst : core.clone.Clone T)
   (self : hacspec_lib.Seq T) (start : Std.Usize) (len : Std.Usize) :
   Result (hacspec_lib.Seq T)
   := do
@@ -149,12 +151,12 @@ def hacspec_lib.Seq.into_slice
     Visibility: public -/
 @[rust_fun "hacspec_lib::{hacspec_lib::Seq<@T>}::new"]
 def hacspec_lib.Seq.new
-  {T : Type} (corecloneCloneInst : core.clone.Clone T) (coredefaultDefaultInst
-  : core.default.Default T) (len : Std.Usize) :
+  {T : Type _} (corecloneCloneInst : core.clone.Clone T)
+  (coredefaultDefaultInst : core.default.Default T) (len : Std.Usize) :
   Result (hacspec_lib.Seq T)
   := do
   let t ← coredefaultDefaultInst.default
-  let v ← alloc.vec.from_elem corecloneCloneInst t len
+  let v ← alloc.vec.from_elem_global corecloneCloneInst t len
   ok { b := v }
 
 /-- [hacspec_lib::{impl core::ops::index::Index<usize, T> for hacspec_lib::Seq<T>}::index]:
@@ -164,7 +166,7 @@ def hacspec_lib.Seq.new
 @[rust_fun
   "hacspec_lib::{core::ops::index::Index<hacspec_lib::Seq<@T>, usize, @T>}::index"]
 def hacspec_lib.Seq.Insts.CoreOpsIndexIndexUsizeT.index
-  {T : Type} (self : hacspec_lib.Seq T) (i : Std.Usize) : Result T := do
+  {T : Type _} (self : hacspec_lib.Seq T) (i : Std.Usize) : Result T := do
   alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice T) self.b i
 
 /-- [hacspec_lib::{impl core::ops::index::IndexMut<usize, T> for hacspec_lib::Seq<T>}::index_mut]:
@@ -174,7 +176,7 @@ def hacspec_lib.Seq.Insts.CoreOpsIndexIndexUsizeT.index
 @[rust_fun
   "hacspec_lib::{core::ops::index::IndexMut<hacspec_lib::Seq<@T>, usize, @T>}::index_mut"]
 def hacspec_lib.Seq.Insts.CoreOpsIndexIndexMutUsizeT.index_mut
-  {T : Type} (self : hacspec_lib.Seq T) (i : Std.Usize) :
+  {T : Type _} (self : hacspec_lib.Seq T) (i : Std.Usize) :
   Result (T × (T → hacspec_lib.Seq T))
   := do
   let (t, index_mut_back) ←
@@ -920,18 +922,23 @@ def hpke_kem.DeriveKeyPair_loop.body
   match o with
   | none =>
     let i ← hacspec_lib.Seq.len core.clone.CloneU8 sk
-    if i = 0#usize
-    then
-      ok (done (core.result.Result.Err
-        hpke_errors.HpkeError.DeriveKeyPairError))
-    else
-      let r ← hacspec_cryptolib.secret_to_public named_group sk
-      match r with
-      | core.result.Result.Ok pk =>
-        let s ← hacspec_lib.Seq.from_seq core.clone.CloneU8 pk
-        ok (done (core.result.Result.Ok (sk, s)))
-      | core.result.Result.Err _ =>
-        ok (done (core.result.Result.Err hpke_errors.HpkeError.CryptoError))
+    let (r, b) ←
+      if i = 0#usize
+      then
+        ok (core.result.Result.Err hpke_errors.HpkeError.DeriveKeyPairError,
+          true)
+      else
+        do
+        let r1 ← hacspec_cryptolib.secret_to_public named_group sk
+        match r1 with
+        | core.result.Result.Ok pk =>
+          let s ← hacspec_lib.Seq.from_seq core.clone.CloneU8 pk
+          ok (core.result.Result.Ok (sk, s), false)
+        | core.result.Result.Err _ =>
+          ok (core.result.Result.Err hpke_errors.HpkeError.CryptoError, true)
+    if b
+    then ok (done r)
+    else ok (done r)
   | some counter =>
     let i ← hacspec_lib.Seq.len core.clone.CloneU8 sk
     if i = 0#usize
@@ -1014,17 +1021,24 @@ def hpke_kem.DeriveKeyPair
       match cf1 with
       | core.ops.control_flow.ControlFlow.Continue val1 =>
         let i ← hacspec_lib.Seq.len core.clone.CloneU8 val1
-        if i = 0#usize
-        then
-          ok (core.result.Result.Err hpke_errors.HpkeError.DeriveKeyPairError)
-        else
-          let r2 ← hacspec_cryptolib.secret_to_public named_group val1
-          match r2 with
-          | core.result.Result.Ok pk =>
-            let s3 ← hacspec_lib.Seq.from_seq core.clone.CloneU8 pk
-            ok (core.result.Result.Ok (val1, s3))
-          | core.result.Result.Err _ =>
-            ok (core.result.Result.Err hpke_errors.HpkeError.CryptoError)
+        let (r2, b1) ←
+          if i = 0#usize
+          then
+            ok (core.result.Result.Err
+              hpke_errors.HpkeError.DeriveKeyPairError, true)
+          else
+            do
+            let r3 ← hacspec_cryptolib.secret_to_public named_group val1
+            match r3 with
+            | core.result.Result.Ok pk =>
+              let s3 ← hacspec_lib.Seq.from_seq core.clone.CloneU8 pk
+              ok (core.result.Result.Ok (val1, s3), false)
+            | core.result.Result.Err _ =>
+              ok (core.result.Result.Err hpke_errors.HpkeError.CryptoError,
+                true)
+        if b1
+        then ok r2
+        else ok r2
       | core.ops.control_flow.ControlFlow.Break residual =>
         core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
           ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8))
@@ -1041,18 +1055,24 @@ def hpke_kem.DeriveKeyPair
         match cf1 with
         | core.ops.control_flow.ControlFlow.Continue val1 =>
           let i ← hacspec_lib.Seq.len core.clone.CloneU8 val1
-          if i = 0#usize
-          then
-            ok (core.result.Result.Err
-              hpke_errors.HpkeError.DeriveKeyPairError)
-          else
-            let r2 ← hacspec_cryptolib.secret_to_public named_group val1
-            match r2 with
-            | core.result.Result.Ok pk =>
-              let s3 ← hacspec_lib.Seq.from_seq core.clone.CloneU8 pk
-              ok (core.result.Result.Ok (val1, s3))
-            | core.result.Result.Err _ =>
-              ok (core.result.Result.Err hpke_errors.HpkeError.CryptoError)
+          let (r2, b2) ←
+            if i = 0#usize
+            then
+              ok (core.result.Result.Err
+                hpke_errors.HpkeError.DeriveKeyPairError, true)
+            else
+              do
+              let r3 ← hacspec_cryptolib.secret_to_public named_group val1
+              match r3 with
+              | core.result.Result.Ok pk =>
+                let s3 ← hacspec_lib.Seq.from_seq core.clone.CloneU8 pk
+                ok (core.result.Result.Ok (val1, s3), false)
+              | core.result.Result.Err _ =>
+                ok (core.result.Result.Err hpke_errors.HpkeError.CryptoError,
+                  true)
+          if b2
+          then ok r2
+          else ok r2
         | core.ops.control_flow.ControlFlow.Break residual =>
           core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
             ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8))

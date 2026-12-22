@@ -11,6 +11,7 @@ set_option linter.unusedVariables false
 set_option linter.style.whitespace false
 set_option linter.style.setOption false
 set_option linter.style.longLine false
+set_option linter.internalConstructors false
 
 /- You can set the `maxHeartbeats` value with the `-max-heartbeats` CLI option -/
 set_option maxHeartbeats 200000
@@ -20,21 +21,13 @@ set_option maxRecDepth 2048
 
 namespace Real
 
-/-- Trait declaration: [core::borrow::Borrow]
-    Source: '/rustc/library/core/src/borrow.rs', lines 158:0-158:40
-    Name pattern: [core::borrow::Borrow]
-    Visibility: public -/
-@[rust_trait "core::borrow::Borrow"]
-structure core.borrow.Borrow (Self : Type) (Borrowed : Type) where
-  borrow : Self → Result Borrowed
-
 /-- Trait declaration: [alloc::slice::Join]
     Source: '/rustc/library/alloc/src/slice.rs', lines 729:0-729:25
     Name pattern: [alloc::slice::Join]
     Visibility: public -/
 @[rust_trait "alloc::slice::Join"]
-structure alloc.slice.Join (Self : Type) (Separator : Type) (Self_Output :
-  Type) where
+structure alloc.slice.Join (Self : Type _) (Separator : Type _) (Self_Output :
+  Type _) where
   join : Self → Separator → Result Self_Output
 
 /-- [hpke_rs_crypto::error::Error]
@@ -62,7 +55,7 @@ inductive hpke_rs_crypto.error.Error where
     Name pattern: [zeroize::Zeroize]
     Visibility: public -/
 @[rust_trait "zeroize::Zeroize"]
-structure zeroize.Zeroize (Self : Type) where
+structure zeroize.Zeroize (Self : Type _) where
   zeroize : Self → Result Self
 
 /-- Trait declaration: [rand_core::TryRng]
@@ -70,7 +63,7 @@ structure zeroize.Zeroize (Self : Type) where
     Name pattern: [rand_core::TryRng]
     Visibility: public -/
 @[rust_trait "rand_core::TryRng" (parentClauses := ["coreerrorErrorInst"])]
-structure rand_core.TryRng (Self : Type) (Self_Error : Type) where
+structure rand_core.TryRng (Self : Type _) (Self_Error : Type _) where
   coreerrorErrorInst : core.error.Error Self_Error
   try_next_u32 : Self → Result ((core.result.Result Std.U32 Self_Error) ×
     Self)
@@ -84,7 +77,7 @@ structure rand_core.TryRng (Self : Type) (Self_Error : Type) where
     Name pattern: [rand_core::TryCryptoRng]
     Visibility: public -/
 @[rust_trait "rand_core::TryCryptoRng" (parentClauses := ["TryRngInst"])]
-structure rand_core.TryCryptoRng (Self : Type) (Self_Clause0_Error : Type)
+structure rand_core.TryCryptoRng (Self : Type _) (Self_Clause0_Error : Type _)
   where
   TryRngInst : rand_core.TryRng Self Self_Clause0_Error
 
@@ -93,7 +86,7 @@ structure rand_core.TryCryptoRng (Self : Type) (Self_Clause0_Error : Type)
     Name pattern: [rand_core::Rng]
     Visibility: public -/
 @[rust_trait "rand_core::Rng" (parentClauses := ["TryRngSelfNeverInst"])]
-structure rand_core.Rng (Self : Type) where
+structure rand_core.Rng (Self : Type _) where
   TryRngSelfNeverInst : rand_core.TryRng Self Never
   next_u32 : Self → Result (Std.U32 × Self)
   next_u64 : Self → Result (Std.U64 × Self)
@@ -105,8 +98,8 @@ structure rand_core.Rng (Self : Type) where
     Visibility: public -/
 @[rust_trait "rand_core::CryptoRng"
   (parentClauses := ["RngInst", "TryCryptoRngInst"])]
-structure rand_core.CryptoRng (Self : Type) (Self_Clause1_Clause0_Error : Type)
-  where
+structure rand_core.CryptoRng (Self : Type _) (Self_Clause1_Clause0_Error :
+  Type _) where
   RngInst : rand_core.Rng Self
   TryCryptoRngInst : rand_core.TryCryptoRng Self Self_Clause1_Clause0_Error
 
@@ -156,7 +149,8 @@ inductive hpke_rs_crypto.types.KemAlgorithm where
     Visibility: public -/
 @[rust_trait "hpke_rs_crypto::HpkeTestRng"
   (parentClauses := ["corefmtDebugInst", "corefmtDisplayInst"])]
-structure hpke_rs_crypto.HpkeTestRng (Self : Type) (Self_Error : Type) where
+structure hpke_rs_crypto.HpkeTestRng (Self : Type _) (Self_Error : Type _)
+  where
   corefmtDebugInst : core.fmt.Debug Self_Error
   corefmtDisplayInst : core.fmt.Display Self_Error
   try_fill_test_bytes : Self → Slice Std.U8 → Result ((core.result.Result
@@ -169,8 +163,9 @@ structure hpke_rs_crypto.HpkeTestRng (Self : Type) (Self_Error : Type) where
     Visibility: public -/
 @[rust_trait "hpke_rs_crypto::HpkeCrypto"
   (parentClauses := ["corefmtDebugInst", "rand_coreCryptoRngInst", "HpkeTestRngInst", "zeroizeZeroizeInst"])]
-structure hpke_rs_crypto.HpkeCrypto (Self : Type) (Self_HpkePrng : Type)
-  (Self_Clause3_Clause1_Clause0_Error : Type) (Self_Clause4_Error : Type) where
+structure hpke_rs_crypto.HpkeCrypto (Self : Type _) (Self_HpkePrng : Type _)
+  (Self_Clause3_Clause1_Clause0_Error : Type _) (Self_Clause4_Error : Type _)
+  where
   corefmtDebugInst : core.fmt.Debug Self
   rand_coreCryptoRngInst : rand_core.CryptoRng Self_HpkePrng
     Self_Clause3_Clause1_Clause0_Error
@@ -226,7 +221,7 @@ structure hpke_rs_crypto.HpkeCrypto (Self : Type) (Self_HpkePrng : Type)
     Name pattern: [subtle::ConstantTimeEq]
     Visibility: public -/
 @[rust_trait "subtle::ConstantTimeEq"]
-structure subtle.ConstantTimeEq (Self : Type) where
+structure subtle.ConstantTimeEq (Self : Type _) where
   ct_eq : Self → Self → Result subtle.Choice
 
 /-- Trait declaration: [zeroize::DefaultIsZeroes]
@@ -235,7 +230,7 @@ structure subtle.ConstantTimeEq (Self : Type) where
     Visibility: public -/
 @[rust_trait "zeroize::DefaultIsZeroes"
   (parentClauses := ["coremarkerCopyInst", "coredefaultDefaultInst"])]
-structure zeroize.DefaultIsZeroes (Self : Type) where
+structure zeroize.DefaultIsZeroes (Self : Type _) where
   coremarkerCopyInst : core.marker.Copy Self
   coredefaultDefaultInst : core.default.Default Self
 
@@ -258,9 +253,9 @@ inductive Mode where
 /-- [hpke_rs::Hpke]
     Source: 'src/lib.rs', lines 460:0-466:1
     Visibility: public -/
-structure Hpke (Crypto : Type) (Clause0_HpkePrng : Type)
-  (Clause0_Clause3_Clause1_Clause0_Error : Type) (Clause0_Clause4_Error : Type)
-  where
+structure Hpke (Crypto : Type _) (Clause0_HpkePrng : Type _)
+  (Clause0_Clause3_Clause1_Clause0_Error : Type _) (Clause0_Clause4_Error :
+  Type _) where
   mode : Mode
   kem_id : hpke_rs_crypto.types.KemAlgorithm
   kdf_id : hpke_rs_crypto.types.KdfAlgorithm
@@ -270,9 +265,9 @@ structure Hpke (Crypto : Type) (Clause0_HpkePrng : Type)
 /-- [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::random::{closure}]
     Source: 'src/lib.rs', lines 844:21-844:58 -/
 @[reducible]
-def Hpke.random.closure (Crypto : Type) (Clause0_HpkePrng : Type)
-  (Clause0_Clause3_Clause1_Clause0_Error : Type) (Clause0_Clause4_Error : Type)
-  :=
+def Hpke.random.closure (Crypto : Type _) (Clause0_HpkePrng : Type _)
+  (Clause0_Clause3_Clause1_Clause0_Error : Type _) (Clause0_Clause4_Error :
+  Type _) :=
 Unit
 
 /-- [hpke_rs::HpkeError]
@@ -295,33 +290,33 @@ inductive HpkeError where
 /-- [hpke_rs::kem::encaps::{closure}]
     Source: 'src/kem.rs', lines 32:25-32:58 -/
 @[reducible]
-def kem.encaps.closure (Crypto : Type) (Clause0_HpkePrng : Type)
-  (Clause0_Clause3_Clause1_Clause0_Error : Type) (Clause0_Clause4_Error : Type)
-  :=
+def kem.encaps.closure (Crypto : Type _) (Clause0_HpkePrng : Type _)
+  (Clause0_Clause3_Clause1_Clause0_Error : Type _) (Clause0_Clause4_Error :
+  Type _) :=
 Unit
 
 /-- [hpke_rs::kem::auth_encaps::{closure}]
     Source: 'src/kem.rs', lines 78:25-78:58 -/
 @[reducible]
-def kem.auth_encaps.closure (Crypto : Type) (Clause0_HpkePrng : Type)
-  (Clause0_Clause3_Clause1_Clause0_Error : Type) (Clause0_Clause4_Error : Type)
-  :=
+def kem.auth_encaps.closure (Crypto : Type _) (Clause0_HpkePrng : Type _)
+  (Clause0_Clause3_Clause1_Clause0_Error : Type _) (Clause0_Clause4_Error :
+  Type _) :=
 Unit
 
 /-- [hpke_rs::kem::derive_key_pair::{closure#1}]
     Source: 'src/kem.rs', lines 159:55-159:86 -/
 @[reducible]
-def kem.derive_key_pair.closure_1 (Crypto : Type) (Clause0_HpkePrng : Type)
-  (Clause0_Clause3_Clause1_Clause0_Error : Type) (Clause0_Clause4_Error : Type)
-  :=
+def kem.derive_key_pair.closure_1 (Crypto : Type _) (Clause0_HpkePrng : Type _)
+  (Clause0_Clause3_Clause1_Clause0_Error : Type _) (Clause0_Clause4_Error :
+  Type _) :=
 Unit
 
 /-- [hpke_rs::kem::derive_key_pair::{closure}]
     Source: 'src/kem.rs', lines 155:55-155:86 -/
 @[reducible]
-def kem.derive_key_pair.closure (Crypto : Type) (Clause0_HpkePrng : Type)
-  (Clause0_Clause3_Clause1_Clause0_Error : Type) (Clause0_Clause4_Error : Type)
-  :=
+def kem.derive_key_pair.closure (Crypto : Type _) (Clause0_HpkePrng : Type _)
+  (Clause0_Clause3_Clause1_Clause0_Error : Type _) (Clause0_Clause4_Error :
+  Type _) :=
 Unit
 
 /-- [hpke_rs::HpkePublicKey]
@@ -346,9 +341,9 @@ structure HpkeKeyPair where
 /-- [hpke_rs::Context]
     Source: 'src/lib.rs', lines 305:0-311:1
     Visibility: public -/
-structure Context (Crypto : Type) (Clause0_HpkePrng : Type)
-  (Clause0_Clause3_Clause1_Clause0_Error : Type) (Clause0_Clause4_Error : Type)
-  where
+structure Context (Crypto : Type _) (Clause0_HpkePrng : Type _)
+  (Clause0_Clause3_Clause1_Clause0_Error : Type _) (Clause0_Clause4_Error :
+  Type _) where
   key : alloc.vec.Vec Std.U8
   nonce : alloc.vec.Vec Std.U8
   exporter_secret : alloc.vec.Vec Std.U8
@@ -359,41 +354,41 @@ structure Context (Crypto : Type) (Clause0_HpkePrng : Type)
 /-- [hpke_rs::{hpke_rs::Context<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::export::{closure}]
     Source: 'src/lib.rs', lines 418:17-418:75 -/
 @[reducible]
-def Context.export.closure (Crypto : Type) (Clause0_HpkePrng : Type)
-  (Clause0_Clause3_Clause1_Clause0_Error : Type) (Clause0_Clause4_Error : Type)
-  :=
+def Context.export.closure (Crypto : Type _) (Clause0_HpkePrng : Type _)
+  (Clause0_Clause3_Clause1_Clause0_Error : Type _) (Clause0_Clause4_Error :
+  Type _) :=
 Unit
 
 /-- [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{closure#3}]
     Source: 'src/lib.rs', lines 803:17-803:75 -/
 @[reducible]
-def Hpke.key_schedule.closure_3 (Crypto : Type) (Clause0_HpkePrng : Type)
-  (Clause0_Clause3_Clause1_Clause0_Error : Type) (Clause0_Clause4_Error : Type)
-  :=
+def Hpke.key_schedule.closure_3 (Crypto : Type _) (Clause0_HpkePrng : Type _)
+  (Clause0_Clause3_Clause1_Clause0_Error : Type _) (Clause0_Clause4_Error :
+  Type _) :=
 Unit
 
 /-- [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{closure#2}]
     Source: 'src/lib.rs', lines 794:17-794:75 -/
 @[reducible]
-def Hpke.key_schedule.closure_2 (Crypto : Type) (Clause0_HpkePrng : Type)
-  (Clause0_Clause3_Clause1_Clause0_Error : Type) (Clause0_Clause4_Error : Type)
-  :=
+def Hpke.key_schedule.closure_2 (Crypto : Type _) (Clause0_HpkePrng : Type _)
+  (Clause0_Clause3_Clause1_Clause0_Error : Type _) (Clause0_Clause4_Error :
+  Type _) :=
 Unit
 
 /-- [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{closure#1}]
     Source: 'src/lib.rs', lines 785:17-785:75 -/
 @[reducible]
-def Hpke.key_schedule.closure_1 (Crypto : Type) (Clause0_HpkePrng : Type)
-  (Clause0_Clause3_Clause1_Clause0_Error : Type) (Clause0_Clause4_Error : Type)
-  :=
+def Hpke.key_schedule.closure_1 (Crypto : Type _) (Clause0_HpkePrng : Type _)
+  (Clause0_Clause3_Clause1_Clause0_Error : Type _) (Clause0_Clause4_Error :
+  Type _) :=
 Unit
 
 /-- [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{closure}]
     Source: 'src/lib.rs', lines 775:25-775:83 -/
 @[reducible]
-def Hpke.key_schedule.closure (Crypto : Type) (Clause0_HpkePrng : Type)
-  (Clause0_Clause3_Clause1_Clause0_Error : Type) (Clause0_Clause4_Error : Type)
-  :=
+def Hpke.key_schedule.closure (Crypto : Type _) (Clause0_HpkePrng : Type _)
+  (Clause0_Clause3_Clause1_Clause0_Error : Type _) (Clause0_Clause4_Error :
+  Type _) :=
 Unit
 
 end Real

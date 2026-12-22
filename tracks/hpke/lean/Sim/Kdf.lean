@@ -22,7 +22,7 @@ theorem list_clone_u8 (l : List U8) :
 theorem extend_u8 (v : alloc.vec.Vec U8) (s : Slice U8) (h : v.length + s.length ≤ Usize.max) :
     alloc.vec.Vec.extend_from_slice core.clone.CloneU8 v s ⦃ r => r.val = v.val ++ s.val ⦄ := by
   unfold alloc.vec.Vec.extend_from_slice
-  rw [dif_pos h]
+  rw [dite_eq_left h]
   apply spec_bind (list_clone_u8 _)
   intro l hl
   simp [hl]
@@ -152,6 +152,18 @@ theorem ref_labeled_extract (alg : Ref.hpke_kdf.KDF) (hS : alg = .HKDF_SHA256)
   apply spec_bind (ref_concat _ _ (by simp [hs3, hs2, hs1]; simp [hpkeV1] at h ⊢; omega)); intro s4 hs4
   simp [hacspec_cryptolib.hkdf_extract, hha, hs4, hs3, hs2, hs1, refHash]
 
+/-- The bytes of a `Str`, as a `Slice U8`. `Str` is a plain `def` of `Slice U8`. Since Lean
+v4.36.0, `simp` and `rw` reject a term that uses a `Str` where a `Slice U8` is expected,
+because it is not type-correct at reducible transparency. This function makes the cast
+explicit. -/
+def strBytes (s : Str) : Slice U8 := s
+
+@[simp] theorem strBytes_val (s : Str) : (strBytes s).val = s.val := rfl
+
+/-- `as_bytes` returns the bytes of a `Str`. -/
+theorem as_bytes_bind {β : Type} (s : Str) (f : Slice U8 → Result β) :
+    Std.bind (core.str.Str.as_bytes s) f = f (strBytes s) := bind_ok (α := Slice U8) s f
+
 theorem real_labeled_extract {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (alg : Real.hpke_rs_crypto.types.KdfAlgorithm) {D : Nat → Nat → Prop}
     (hX : ExtractIsSharedOn inst alg D)
@@ -162,7 +174,7 @@ theorem real_labeled_extract {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.Hpke
       r = .Ok (Shared.extract (kdfHash alg) salt.val
                 (hpkeV1 ++ suite.val ++ label.val ++ ikm.val)) ⦄ := by
   unfold Real.kdf.labeled_extract
-  simp only [core.str.Str.as_bytes, lift, bind_ok]
+  simp only [lift, as_bytes_bind, bind_ok]
   apply spec_bind (real_concat _ (by simp [Array.to_slice, Real.kdf.HPKE_VERSION]; simp [hpkeV1] at h; omega)); intro v hv
   rw [hX _ _ (by convert hD using 2; simp [hv, Array.to_slice, Real.kdf.HPKE_VERSION, hpkeV1]; omega)]
   simp [hv, Array.to_slice, Real.kdf.HPKE_VERSION, hpkeV1]
@@ -235,7 +247,7 @@ theorem ref_labeled_expand (alg : Ref.hpke_kdf.KDF) (hS : alg = .HKDF_SHA256)
   apply spec_bind hm; intro m hm'
   have hnot : ¬ (L > m) := by
     simp only [gt_iff_lt, not_lt]; scalar_tac
-  simp only [hnot, if_false]
+  simp only [hnot, ite_false]
   apply spec_bind hh; intro ha hha
   simp only [lift, bind_ok, Ref.hacspec_lib.U16]
   apply spec_bind (ref_be16 _); intro s0 hs0
@@ -269,10 +281,10 @@ theorem real_labeled_expand {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeC
     have := core.convert.num.FromUsizeU16.from_val_eq core.num.U16.MAX
     have h2 : (core.num.U16.MAX).val = 65535 := by simp [core.num.U16.MAX, U16.rMax]
     simp only [gt_iff_lt, not_lt]; scalar_tac
-  simp only [hnot, if_false]
+  simp only [hnot, ite_false]
   have ha := core.num.U16.to_be_bytes.step_spec (UScalar.cast .U16 len)
   simp only [lift, spec_ok] at ha
-  simp only [lift, bind_ok, core.str.Str.as_bytes]
+  simp only [lift, as_bytes_bind, bind_ok]
   apply spec_bind (real_concat _ (by simp [Array.to_slice, Real.kdf.HPKE_VERSION, ha]; simp [hpkeV1] at h; omega))
   intro v hv
   have hv' : v.deref.val = be16 (UScalar.cast .U16 len) ++ hpkeV1 ++ suite.val ++ label.val ++ info.val := by

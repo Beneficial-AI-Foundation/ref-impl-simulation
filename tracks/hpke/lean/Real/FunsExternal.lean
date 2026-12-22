@@ -12,6 +12,7 @@ set_option linter.unusedVariables false
 set_option linter.style.whitespace false
 set_option linter.style.setOption false
 set_option linter.style.longLine false
+set_option linter.internalConstructors false
 
 /- You can set the `maxHeartbeats` value with the `-max-heartbeats` CLI option -/
 set_option maxHeartbeats 200000
@@ -49,7 +50,7 @@ axiom core.fmt.builders.DebugStruct.field
     (core.fmt.builders.DebugStruct × core.fmt.builders.DebugStruct)))
 
 /-- [core::fmt::builders::{core::fmt::builders::DebugStruct<'a, 'b>}::finish]:
-    Source: '/rustc/library/core/src/fmt/builders.rs', lines 268:4-268:43
+    Source: '/rustc/library/core/src/fmt/builders.rs', lines 295:4-295:43
     Name pattern: [core::fmt::builders::{core::fmt::builders::DebugStruct<'a, 'b>}::finish]
     Visibility: public -/
 @[rust_fun
@@ -61,7 +62,7 @@ axiom core.fmt.builders.DebugStruct.finish
     (core.fmt.builders.DebugStruct → core.fmt.builders.DebugStruct))
 
 /-- [core::fmt::{core::fmt::Formatter<'a>}::debug_struct]:
-    Source: '/rustc/library/core/src/fmt/mod.rs', lines 2448:4-2448:76
+    Source: '/rustc/library/core/src/fmt/mod.rs', lines 2557:4-2557:76
     Name pattern: [core::fmt::{core::fmt::Formatter<'a>}::debug_struct]
     Visibility: public -/
 @[rust_fun "core::fmt::{core::fmt::Formatter<'a>}::debug_struct"]
@@ -70,8 +71,19 @@ axiom core.fmt.Formatter.debug_struct
   core.fmt.Formatter → Str → Result (core.fmt.builders.DebugStruct ×
     (core.fmt.builders.DebugStruct → core.fmt.Formatter))
 
+/-- [core::fmt::{core::fmt::Formatter<'a>}::debug_c_like_enum_write_str]:
+    Source: '/rustc/library/core/src/fmt/mod.rs', lines 2669:4-2673:15
+    Name pattern: [core::fmt::{core::fmt::Formatter<'a>}::debug_c_like_enum_write_str]
+    Visibility: public -/
+@[rust_fun
+  "core::fmt::{core::fmt::Formatter<'a>}::debug_c_like_enum_write_str"]
+axiom core.fmt.Formatter.debug_c_like_enum_write_str
+  :
+  core.fmt.Formatter → Str → Std.Usize → Result ((core.result.Result Unit
+    core.fmt.Error) × core.fmt.Formatter)
+
 /-- [core::fmt::{impl core::fmt::Debug for str}::fmt]:
-    Source: '/rustc/library/core/src/fmt/mod.rs', lines 2917:4-2917:50
+    Source: '/rustc/library/core/src/fmt/mod.rs', lines 2918:4-2918:50
     Name pattern: [core::fmt::{core::fmt::Debug<str>}::fmt]
     Visibility: public -/
 @[rust_fun "core::fmt::{core::fmt::Debug<str>}::fmt"]
@@ -81,7 +93,7 @@ axiom Str.Insts.CoreFmtDebug.fmt
     core.fmt.Error) × core.fmt.Formatter)
 
 /-- [core::fmt::{impl core::fmt::Display for str}::fmt]:
-    Source: '/rustc/library/core/src/fmt/mod.rs', lines 2965:4-2965:50
+    Source: '/rustc/library/core/src/fmt/mod.rs', lines 2966:4-2966:50
     Name pattern: [core::fmt::{core::fmt::Display<str>}::fmt]
     Visibility: public -/
 @[rust_fun "core::fmt::{core::fmt::Display<str>}::fmt"]
@@ -108,18 +120,8 @@ def core.option.Option.unwrap_or_default
   | some x => ok x
   | none => defaultDefaultInst.default
 
-/-- [core::result::{core::result::Result<T, E>}::map]:
-    Source: '/rustc/library/core/src/result.rs', lines 832:4-834:53
-    Name pattern: [core::result::{core::result::Result<@T, @E>}::map]
-    Visibility: public -/
-@[rust_fun "core::result::{core::result::Result<@T, @E>}::map"]
-axiom core.result.Result.map
-  {T : Type} {E : Type} {U : Type} {F : Type} (opsfunctionFnOnceFTupleTUInst :
-  core.ops.function.FnOnce F T U) :
-  core.result.Result T E → F → Result (core.result.Result U E)
-
 /-- [core::slice::{impl core::default::Default for &'_0 [T]}::default]:
-    Source: '/rustc/library/core/src/slice/mod.rs', lines 5655:4-5655:24
+    Source: '/rustc/library/core/src/slice/mod.rs', lines 5698:4-5698:24
     Name pattern: [core::slice::{core::default::Default<&'0 [@T]>}::default]
     Visibility: public -/
 @[rust_fun "core::slice::{core::default::Default<&'0 [@T]>}::default"]
@@ -127,14 +129,14 @@ def Shared0Slice.Insts.CoreDefaultDefault.default
   (T : Type) : Result (Slice T) := ok (Slice.new T)
 
 /-- [core::str::{str}::as_bytes]:
-    Source: '/rustc/library/core/src/str/mod.rs', lines 514:4-514:41
+    Source: '/rustc/library/core/src/str/mod.rs', lines 515:4-515:41
     Name pattern: [core::str::{str}::as_bytes]
     Visibility: public -/
 @[rust_fun "core::str::{str}::as_bytes"]
 def core.str.Str.as_bytes (s : Str) : Result (Slice Std.U8) := ok s
 
 /-- [alloc::fmt::format]:
-    Source: '/rustc/library/alloc/src/fmt.rs', lines 651:0-651:52
+    Source: '/rustc/library/alloc/src/fmt.rs', lines 652:0-652:52
     Name pattern: [alloc::fmt::format]
     Visibility: public -/
 @[rust_fun "alloc::fmt::format"]
@@ -167,14 +169,14 @@ def Slice.Insts.AllocSliceJoinShared0SliceVec.join
   Real.vecOfList flat'.val
 
 /-- [alloc::str::{str}::to_lowercase]:
-    Source: '/rustc/library/alloc/src/str.rs', lines 441:4-441:40
+    Source: '/rustc/library/alloc/src/str.rs', lines 457:4-457:40
     Name pattern: [alloc::str::{str}::to_lowercase]
     Visibility: public -/
 @[rust_fun "alloc::str::{str}::to_lowercase"]
 axiom alloc.str.Str.to_lowercase : Str → Result String
 
 /-- [alloc::string::{impl core::cmp::PartialEq<alloc::string::String> for alloc::string::String}::eq]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 350:9-350:18
+    Source: '/rustc/library/alloc/src/string.rs', lines 354:9-354:18
     Name pattern: [alloc::string::{core::cmp::PartialEq<alloc::string::String, alloc::string::String>}::eq]
     Visibility: public -/
 @[rust_fun
@@ -183,14 +185,14 @@ axiom alloc.string.String.Insts.CoreCmpPartialEqString.eq
   : String → String → Result Bool
 
 /-- [alloc::string::{impl core::clone::Clone for alloc::string::String}::clone]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 2425:4-2425:27
+    Source: '/rustc/library/alloc/src/string.rs', lines 2433:4-2433:27
     Name pattern: [alloc::string::{core::clone::Clone<alloc::string::String>}::clone]
     Visibility: public -/
 @[rust_fun "alloc::string::{core::clone::Clone<alloc::string::String>}::clone"]
 axiom alloc.string.String.Insts.CoreCloneClone.clone : String → Result String
 
 /-- [alloc::string::{impl core::fmt::Display for alloc::string::String}::fmt]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 2785:4-2785:60
+    Source: '/rustc/library/alloc/src/string.rs', lines 2835:4-2835:60
     Name pattern: [alloc::string::{core::fmt::Display<alloc::string::String>}::fmt]
     Visibility: public -/
 @[rust_fun "alloc::string::{core::fmt::Display<alloc::string::String>}::fmt"]
@@ -200,7 +202,7 @@ axiom alloc.string.String.Insts.CoreFmtDisplay.fmt
     core.fmt.Error) × core.fmt.Formatter)
 
 /-- [alloc::string::{impl core::fmt::Debug for alloc::string::String}::fmt]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 2793:4-2793:60
+    Source: '/rustc/library/alloc/src/string.rs', lines 2843:4-2843:60
     Name pattern: [alloc::string::{core::fmt::Debug<alloc::string::String>}::fmt]
     Visibility: public -/
 @[rust_fun "alloc::string::{core::fmt::Debug<alloc::string::String>}::fmt"]
@@ -210,7 +212,7 @@ axiom alloc.string.String.Insts.CoreFmtDebug.fmt
     core.fmt.Error) × core.fmt.Formatter)
 
 /-- [alloc::string::{impl core::ops::deref::Deref<str> for alloc::string::String}::deref]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 2896:4-2896:27
+    Source: '/rustc/library/alloc/src/string.rs', lines 2946:4-2946:27
     Name pattern: [alloc::string::{core::ops::deref::Deref<alloc::string::String, str>}::deref]
     Visibility: public -/
 @[rust_fun
@@ -219,7 +221,7 @@ axiom alloc.string.String.Insts.CoreOpsDerefDerefStr.deref
   : String → Result Str
 
 /-- [alloc::string::{impl alloc::string::ToString for T}::to_string]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 2965:4-2965:33
+    Source: '/rustc/library/alloc/src/string.rs', lines 3015:4-3015:33
     Name pattern: [alloc::string::{alloc::string::ToString<@T>}::to_string]
     Visibility: public -/
 @[rust_fun "alloc::string::{alloc::string::ToString<@T>}::to_string"]
@@ -231,7 +233,7 @@ def alloc.string.ToString.Blanket.to_string
   ok Real.fmtString
 
 /-- [alloc::vec::{alloc::vec::Vec<T>}::as_slice]:
-    Source: '/rustc/library/alloc/src/vec/mod.rs', lines 1856:4-1856:40
+    Source: '/rustc/library/alloc/src/vec/mod.rs', lines 1773:4-1773:40
     Name pattern: [alloc::vec::{alloc::vec::Vec<@T>}::as_slice]
     Visibility: public -/
 @[rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::as_slice"]
@@ -239,13 +241,13 @@ def alloc.vec.Vec.as_slice
   {T : Type} (A : Type) (v : alloc.vec.Vec T) : Result (Slice T) := ok (alloc.vec.Vec.deref v)
 
 /-- [alloc::vec::{impl core::default::Default for alloc::vec::Vec<T>}::default]:
-    Source: '/rustc/library/alloc/src/vec/mod.rs', lines 4417:4-4417:26
+    Source: '/rustc/library/alloc/src/vec/mod.rs', lines 4616:4-4616:26
     Name pattern: [alloc::vec::{core::default::Default<alloc::vec::Vec<@T>>}::default]
     Visibility: public -/
 @[rust_fun
   "alloc::vec::{core::default::Default<alloc::vec::Vec<@T>>}::default"]
 axiom alloc.vec.Vec.Insts.CoreDefaultDefault.default
-  (T : Type) : Result (alloc.vec.Vec T)
+  (T : Type _) : Result (alloc.vec.Vec T)
 
 /-- [hpke_rs_crypto::error::{impl core::fmt::Display for hpke_rs_crypto::error::Error}::fmt]:
     Source: 'traits/src/error.rs', lines 55:4-55:72
@@ -264,9 +266,9 @@ axiom hpke_rs_crypto.error.Error.Insts.CoreFmtDisplay.fmt
     Visibility: public -/
 @[trait_default, rust_fun "hpke_rs_crypto::HpkeCrypto::kdf_digest_length"]
 axiom hpke_rs_crypto.HpkeCrypto.kdf_digest_length.default
-  {Self : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (HpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Self Clause0_HpkePrng
+  {Self : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (HpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Self Clause0_HpkePrng
   Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error) :
   hpke_rs_crypto.types.KdfAlgorithm → Result Std.Usize
 
@@ -276,9 +278,9 @@ axiom hpke_rs_crypto.HpkeCrypto.kdf_digest_length.default
     Visibility: public -/
 @[trait_default, rust_fun "hpke_rs_crypto::HpkeCrypto::aead_key_length"]
 axiom hpke_rs_crypto.HpkeCrypto.aead_key_length.default
-  {Self : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (HpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Self Clause0_HpkePrng
+  {Self : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (HpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Self Clause0_HpkePrng
   Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error) :
   hpke_rs_crypto.types.AeadAlgorithm → Result Std.Usize
 
@@ -288,9 +290,9 @@ axiom hpke_rs_crypto.HpkeCrypto.aead_key_length.default
     Visibility: public -/
 @[trait_default, rust_fun "hpke_rs_crypto::HpkeCrypto::aead_nonce_length"]
 axiom hpke_rs_crypto.HpkeCrypto.aead_nonce_length.default
-  {Self : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (HpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Self Clause0_HpkePrng
+  {Self : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (HpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Self Clause0_HpkePrng
   Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error) :
   hpke_rs_crypto.types.AeadAlgorithm → Result Std.Usize
 
@@ -315,11 +317,11 @@ axiom Bool.Insts.CoreConvertFromChoice.from : subtle.Choice → Result Bool
     Visibility: public -/
 @[rust_fun "subtle::{subtle::ConstantTimeEq<[@T]>}::ct_eq"]
 axiom Slice.Insts.SubtleConstantTimeEq.ct_eq
-  {T : Type} (ConstantTimeEqInst : subtle.ConstantTimeEq T) :
+  {T : Type _} (ConstantTimeEqInst : subtle.ConstantTimeEq T) :
   Slice T → Slice T → Result subtle.Choice
 
 /-- [subtle::{impl subtle::ConstantTimeEq for u8}::ct_eq]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 348:12-348:51
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 348:12-348:51; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 370:0-370:34
     Name pattern: [subtle::{subtle::ConstantTimeEq<u8>}::ct_eq]
     Visibility: public -/
 @[rust_fun "subtle::{subtle::ConstantTimeEq<u8>}::ct_eq"]
@@ -332,7 +334,8 @@ axiom U8.Insts.SubtleConstantTimeEq.ct_eq
     Visibility: public -/
 @[rust_fun "zeroize::{zeroize::Zeroize<@Z>}::zeroize"]
 axiom zeroize.Zeroize.Blanket.zeroize
-  {Z : Type} (DefaultIsZeroesInst : zeroize.DefaultIsZeroes Z) : Z → Result Z
+  {Z : Type _} (DefaultIsZeroesInst : zeroize.DefaultIsZeroes Z) :
+  Z → Result Z
 
 /-- [zeroize::{impl zeroize::Zeroize for alloc::vec::Vec<Z>}::zeroize]:
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.1/src/lib.rs', lines 520:4-520:25
@@ -340,7 +343,7 @@ axiom zeroize.Zeroize.Blanket.zeroize
     Visibility: public -/
 @[rust_fun "zeroize::{zeroize::Zeroize<alloc::vec::Vec<@Z>>}::zeroize"]
 axiom alloc.vec.Vec.Insts.ZeroizeZeroize.zeroize
-  {Z : Type} (ZeroizeInst : zeroize.Zeroize Z) :
+  {Z : Type _} (ZeroizeInst : zeroize.Zeroize Z) :
   alloc.vec.Vec Z → Result (alloc.vec.Vec Z)
 
 /-- [zeroize::__internal::{impl zeroize::__internal::AssertZeroize for T}::zeroize_or_on_drop]:
@@ -350,7 +353,7 @@ axiom alloc.vec.Vec.Insts.ZeroizeZeroize.zeroize
 @[rust_fun
   "zeroize::__internal::{zeroize::__internal::AssertZeroize<@T>}::zeroize_or_on_drop"]
 axiom zeroize.__internal.AssertZeroize.Blanket.zeroize_or_on_drop
-  {T : Type} (ZeroizeInst : zeroize.Zeroize T) : T → Result T
+  {T : Type _} (ZeroizeInst : zeroize.Zeroize T) : T → Result T
 
 /-- [hpke_rs::{impl core::fmt::Debug for hpke_rs::HpkePrivateKey}::fmt]:
     Source: 'src/lib.rs', lines 937:4-941:5

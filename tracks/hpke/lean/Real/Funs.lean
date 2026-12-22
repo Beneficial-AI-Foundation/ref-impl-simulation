@@ -12,6 +12,7 @@ set_option linter.unusedVariables false
 set_option linter.style.whitespace false
 set_option linter.style.setOption false
 set_option linter.style.longLine false
+set_option linter.internalConstructors false
 
 /- You can set the `maxHeartbeats` value with the `-max-heartbeats` CLI option -/
 set_option maxHeartbeats 200000
@@ -28,12 +29,12 @@ namespace Real
     Source: '/rustc/library/core/src/borrow.rs', lines 229:0-229:38
     Name pattern: [core::borrow::Borrow<&'0 @T, @T>] -/
 @[reducible, rust_trait_impl "core::borrow::Borrow<&'0 @T, @T>"]
-def Shared0T.Insts.CoreBorrowBorrow (T : Type) : core.borrow.Borrow T T := {
+def Shared0T.Insts.CoreBorrowBorrow (T : Type _) : core.borrow.Borrow T T := {
   borrow := Shared0T.Insts.CoreBorrowBorrow.borrow
 }
 
 /-- Trait implementation: [core::fmt::{impl core::fmt::Debug for str}]
-    Source: '/rustc/library/core/src/fmt/mod.rs', lines 2916:0-2916:18
+    Source: '/rustc/library/core/src/fmt/mod.rs', lines 2917:0-2917:18
     Name pattern: [core::fmt::Debug<str>] -/
 @[reducible, rust_trait_impl "core::fmt::Debug<str>"]
 def Str.Insts.CoreFmtDebug : core.fmt.Debug Str := {
@@ -41,7 +42,7 @@ def Str.Insts.CoreFmtDebug : core.fmt.Debug Str := {
 }
 
 /-- Trait implementation: [core::fmt::{impl core::fmt::Display for str}]
-    Source: '/rustc/library/core/src/fmt/mod.rs', lines 2964:0-2964:20
+    Source: '/rustc/library/core/src/fmt/mod.rs', lines 2965:0-2965:20
     Name pattern: [core::fmt::Display<str>] -/
 @[reducible, rust_trait_impl "core::fmt::Display<str>"]
 def Str.Insts.CoreFmtDisplay : core.fmt.Display Str := {
@@ -49,10 +50,10 @@ def Str.Insts.CoreFmtDisplay : core.fmt.Display Str := {
 }
 
 /-- Trait implementation: [core::slice::{impl core::default::Default for &'_0 [T]}]
-    Source: '/rustc/library/core/src/slice/mod.rs', lines 5653:0-5653:30
+    Source: '/rustc/library/core/src/slice/mod.rs', lines 5696:0-5696:30
     Name pattern: [core::default::Default<&'0 [@T]>] -/
 @[reducible, rust_trait_impl "core::default::Default<&'0 [@T]>"]
-def Shared0Slice.Insts.CoreDefaultDefault (T : Type) : core.default.Default
+def Shared0Slice.Insts.CoreDefaultDefault (T : Type _) : core.default.Default
   (Slice T) := {
   default := Shared0Slice.Insts.CoreDefaultDefault.default T
 }
@@ -62,7 +63,7 @@ def Shared0Slice.Insts.CoreDefaultDefault (T : Type) : core.default.Default
     Name pattern: [alloc::slice::Join<[@V], &'0 [@T], alloc::vec::Vec<@T>>] -/
 @[reducible, rust_trait_impl
   "alloc::slice::Join<[@V], &'0 [@T], alloc::vec::Vec<@T>>"]
-def Slice.Insts.AllocSliceJoinShared0SliceVec {T : Type} {V : Type}
+def Slice.Insts.AllocSliceJoinShared0SliceVec {T : Type _} {V : Type _}
   (corecloneCloneInst : core.clone.Clone T) (coreborrowBorrowVSliceInst :
   core.borrow.Borrow V (Slice T)) : alloc.slice.Join (Slice V) (Slice T)
   (alloc.vec.Vec T) := {
@@ -71,7 +72,7 @@ def Slice.Insts.AllocSliceJoinShared0SliceVec {T : Type} {V : Type}
 }
 
 /-- Trait implementation: [alloc::string::{impl core::cmp::PartialEq<alloc::string::String> for alloc::string::String}]
-    Source: '/rustc/library/alloc/src/string.rs', lines 350:9-350:18
+    Source: '/rustc/library/alloc/src/string.rs', lines 354:9-354:18
     Name pattern: [core::cmp::PartialEq<alloc::string::String, alloc::string::String>] -/
 @[reducible, rust_trait_impl
   "core::cmp::PartialEq<alloc::string::String, alloc::string::String>"]
@@ -81,7 +82,7 @@ def alloc.string.String.Insts.CoreCmpPartialEqString : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [alloc::string::{impl core::fmt::Display for alloc::string::String}]
-    Source: '/rustc/library/alloc/src/string.rs', lines 2783:0-2783:28
+    Source: '/rustc/library/alloc/src/string.rs', lines 2833:0-2833:28
     Name pattern: [core::fmt::Display<alloc::string::String>] -/
 @[reducible, rust_trait_impl "core::fmt::Display<alloc::string::String>"]
 def alloc.string.String.Insts.CoreFmtDisplay : core.fmt.Display String := {
@@ -89,7 +90,7 @@ def alloc.string.String.Insts.CoreFmtDisplay : core.fmt.Display String := {
 }
 
 /-- Trait implementation: [alloc::string::{impl core::fmt::Debug for alloc::string::String}]
-    Source: '/rustc/library/alloc/src/string.rs', lines 2791:0-2791:26
+    Source: '/rustc/library/alloc/src/string.rs', lines 2841:0-2841:26
     Name pattern: [core::fmt::Debug<alloc::string::String>] -/
 @[reducible, rust_trait_impl "core::fmt::Debug<alloc::string::String>"]
 def alloc.string.String.Insts.CoreFmtDebug : core.fmt.Debug String := {
@@ -118,25 +119,45 @@ def hpke_rs_crypto.types.KemAlgorithm.Insts.CoreFmtDebug.fmt
   := do
   match self with
   | hpke_rs_crypto.types.KemAlgorithm.DhKemP256 =>
-    core.fmt.Formatter.write_str f (toStr "DhKemP256")
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "DhKemP256 DhKemP384 DhKemP521 DhKemK256 DhKem25519 DhKem448 XWingDraft06Obsolete XWingDraft06 MlKem768 MlKem1024")
+      0#usize
   | hpke_rs_crypto.types.KemAlgorithm.DhKemP384 =>
-    core.fmt.Formatter.write_str f (toStr "DhKemP384")
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "DhKemP256 DhKemP384 DhKemP521 DhKemK256 DhKem25519 DhKem448 XWingDraft06Obsolete XWingDraft06 MlKem768 MlKem1024")
+      10#usize
   | hpke_rs_crypto.types.KemAlgorithm.DhKemP521 =>
-    core.fmt.Formatter.write_str f (toStr "DhKemP521")
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "DhKemP256 DhKemP384 DhKemP521 DhKemK256 DhKem25519 DhKem448 XWingDraft06Obsolete XWingDraft06 MlKem768 MlKem1024")
+      20#usize
   | hpke_rs_crypto.types.KemAlgorithm.DhKemK256 =>
-    core.fmt.Formatter.write_str f (toStr "DhKemK256")
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "DhKemP256 DhKemP384 DhKemP521 DhKemK256 DhKem25519 DhKem448 XWingDraft06Obsolete XWingDraft06 MlKem768 MlKem1024")
+      30#usize
   | hpke_rs_crypto.types.KemAlgorithm.DhKem25519 =>
-    core.fmt.Formatter.write_str f (toStr "DhKem25519")
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "DhKemP256 DhKemP384 DhKemP521 DhKemK256 DhKem25519 DhKem448 XWingDraft06Obsolete XWingDraft06 MlKem768 MlKem1024")
+      40#usize
   | hpke_rs_crypto.types.KemAlgorithm.DhKem448 =>
-    core.fmt.Formatter.write_str f (toStr "DhKem448")
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "DhKemP256 DhKemP384 DhKemP521 DhKemK256 DhKem25519 DhKem448 XWingDraft06Obsolete XWingDraft06 MlKem768 MlKem1024")
+      51#usize
   | hpke_rs_crypto.types.KemAlgorithm.XWingDraft06Obsolete =>
-    core.fmt.Formatter.write_str f (toStr "XWingDraft06Obsolete")
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "DhKemP256 DhKemP384 DhKemP521 DhKemK256 DhKem25519 DhKem448 XWingDraft06Obsolete XWingDraft06 MlKem768 MlKem1024")
+      60#usize
   | hpke_rs_crypto.types.KemAlgorithm.XWingDraft06 =>
-    core.fmt.Formatter.write_str f (toStr "XWingDraft06")
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "DhKemP256 DhKemP384 DhKemP521 DhKemK256 DhKem25519 DhKem448 XWingDraft06Obsolete XWingDraft06 MlKem768 MlKem1024")
+      81#usize
   | hpke_rs_crypto.types.KemAlgorithm.MlKem768 =>
-    core.fmt.Formatter.write_str f (toStr "MlKem768")
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "DhKemP256 DhKemP384 DhKemP521 DhKemK256 DhKem25519 DhKem448 XWingDraft06Obsolete XWingDraft06 MlKem768 MlKem1024")
+      94#usize
   | hpke_rs_crypto.types.KemAlgorithm.MlKem1024 =>
-    core.fmt.Formatter.write_str f (toStr "MlKem1024")
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "DhKemP256 DhKemP384 DhKemP521 DhKemK256 DhKem25519 DhKem448 XWingDraft06Obsolete XWingDraft06 MlKem768 MlKem1024")
+      103#usize
 
 /-- Trait implementation: [hpke_rs_crypto::types::{impl core::fmt::Debug for hpke_rs_crypto::types::KemAlgorithm}]
     Source: 'traits/src/types.rs', lines 13:33-13:38
@@ -435,7 +456,7 @@ def Bool.Insts.CoreConvertFromChoice : core.convert.From Bool subtle.Choice
 }
 
 /-- Trait implementation: [subtle::{impl subtle::ConstantTimeEq for u8}]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 346:8-346:36
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 346:8-346:36; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 370:0-370:34
     Name pattern: [subtle::ConstantTimeEq<u8>] -/
 @[reducible, rust_trait_impl "subtle::ConstantTimeEq<u8>"]
 def U8.Insts.SubtleConstantTimeEq : subtle.ConstantTimeEq Std.U8 := {
@@ -446,13 +467,13 @@ def U8.Insts.SubtleConstantTimeEq : subtle.ConstantTimeEq Std.U8 := {
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.1/src/lib.rs', lines 270:0-272:23
     Name pattern: [zeroize::Zeroize<@Z>] -/
 @[reducible, rust_trait_impl "zeroize::Zeroize<@Z>"]
-def zeroize.Zeroize.Blanket {Z : Type} (DefaultIsZeroesInst :
+def zeroize.Zeroize.Blanket {Z : Type _} (DefaultIsZeroesInst :
   zeroize.DefaultIsZeroes Z) : zeroize.Zeroize Z := {
   zeroize := zeroize.Zeroize.Blanket.zeroize DefaultIsZeroesInst
 }
 
 /-- Trait implementation: [zeroize::{impl zeroize::DefaultIsZeroes for u8}]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.1/src/lib.rs', lines 281:10-281:40
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.1/src/lib.rs', lines 281:10-281:40; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.1/src/lib.rs', lines 286:0-291:1
     Name pattern: [zeroize::DefaultIsZeroes<u8>] -/
 @[reducible, rust_trait_impl "zeroize::DefaultIsZeroes<u8>"]
 def U8.Insts.ZeroizeDefaultIsZeroes : zeroize.DefaultIsZeroes Std.U8 := {
@@ -461,7 +482,7 @@ def U8.Insts.ZeroizeDefaultIsZeroes : zeroize.DefaultIsZeroes Std.U8 := {
 }
 
 /-- Trait implementation: [zeroize::{impl zeroize::DefaultIsZeroes for u64}]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.1/src/lib.rs', lines 281:10-281:40
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.1/src/lib.rs', lines 281:10-281:40; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.1/src/lib.rs', lines 286:0-291:1
     Name pattern: [zeroize::DefaultIsZeroes<u64>] -/
 @[reducible, rust_trait_impl "zeroize::DefaultIsZeroes<u64>"]
 def U64.Insts.ZeroizeDefaultIsZeroes : zeroize.DefaultIsZeroes Std.U64 := {
@@ -473,7 +494,7 @@ def U64.Insts.ZeroizeDefaultIsZeroes : zeroize.DefaultIsZeroes Std.U64 := {
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.1/src/lib.rs', lines 512:0-514:15
     Name pattern: [zeroize::Zeroize<alloc::vec::Vec<@Z>>] -/
 @[reducible, rust_trait_impl "zeroize::Zeroize<alloc::vec::Vec<@Z>>"]
-def alloc.vec.Vec.Insts.ZeroizeZeroize {Z : Type} (ZeroizeInst :
+def alloc.vec.Vec.Insts.ZeroizeZeroize {Z : Type _} (ZeroizeInst :
   zeroize.Zeroize Z) : zeroize.Zeroize (alloc.vec.Vec Z) := {
   zeroize := alloc.vec.Vec.Insts.ZeroizeZeroize.zeroize ZeroizeInst
 }
@@ -500,9 +521,9 @@ def kdf.HPKE_VERSION : Slice Std.U8 :=
 /-- [hpke_rs::kdf::labeled_expand]:
     Source: 'src/kdf.rs', lines 20:0-35:1 -/
 def kdf.labeled_expand
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (alg : hpke_rs_crypto.types.KdfAlgorithm) (prk : Slice Std.U8)
   (suite_id : Slice Std.U8) (label : Str) (info : Slice Std.U8)
@@ -530,9 +551,9 @@ def kdf.labeled_expand
 /-- [hpke_rs::kdf::labeled_extract]:
     Source: 'src/kdf.rs', lines 9:0-18:1 -/
 def kdf.labeled_extract
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (alg : hpke_rs_crypto.types.KdfAlgorithm) (salt : Slice Std.U8)
   (suite_id : Slice Std.U8) (label : Str) (ikm : Slice Std.U8) :
@@ -549,9 +570,9 @@ def kdf.labeled_extract
 /-- [hpke_rs::dh_kem::extract_and_expand]:
     Source: 'src/dh_kem.rs', lines 13:0-28:1 -/
 def dh_kem.extract_and_expand
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (alg : hpke_rs_crypto.types.KemAlgorithm) (pk : alloc.vec.Vec Std.U8)
   (kem_context : Slice Std.U8) (suite_id : Slice Std.U8) :
@@ -602,9 +623,9 @@ def kem.PrivateKey.Insts.CoreOpsDropDrop.drop
 /-- [hpke_rs::dh_kem::key_gen]:
     Source: 'src/dh_kem.rs', lines 45:0-51:1 -/
 def dh_kem.key_gen
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (alg : hpke_rs_crypto.types.KemAlgorithm) (prng : Clause0_HpkePrng) :
   Result ((core.result.Result (kem.PrivateKey × (alloc.vec.Vec Std.U8))
@@ -627,9 +648,9 @@ def dh_kem.key_gen
     Source: 'src/dh_kem.rs', lines 82:12-104:13 -/
 @[rust_loop_body]
 def dh_kem.derive_key_pair_loop0.body
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (suite_id : Slice Std.U8) (dkp_prk : alloc.vec.Vec Std.U8) (ctr : Std.U8) :
   Result (ControlFlow Std.U8 (core.result.Result kem.PrivateKey
@@ -686,9 +707,9 @@ def dh_kem.derive_key_pair_loop0.body
     Source: 'src/dh_kem.rs', lines 82:12-104:13 -/
 @[rust_loop]
 def dh_kem.derive_key_pair_loop0
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (suite_id : Slice Std.U8) (dkp_prk : alloc.vec.Vec Std.U8) (ctr : Std.U8) :
   Result (core.result.Result kem.PrivateKey hpke_rs_crypto.error.Error)
@@ -702,9 +723,9 @@ def dh_kem.derive_key_pair_loop0
     Source: 'src/dh_kem.rs', lines 82:12-104:13 -/
 @[rust_loop_body]
 def dh_kem.derive_key_pair_loop1.body
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (suite_id : Slice Std.U8) (dkp_prk : alloc.vec.Vec Std.U8) (ctr : Std.U8) :
   Result (ControlFlow Std.U8 (core.result.Result kem.PrivateKey
@@ -761,9 +782,9 @@ def dh_kem.derive_key_pair_loop1.body
     Source: 'src/dh_kem.rs', lines 82:12-104:13 -/
 @[rust_loop]
 def dh_kem.derive_key_pair_loop1
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (suite_id : Slice Std.U8) (dkp_prk : alloc.vec.Vec Std.U8) (ctr : Std.U8) :
   Result (core.result.Result kem.PrivateKey hpke_rs_crypto.error.Error)
@@ -777,9 +798,9 @@ def dh_kem.derive_key_pair_loop1
     Source: 'src/dh_kem.rs', lines 82:12-104:13 -/
 @[rust_loop_body]
 def dh_kem.derive_key_pair_loop2.body
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (suite_id : Slice Std.U8) (dkp_prk : alloc.vec.Vec Std.U8) (ctr : Std.U8) :
   Result (ControlFlow Std.U8 (core.result.Result kem.PrivateKey
@@ -836,9 +857,9 @@ def dh_kem.derive_key_pair_loop2.body
     Source: 'src/dh_kem.rs', lines 82:12-104:13 -/
 @[rust_loop]
 def dh_kem.derive_key_pair_loop2
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (suite_id : Slice Std.U8) (dkp_prk : alloc.vec.Vec Std.U8) (ctr : Std.U8) :
   Result (core.result.Result kem.PrivateKey hpke_rs_crypto.error.Error)
@@ -852,9 +873,9 @@ def dh_kem.derive_key_pair_loop2
     Source: 'src/dh_kem.rs', lines 82:12-104:13 -/
 @[rust_loop_body]
 def dh_kem.derive_key_pair_loop3.body
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (suite_id : Slice Std.U8) (dkp_prk : alloc.vec.Vec Std.U8) (ctr : Std.U8) :
   Result (ControlFlow Std.U8 (core.result.Result kem.PrivateKey
@@ -911,9 +932,9 @@ def dh_kem.derive_key_pair_loop3.body
     Source: 'src/dh_kem.rs', lines 82:12-104:13 -/
 @[rust_loop]
 def dh_kem.derive_key_pair_loop3
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (suite_id : Slice Std.U8) (dkp_prk : alloc.vec.Vec Std.U8) (ctr : Std.U8) :
   Result (core.result.Result kem.PrivateKey hpke_rs_crypto.error.Error)
@@ -926,9 +947,9 @@ def dh_kem.derive_key_pair_loop3
 /-- [hpke_rs::dh_kem::derive_key_pair]:
     Source: 'src/dh_kem.rs', lines 53:0-111:1 -/
 def dh_kem.derive_key_pair
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (alg : hpke_rs_crypto.types.KemAlgorithm) (suite_id : Slice Std.U8)
   (ikm : Slice Std.U8) :
@@ -1093,9 +1114,9 @@ def dh_kem.derive_key_pair
 /-- [hpke_rs::dh_kem::encaps]:
     Source: 'src/dh_kem.rs', lines 113:0-129:1 -/
 def dh_kem.encaps
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (alg : hpke_rs_crypto.types.KemAlgorithm) (pk_r : Slice Std.U8)
   (suite_id : Slice Std.U8) (randomness : Slice Std.U8) :
@@ -1147,9 +1168,9 @@ def dh_kem.encaps
 /-- [hpke_rs::dh_kem::decaps]:
     Source: 'src/dh_kem.rs', lines 131:0-144:1 -/
 def dh_kem.decaps
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (alg : hpke_rs_crypto.types.KemAlgorithm) (enc : Slice Std.U8)
   (sk_r : Slice Std.U8) (suite_id : Slice Std.U8) :
@@ -1185,9 +1206,9 @@ def dh_kem.decaps
 /-- [hpke_rs::dh_kem::auth_encaps]:
     Source: 'src/dh_kem.rs', lines 146:0-168:1 -/
 def dh_kem.auth_encaps
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (alg : hpke_rs_crypto.types.KemAlgorithm) (pk_r : Slice Std.U8)
   (sk_s : Slice Std.U8) (suite_id : Slice Std.U8) (randomness : Slice Std.U8) :
@@ -1262,9 +1283,9 @@ def dh_kem.auth_encaps
 /-- [hpke_rs::dh_kem::auth_decaps]:
     Source: 'src/dh_kem.rs', lines 170:0-188:1 -/
 def dh_kem.auth_decaps
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (alg : hpke_rs_crypto.types.KemAlgorithm) (enc : Slice Std.U8)
   (sk_r : Slice Std.U8) (pk_s : Slice Std.U8) (suite_id : Slice Std.U8) :
@@ -1338,9 +1359,9 @@ def kem.ciphersuite
 /-- [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::rng]:
     Source: 'src/lib.rs', lines 850:4-852:5 -/
 def Hpke.rng
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (self : Hpke Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) :
@@ -1351,13 +1372,13 @@ def Hpke.rng
   let back := fun t => { self with prng := t }
   ok (self.prng, back)
 
-/-- [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::random::{impl core::ops::function::FnOnce<(!,), hpke_rs::HpkeError> for hpke_rs::{hpke_rs::Hpke<Crypto>[TraitClause0]}::random::{closure}<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::call_once]:
+/-- [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::random::{impl core::ops::function::FnOnce<(!,), hpke_rs::HpkeError> for hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::random::{closure}<'_0, Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::call_once]:
     Source: 'src/lib.rs', lines 844:21-844:58 -/
 def
   Hpke.random.closure.Insts.CoreOpsFunctionFnOnceTupleNeverHpkeError.call_once
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (c : Hpke.random.closure Crypto Clause0_HpkePrng
   Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
@@ -1366,12 +1387,12 @@ def
   := do
   ok HpkeError.InsufficientRandomness
 
-/-- Trait implementation: [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::random::{impl core::ops::function::FnOnce<(!,), hpke_rs::HpkeError> for hpke_rs::{hpke_rs::Hpke<Crypto>[TraitClause0]}::random::{closure}<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}]
+/-- Trait implementation: [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::random::{impl core::ops::function::FnOnce<(!,), hpke_rs::HpkeError> for hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::random::{closure}<'_0, Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}]
     Source: 'src/lib.rs', lines 844:21-844:58 -/
 @[reducible]
 def Hpke.random.closure.Insts.CoreOpsFunctionFnOnceTupleNeverHpkeError {Crypto
-  : Type} {Clause0_HpkePrng : Type} {Clause0_Clause3_Clause1_Clause0_Error :
-  Type} {Clause0_Clause4_Error : Type} (hpke_rs_cryptoHpkeCryptoInst :
+  : Type _} {Clause0_HpkePrng : Type _} {Clause0_Clause3_Clause1_Clause0_Error
+  : Type _} {Clause0_Clause4_Error : Type _} (hpke_rs_cryptoHpkeCryptoInst :
   hpke_rs_crypto.HpkeCrypto Crypto Clause0_HpkePrng
   Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error) :
   core.ops.function.FnOnce (Hpke.random.closure Crypto Clause0_HpkePrng
@@ -1385,9 +1406,9 @@ def Hpke.random.closure.Insts.CoreOpsFunctionFnOnceTupleNeverHpkeError {Crypto
 /-- [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::random]:
     Source: 'src/lib.rs', lines 835:4-847:5 -/
 def Hpke.random
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (self : Hpke Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) (len : Std.Usize) :
@@ -1395,7 +1416,7 @@ def Hpke.random
     Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
     Clause0_Clause4_Error))
   := do
-  let out ← alloc.vec.from_elem core.clone.CloneU8 0#u8 len
+  let out ← alloc.vec.from_elem_global core.clone.CloneU8 0#u8 len
   let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut out)
   let (r, prng, s1) ←
     hpke_rs_cryptoHpkeCryptoInst.rand_coreCryptoRngInst.RngInst.TryRngSelfNeverInst.try_fill_bytes
@@ -1415,12 +1436,12 @@ def Hpke.random
         (alloc.vec.Vec Std.U8) (core.convert.FromSame HpkeError) residual
     ok (r2, { self with prng })
 
-/-- [hpke_rs::kem::encaps::{impl core::ops::function::FnOnce<(hpke_rs::HpkeError,), hpke_rs_crypto::error::Error> for hpke_rs::kem::encaps::{closure}<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::call_once]:
+/-- [hpke_rs::kem::encaps::{impl core::ops::function::FnOnce<(hpke_rs::HpkeError,), hpke_rs_crypto::error::Error> for hpke_rs::kem::encaps::{closure}<'_0, '_1, Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::call_once]:
     Source: 'src/kem.rs', lines 32:25-32:58 -/
 def kem.encaps.closure.Insts.CoreOpsFunctionFnOnceTupleHpkeErrorError.call_once
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (c : kem.encaps.closure Crypto Clause0_HpkePrng
   Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
@@ -1429,12 +1450,12 @@ def kem.encaps.closure.Insts.CoreOpsFunctionFnOnceTupleHpkeErrorError.call_once
   := do
   ok hpke_rs_crypto.error.Error.InsufficientRandomness
 
-/-- Trait implementation: [hpke_rs::kem::encaps::{impl core::ops::function::FnOnce<(hpke_rs::HpkeError,), hpke_rs_crypto::error::Error> for hpke_rs::kem::encaps::{closure}<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}]
+/-- Trait implementation: [hpke_rs::kem::encaps::{impl core::ops::function::FnOnce<(hpke_rs::HpkeError,), hpke_rs_crypto::error::Error> for hpke_rs::kem::encaps::{closure}<'_0, '_1, Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}]
     Source: 'src/kem.rs', lines 32:25-32:58 -/
 @[reducible]
 def kem.encaps.closure.Insts.CoreOpsFunctionFnOnceTupleHpkeErrorError {Crypto :
-  Type} {Clause0_HpkePrng : Type} {Clause0_Clause3_Clause1_Clause0_Error :
-  Type} {Clause0_Clause4_Error : Type} (hpke_rs_cryptoHpkeCryptoInst :
+  Type _} {Clause0_HpkePrng : Type _} {Clause0_Clause3_Clause1_Clause0_Error :
+  Type _} {Clause0_Clause4_Error : Type _} (hpke_rs_cryptoHpkeCryptoInst :
   hpke_rs_crypto.HpkeCrypto Crypto Clause0_HpkePrng
   Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error) :
   core.ops.function.FnOnce (kem.encaps.closure Crypto Clause0_HpkePrng
@@ -1448,9 +1469,9 @@ def kem.encaps.closure.Insts.CoreOpsFunctionFnOnceTupleHpkeErrorError {Crypto :
 /-- [hpke_rs::kem::encaps]:
     Source: 'src/kem.rs', lines 18:0-41:1 -/
 def kem.encaps
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (hpke : Hpke Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) (pk_r : Slice Std.U8) :
@@ -1641,9 +1662,9 @@ def kem.encaps
 /-- [hpke_rs::kem::decaps]:
     Source: 'src/kem.rs', lines 43:0-61:1 -/
 def kem.decaps
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (alg : hpke_rs_crypto.types.KemAlgorithm) (enc : Slice Std.U8)
   (sk_r : Slice Std.U8) :
@@ -1693,13 +1714,13 @@ def kem.decaps
     hpke_rs_cryptoHpkeCryptoInst.kem_decaps
       hpke_rs_crypto.types.KemAlgorithm.MlKem1024 enc sk_r
 
-/-- [hpke_rs::kem::auth_encaps::{impl core::ops::function::FnOnce<(hpke_rs::HpkeError,), hpke_rs_crypto::error::Error> for hpke_rs::kem::auth_encaps::{closure}<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::call_once]:
+/-- [hpke_rs::kem::auth_encaps::{impl core::ops::function::FnOnce<(hpke_rs::HpkeError,), hpke_rs_crypto::error::Error> for hpke_rs::kem::auth_encaps::{closure}<'_0, '_1, '_2, Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::call_once]:
     Source: 'src/kem.rs', lines 78:25-78:58 -/
 def
   kem.auth_encaps.closure.Insts.CoreOpsFunctionFnOnceTupleHpkeErrorError.call_once
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (c : kem.auth_encaps.closure Crypto Clause0_HpkePrng
   Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
@@ -1708,13 +1729,13 @@ def
   := do
   ok hpke_rs_crypto.error.Error.InsufficientRandomness
 
-/-- Trait implementation: [hpke_rs::kem::auth_encaps::{impl core::ops::function::FnOnce<(hpke_rs::HpkeError,), hpke_rs_crypto::error::Error> for hpke_rs::kem::auth_encaps::{closure}<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}]
+/-- Trait implementation: [hpke_rs::kem::auth_encaps::{impl core::ops::function::FnOnce<(hpke_rs::HpkeError,), hpke_rs_crypto::error::Error> for hpke_rs::kem::auth_encaps::{closure}<'_0, '_1, '_2, Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}]
     Source: 'src/kem.rs', lines 78:25-78:58 -/
 @[reducible]
 def kem.auth_encaps.closure.Insts.CoreOpsFunctionFnOnceTupleHpkeErrorError
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   : core.ops.function.FnOnce (kem.auth_encaps.closure Crypto Clause0_HpkePrng
   Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error) HpkeError
@@ -1727,9 +1748,9 @@ def kem.auth_encaps.closure.Insts.CoreOpsFunctionFnOnceTupleHpkeErrorError
 /-- [hpke_rs::kem::auth_encaps]:
     Source: 'src/kem.rs', lines 63:0-87:1 -/
 def kem.auth_encaps
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (hpke : Hpke Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) (pk_r : Slice Std.U8) (sk_s : Slice Std.U8) :
@@ -1904,9 +1925,9 @@ def kem.auth_encaps
 /-- [hpke_rs::kem::auth_decaps]:
     Source: 'src/kem.rs', lines 89:0-110:1 -/
 def kem.auth_decaps
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (alg : hpke_rs_crypto.types.KemAlgorithm) (enc : Slice Std.U8)
   (sk_r : Slice Std.U8) (pk_s : Slice Std.U8) :
@@ -1956,13 +1977,13 @@ def kem.auth_decaps
     ok (core.result.Result.Err
       hpke_rs_crypto.error.Error.UnsupportedKemOperation)
 
-/-- [hpke_rs::kem::derive_key_pair::{impl core::ops::function::FnOnce<((alloc::vec::Vec<u8>, alloc::vec::Vec<u8>),), (alloc::vec::Vec<u8>, hpke_rs::kem::PrivateKey)> for hpke_rs::kem::derive_key_pair::{closure#1}<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::call_once]:
+/-- [hpke_rs::kem::derive_key_pair::{impl core::ops::function::FnOnce<((alloc::vec::Vec<u8>, alloc::vec::Vec<u8>),), (alloc::vec::Vec<u8>, hpke_rs::kem::PrivateKey)> for hpke_rs::kem::derive_key_pair::{closure#1}<'_0, Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::call_once]:
     Source: 'src/kem.rs', lines 159:55-159:86 -/
 def
   kem.derive_key_pair.closure_1.Insts.CoreOpsFunctionFnOnceTuplePairVecU8VecU8PairVecU8PrivateKey.call_once
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (c : kem.derive_key_pair.closure_1 Crypto Clause0_HpkePrng
   Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
@@ -1972,14 +1993,14 @@ def
   let (ek, dk) := tupled_args
   ok (ek, dk)
 
-/-- Trait implementation: [hpke_rs::kem::derive_key_pair::{impl core::ops::function::FnOnce<((alloc::vec::Vec<u8>, alloc::vec::Vec<u8>),), (alloc::vec::Vec<u8>, hpke_rs::kem::PrivateKey)> for hpke_rs::kem::derive_key_pair::{closure#1}<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}]
+/-- Trait implementation: [hpke_rs::kem::derive_key_pair::{impl core::ops::function::FnOnce<((alloc::vec::Vec<u8>, alloc::vec::Vec<u8>),), (alloc::vec::Vec<u8>, hpke_rs::kem::PrivateKey)> for hpke_rs::kem::derive_key_pair::{closure#1}<'_0, Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}]
     Source: 'src/kem.rs', lines 159:55-159:86 -/
 @[reducible]
 def
   kem.derive_key_pair.closure_1.Insts.CoreOpsFunctionFnOnceTuplePairVecU8VecU8PairVecU8PrivateKey
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   : core.ops.function.FnOnce (kem.derive_key_pair.closure_1 Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
@@ -1990,13 +2011,13 @@ def
     hpke_rs_cryptoHpkeCryptoInst
 }
 
-/-- [hpke_rs::kem::derive_key_pair::{impl core::ops::function::FnOnce<((alloc::vec::Vec<u8>, alloc::vec::Vec<u8>),), (alloc::vec::Vec<u8>, hpke_rs::kem::PrivateKey)> for hpke_rs::kem::derive_key_pair::{closure}<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::call_once]:
+/-- [hpke_rs::kem::derive_key_pair::{impl core::ops::function::FnOnce<((alloc::vec::Vec<u8>, alloc::vec::Vec<u8>),), (alloc::vec::Vec<u8>, hpke_rs::kem::PrivateKey)> for hpke_rs::kem::derive_key_pair::{closure}<'_0, Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::call_once]:
     Source: 'src/kem.rs', lines 155:55-155:86 -/
 def
   kem.derive_key_pair.closure.Insts.CoreOpsFunctionFnOnceTuplePairVecU8VecU8PairVecU8PrivateKey.call_once
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (c : kem.derive_key_pair.closure Crypto Clause0_HpkePrng
   Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
@@ -2006,14 +2027,14 @@ def
   let (ek, dk) := tupled_args
   ok (ek, dk)
 
-/-- Trait implementation: [hpke_rs::kem::derive_key_pair::{impl core::ops::function::FnOnce<((alloc::vec::Vec<u8>, alloc::vec::Vec<u8>),), (alloc::vec::Vec<u8>, hpke_rs::kem::PrivateKey)> for hpke_rs::kem::derive_key_pair::{closure}<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}]
+/-- Trait implementation: [hpke_rs::kem::derive_key_pair::{impl core::ops::function::FnOnce<((alloc::vec::Vec<u8>, alloc::vec::Vec<u8>),), (alloc::vec::Vec<u8>, hpke_rs::kem::PrivateKey)> for hpke_rs::kem::derive_key_pair::{closure}<'_0, Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}]
     Source: 'src/kem.rs', lines 155:55-155:86 -/
 @[reducible]
 def
   kem.derive_key_pair.closure.Insts.CoreOpsFunctionFnOnceTuplePairVecU8VecU8PairVecU8PrivateKey
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   : core.ops.function.FnOnce (kem.derive_key_pair.closure Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
@@ -2027,9 +2048,9 @@ def
 /-- [hpke_rs::kem::derive_key_pair]:
     Source: 'src/kem.rs', lines 141:0-162:1 -/
 def kem.derive_key_pair
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (alg : hpke_rs_crypto.types.KemAlgorithm) (ikm : Slice Std.U8) :
   Result (core.result.Result ((alloc.vec.Vec Std.U8) × kem.PrivateKey)
@@ -2106,9 +2127,9 @@ def kem.derive_key_pair
 /-- [hpke_rs::kem::key_gen]:
     Source: 'src/kem.rs', lines 113:0-136:1 -/
 def kem.key_gen
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (alg : hpke_rs_crypto.types.KemAlgorithm) (prng : Clause0_HpkePrng) :
   Result ((core.result.Result (kem.PrivateKey × (alloc.vec.Vec Std.U8))
@@ -2137,7 +2158,7 @@ def kem.key_gen
     let i ←
       hpke_rs_crypto.types.KemAlgorithm.private_key_len
         hpke_rs_crypto.types.KemAlgorithm.XWingDraft06Obsolete
-    let seed ← alloc.vec.from_elem core.clone.CloneU8 0#u8 i
+    let seed ← alloc.vec.from_elem_global core.clone.CloneU8 0#u8 i
     let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut seed)
     let (prng1, s1) ←
       hpke_rs_cryptoHpkeCryptoInst.rand_coreCryptoRngInst.RngInst.fill_bytes
@@ -2162,7 +2183,7 @@ def kem.key_gen
     let i ←
       hpke_rs_crypto.types.KemAlgorithm.private_key_len
         hpke_rs_crypto.types.KemAlgorithm.XWingDraft06
-    let seed ← alloc.vec.from_elem core.clone.CloneU8 0#u8 i
+    let seed ← alloc.vec.from_elem_global core.clone.CloneU8 0#u8 i
     let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut seed)
     let (prng1, s1) ←
       hpke_rs_cryptoHpkeCryptoInst.rand_coreCryptoRngInst.RngInst.fill_bytes
@@ -2187,7 +2208,7 @@ def kem.key_gen
     let i ←
       hpke_rs_crypto.types.KemAlgorithm.private_key_len
         hpke_rs_crypto.types.KemAlgorithm.MlKem768
-    let seed ← alloc.vec.from_elem core.clone.CloneU8 0#u8 i
+    let seed ← alloc.vec.from_elem_global core.clone.CloneU8 0#u8 i
     let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut seed)
     let (prng1, s1) ←
       hpke_rs_cryptoHpkeCryptoInst.rand_coreCryptoRngInst.RngInst.fill_bytes
@@ -2212,7 +2233,7 @@ def kem.key_gen
     let i ←
       hpke_rs_crypto.types.KemAlgorithm.private_key_len
         hpke_rs_crypto.types.KemAlgorithm.MlKem1024
-    let seed ← alloc.vec.from_elem core.clone.CloneU8 0#u8 i
+    let seed ← alloc.vec.from_elem_global core.clone.CloneU8 0#u8 i
     let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut seed)
     let (prng1, s1) ←
       hpke_rs_cryptoHpkeCryptoInst.rand_coreCryptoRngInst.RngInst.fill_bytes
@@ -2260,7 +2281,7 @@ def HpkeError.Insts.CoreFmtDebug.fmt
     let __self_01 :=
       Dyn.mk _ (core.fmt.DebugShared alloc.string.String.Insts.CoreFmtDebug)
         __self_0
-    core.fmt.Formatter.debug_tuple_field1_finish f (toStr "CryptoError")
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr "CryptoError")
       __self_01
   | HpkeError.MessageLimitReached =>
     core.fmt.Formatter.write_str f (toStr "MessageLimitReached")
@@ -2358,8 +2379,8 @@ def HpkePublicKey.Insts.CoreFmtDebug.fmt
   let dyn :=
     Dyn.mk _ (core.fmt.DebugShared (core.fmt.DebugVec core.fmt.DebugU8))
       self.value
-  core.fmt.Formatter.debug_struct_field1_finish f (toStr "HpkePublicKey")
-    (toStr "value") dyn
+  core.fmt.Formatter.debug_struct_field1_finish f (toStr "HpkePublicKey value")
+    dyn
 
 /-- Trait implementation: [hpke_rs::{impl core::fmt::Debug for hpke_rs::HpkePublicKey}]
     Source: 'src/lib.rs', lines 212:9-212:14 -/
@@ -2434,8 +2455,8 @@ def HpkeKeyPair.Insts.CoreFmtDebug.fmt
   let dyn1 :=
     Dyn.mk _ (core.fmt.DebugShared HpkePublicKey.Insts.CoreFmtDebug)
       self.public_key
-  core.fmt.Formatter.debug_struct_field2_finish f (toStr "HpkeKeyPair") (toStr
-    "private_key") dyn (toStr "public_key") dyn1
+  core.fmt.Formatter.debug_struct_field2_finish f (toStr
+    "HpkeKeyPair private_key public_key") dyn dyn1
 
 /-- [hpke_rs::{impl core::default::Default for hpke_rs::HpkeKeyPair}::default]:
     Source: 'src/lib.rs', lines 244:16-244:23
@@ -2528,9 +2549,9 @@ def Mode.Insts.CoreConvertTryFromU8HpkeError.try_from
     Source: 'src/lib.rs', lines 459:16-459:23
     Visibility: public -/
 def Hpke.Insts.ZeroizeZeroize.zeroize
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (self : Hpke Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) :
@@ -2553,9 +2574,9 @@ def Hpke.Insts.ZeroizeZeroize.zeroize
     Source: 'src/lib.rs', lines 304:9-304:16
     Visibility: public -/
 def Context.Insts.ZeroizeZeroize.zeroize
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (self : Context Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) :
@@ -2581,9 +2602,9 @@ def Context.Insts.ZeroizeZeroize.zeroize
 /-- Trait implementation: [hpke_rs::{impl zeroize::Zeroize for hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}]
     Source: 'src/lib.rs', lines 459:16-459:23 -/
 @[reducible]
-def Hpke.Insts.ZeroizeZeroize {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+def Hpke.Insts.ZeroizeZeroize {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   : zeroize.Zeroize (Hpke Crypto Clause0_HpkePrng
   Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error) := {
@@ -2594,9 +2615,9 @@ def Hpke.Insts.ZeroizeZeroize {Crypto : Type} {Clause0_HpkePrng : Type}
     Source: 'src/lib.rs', lines 304:18-304:31
     Visibility: public -/
 def Context.Insts.CoreOpsDropDrop.drop
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (self : Context Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) :
@@ -2628,9 +2649,9 @@ def Context.Insts.CoreOpsDropDrop.drop
     Source: 'src/lib.rs', lines 326:4-332:5
     Visibility: public -/
 def Context.Insts.CoreFmtDebug.fmt
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (self : Context Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) (f : core.fmt.Formatter) :
@@ -2709,9 +2730,9 @@ def HpkeError.Insts.CoreConvertFromError : core.convert.From HpkeError
 /-- [hpke_rs::{hpke_rs::Context<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::increment_seq]:
     Source: 'src/lib.rs', lines 435:4-449:5 -/
 def Context.increment_seq
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (self : Context Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) :
@@ -2742,9 +2763,9 @@ def Context.increment_seq
 /-- [hpke_rs::{hpke_rs::Context<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::compute_nonce]:
     Source: 'src/lib.rs', lines 424:4-429:5 -/
 def Context.compute_nonce
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (self : Context Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) :
@@ -2755,7 +2776,7 @@ def Context.compute_nonce
   let s ← lift (Array.to_slice seq)
   let i1 := Slice.len s
   let i2 ← i - i1
-  let enc_seq ← alloc.vec.from_elem core.clone.CloneU8 0#u8 i2
+  let enc_seq ← alloc.vec.from_elem_global core.clone.CloneU8 0#u8 i2
   let s1 ← lift (Array.to_slice seq)
   let enc_seq1 ←
     alloc.vec.Vec.extend_from_slice core.clone.CloneU8 enc_seq s1
@@ -2767,9 +2788,9 @@ def Context.compute_nonce
     Source: 'src/lib.rs', lines 351:4-365:5
     Visibility: public -/
 def Context.seal
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (self : Context Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) (aad : Slice Std.U8) (plain_txt : Slice Std.U8) :
@@ -2813,9 +2834,9 @@ def Context.seal
     Source: 'src/lib.rs', lines 384:4-398:5
     Visibility: public -/
 def Context.open
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (self : Context Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) (aad : Slice Std.U8) (cipher_txt : Slice Std.U8) :
@@ -2858,9 +2879,9 @@ def Context.open
 /-- [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::ciphersuite]:
     Source: 'src/lib.rs', lines 735:4-742:5 -/
 def Hpke.ciphersuite
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (self : Hpke Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) :
@@ -2883,13 +2904,13 @@ def Hpke.ciphersuite
   let s4 ← lift (Array.to_slice (Array.make 4#usize [ s, s1, s2, s3 ]))
   util.concat s4
 
-/-- [hpke_rs::{hpke_rs::Context<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::export::{impl core::ops::function::FnOnce<(hpke_rs_crypto::error::Error,), hpke_rs::HpkeError> for hpke_rs::{hpke_rs::Context<Crypto>[TraitClause0]}::export::{closure}<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::call_once]:
+/-- [hpke_rs::{hpke_rs::Context<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::export::{impl core::ops::function::FnOnce<(hpke_rs_crypto::error::Error,), hpke_rs::HpkeError> for hpke_rs::{hpke_rs::Context<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::export::{closure}<'_0, '_1, Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::call_once]:
     Source: 'src/lib.rs', lines 418:17-418:75 -/
 def
   Context.export.closure.Insts.CoreOpsFunctionFnOnceTupleErrorHpkeError.call_once
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (c : Context.export.closure Crypto Clause0_HpkePrng
   Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
@@ -2909,13 +2930,13 @@ def
   let s1 ← core.hint.must_use s
   ok (HpkeError.CryptoError s1)
 
-/-- Trait implementation: [hpke_rs::{hpke_rs::Context<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::export::{impl core::ops::function::FnOnce<(hpke_rs_crypto::error::Error,), hpke_rs::HpkeError> for hpke_rs::{hpke_rs::Context<Crypto>[TraitClause0]}::export::{closure}<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}]
+/-- Trait implementation: [hpke_rs::{hpke_rs::Context<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::export::{impl core::ops::function::FnOnce<(hpke_rs_crypto::error::Error,), hpke_rs::HpkeError> for hpke_rs::{hpke_rs::Context<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::export::{closure}<'_0, '_1, Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}]
     Source: 'src/lib.rs', lines 418:17-418:75 -/
 @[reducible]
 def Context.export.closure.Insts.CoreOpsFunctionFnOnceTupleErrorHpkeError
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   : core.ops.function.FnOnce (Context.export.closure Crypto Clause0_HpkePrng
   Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
@@ -2929,9 +2950,9 @@ def Context.export.closure.Insts.CoreOpsFunctionFnOnceTupleErrorHpkeError
     Source: 'src/lib.rs', lines 409:4-419:5
     Visibility: public -/
 def Context.export
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (self : Context Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) (exporter_context : Slice Std.U8) (length : Std.Usize)
@@ -2952,11 +2973,11 @@ def Context.export
     Source: 'src/lib.rs', lines 459:9-459:14
     Visibility: public -/
 def Hpke.Insts.CoreFmtDebug.fmt
-  {Crypto : Type} {Clause1_HpkePrng : Type}
-  {Clause1_Clause3_Clause1_Clause0_Error : Type} {Clause1_Clause4_Error : Type}
-  (corefmtDebugInst : core.fmt.Debug Crypto) (hpke_rs_cryptoHpkeCryptoInst :
-  hpke_rs_crypto.HpkeCrypto Crypto Clause1_HpkePrng
-  Clause1_Clause3_Clause1_Clause0_Error Clause1_Clause4_Error)
+  {Crypto : Type _} {Clause1_HpkePrng : Type _}
+  {Clause1_Clause3_Clause1_Clause0_Error : Type _} {Clause1_Clause4_Error :
+  Type _} (corefmtDebugInst : core.fmt.Debug Crypto)
+  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  Clause1_HpkePrng Clause1_Clause3_Clause1_Clause0_Error Clause1_Clause4_Error)
   (corefmtDebugInst1 : core.fmt.Debug Clause1_HpkePrng)
   (self : Hpke Crypto Clause1_HpkePrng Clause1_Clause3_Clause1_Clause0_Error
   Clause1_Clause4_Error) (f : core.fmt.Formatter) :
@@ -2970,17 +2991,16 @@ def Hpke.Insts.CoreFmtDebug.fmt
   let dyn3 :=
     Dyn.mk _ hpke_rs_crypto.types.AeadAlgorithm.Insts.CoreFmtDebug self.aead_id
   let dyn4 := Dyn.mk _ (core.fmt.DebugShared corefmtDebugInst1) self.prng
-  core.fmt.Formatter.debug_struct_field5_finish f (toStr "Hpke") (toStr "mode")
-    dyn (toStr "kem_id") dyn1 (toStr "kdf_id") dyn2 (toStr "aead_id") dyn3
-    (toStr "prng") dyn4
+  core.fmt.Formatter.debug_struct_field5_finish f (toStr
+    "Hpke mode kem_id kdf_id aead_id prng") dyn dyn1 dyn2 dyn3 dyn4
 
 /-- [hpke_rs::{impl core::clone::Clone for hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::clone]:
     Source: 'src/lib.rs', lines 469:4-477:5
     Visibility: public -/
 def Hpke.Insts.CoreCloneClone.clone
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (self : Hpke Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) :
@@ -2994,9 +3014,9 @@ def Hpke.Insts.CoreCloneClone.clone
     Source: 'src/lib.rs', lines 481:4-490:5
     Visibility: public -/
 def Hpke.Insts.CoreFmtDisplay.fmt
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (self : Hpke Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) (f : core.fmt.Formatter) :
@@ -3045,9 +3065,9 @@ def Hpke.Insts.CoreFmtDisplay.fmt
     Source: 'src/lib.rs', lines 495:4-508:5
     Visibility: public -/
 def Hpke.new
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (mode : Mode) (kem_id : hpke_rs_crypto.types.KemAlgorithm)
   (kdf_id : hpke_rs_crypto.types.KdfAlgorithm)
@@ -3058,13 +3078,13 @@ def Hpke.new
   let t ← hpke_rs_cryptoHpkeCryptoInst.prng
   ok { mode, kem_id, kdf_id, aead_id, prng := t }
 
-/-- [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{impl core::ops::function::FnOnce<(hpke_rs_crypto::error::Error,), hpke_rs::HpkeError> for hpke_rs::{hpke_rs::Hpke<Crypto>[TraitClause0]}::key_schedule::{closure#3}<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::call_once]:
+/-- [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{impl core::ops::function::FnOnce<(hpke_rs_crypto::error::Error,), hpke_rs::HpkeError> for hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{closure#3}<'_0, '_1, '_2, '_3, '_4, Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::call_once]:
     Source: 'src/lib.rs', lines 803:17-803:75 -/
 def
   Hpke.key_schedule.closure_3.Insts.CoreOpsFunctionFnOnceTupleErrorHpkeError.call_once
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (c : Hpke.key_schedule.closure_3 Crypto Clause0_HpkePrng
   Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
@@ -3084,13 +3104,13 @@ def
   let s1 ← core.hint.must_use s
   ok (HpkeError.CryptoError s1)
 
-/-- Trait implementation: [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{impl core::ops::function::FnOnce<(hpke_rs_crypto::error::Error,), hpke_rs::HpkeError> for hpke_rs::{hpke_rs::Hpke<Crypto>[TraitClause0]}::key_schedule::{closure#3}<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}]
+/-- Trait implementation: [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{impl core::ops::function::FnOnce<(hpke_rs_crypto::error::Error,), hpke_rs::HpkeError> for hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{closure#3}<'_0, '_1, '_2, '_3, '_4, Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}]
     Source: 'src/lib.rs', lines 803:17-803:75 -/
 @[reducible]
 def Hpke.key_schedule.closure_3.Insts.CoreOpsFunctionFnOnceTupleErrorHpkeError
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   : core.ops.function.FnOnce (Hpke.key_schedule.closure_3 Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
@@ -3100,13 +3120,13 @@ def Hpke.key_schedule.closure_3.Insts.CoreOpsFunctionFnOnceTupleErrorHpkeError
     hpke_rs_cryptoHpkeCryptoInst
 }
 
-/-- [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{impl core::ops::function::FnOnce<(hpke_rs_crypto::error::Error,), hpke_rs::HpkeError> for hpke_rs::{hpke_rs::Hpke<Crypto>[TraitClause0]}::key_schedule::{closure#2}<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::call_once]:
+/-- [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{impl core::ops::function::FnOnce<(hpke_rs_crypto::error::Error,), hpke_rs::HpkeError> for hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{closure#2}<'_0, '_1, '_2, '_3, '_4, Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::call_once]:
     Source: 'src/lib.rs', lines 794:17-794:75 -/
 def
   Hpke.key_schedule.closure_2.Insts.CoreOpsFunctionFnOnceTupleErrorHpkeError.call_once
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (c : Hpke.key_schedule.closure_2 Crypto Clause0_HpkePrng
   Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
@@ -3126,13 +3146,13 @@ def
   let s1 ← core.hint.must_use s
   ok (HpkeError.CryptoError s1)
 
-/-- Trait implementation: [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{impl core::ops::function::FnOnce<(hpke_rs_crypto::error::Error,), hpke_rs::HpkeError> for hpke_rs::{hpke_rs::Hpke<Crypto>[TraitClause0]}::key_schedule::{closure#2}<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}]
+/-- Trait implementation: [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{impl core::ops::function::FnOnce<(hpke_rs_crypto::error::Error,), hpke_rs::HpkeError> for hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{closure#2}<'_0, '_1, '_2, '_3, '_4, Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}]
     Source: 'src/lib.rs', lines 794:17-794:75 -/
 @[reducible]
 def Hpke.key_schedule.closure_2.Insts.CoreOpsFunctionFnOnceTupleErrorHpkeError
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   : core.ops.function.FnOnce (Hpke.key_schedule.closure_2 Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
@@ -3142,13 +3162,13 @@ def Hpke.key_schedule.closure_2.Insts.CoreOpsFunctionFnOnceTupleErrorHpkeError
     hpke_rs_cryptoHpkeCryptoInst
 }
 
-/-- [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{impl core::ops::function::FnOnce<(hpke_rs_crypto::error::Error,), hpke_rs::HpkeError> for hpke_rs::{hpke_rs::Hpke<Crypto>[TraitClause0]}::key_schedule::{closure#1}<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::call_once]:
+/-- [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{impl core::ops::function::FnOnce<(hpke_rs_crypto::error::Error,), hpke_rs::HpkeError> for hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{closure#1}<'_0, '_1, '_2, '_3, '_4, Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::call_once]:
     Source: 'src/lib.rs', lines 785:17-785:75 -/
 def
   Hpke.key_schedule.closure_1.Insts.CoreOpsFunctionFnOnceTupleErrorHpkeError.call_once
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (c : Hpke.key_schedule.closure_1 Crypto Clause0_HpkePrng
   Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
@@ -3168,13 +3188,13 @@ def
   let s1 ← core.hint.must_use s
   ok (HpkeError.CryptoError s1)
 
-/-- Trait implementation: [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{impl core::ops::function::FnOnce<(hpke_rs_crypto::error::Error,), hpke_rs::HpkeError> for hpke_rs::{hpke_rs::Hpke<Crypto>[TraitClause0]}::key_schedule::{closure#1}<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}]
+/-- Trait implementation: [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{impl core::ops::function::FnOnce<(hpke_rs_crypto::error::Error,), hpke_rs::HpkeError> for hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{closure#1}<'_0, '_1, '_2, '_3, '_4, Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}]
     Source: 'src/lib.rs', lines 785:17-785:75 -/
 @[reducible]
 def Hpke.key_schedule.closure_1.Insts.CoreOpsFunctionFnOnceTupleErrorHpkeError
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   : core.ops.function.FnOnce (Hpke.key_schedule.closure_1 Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
@@ -3184,13 +3204,13 @@ def Hpke.key_schedule.closure_1.Insts.CoreOpsFunctionFnOnceTupleErrorHpkeError
     hpke_rs_cryptoHpkeCryptoInst
 }
 
-/-- [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{impl core::ops::function::FnOnce<(hpke_rs_crypto::error::Error,), hpke_rs::HpkeError> for hpke_rs::{hpke_rs::Hpke<Crypto>[TraitClause0]}::key_schedule::{closure}<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::call_once]:
+/-- [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{impl core::ops::function::FnOnce<(hpke_rs_crypto::error::Error,), hpke_rs::HpkeError> for hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{closure}<'_0, '_1, '_2, '_3, '_4, Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::call_once]:
     Source: 'src/lib.rs', lines 775:25-775:83 -/
 def
   Hpke.key_schedule.closure.Insts.CoreOpsFunctionFnOnceTupleErrorHpkeError.call_once
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (c : Hpke.key_schedule.closure Crypto Clause0_HpkePrng
   Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
@@ -3210,13 +3230,13 @@ def
   let s1 ← core.hint.must_use s
   ok (HpkeError.CryptoError s1)
 
-/-- Trait implementation: [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{impl core::ops::function::FnOnce<(hpke_rs_crypto::error::Error,), hpke_rs::HpkeError> for hpke_rs::{hpke_rs::Hpke<Crypto>[TraitClause0]}::key_schedule::{closure}<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}]
+/-- Trait implementation: [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{impl core::ops::function::FnOnce<(hpke_rs_crypto::error::Error,), hpke_rs::HpkeError> for hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule::{closure}<'_0, '_1, '_2, '_3, '_4, Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}]
     Source: 'src/lib.rs', lines 775:25-775:83 -/
 @[reducible]
 def Hpke.key_schedule.closure.Insts.CoreOpsFunctionFnOnceTupleErrorHpkeError
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   : core.ops.function.FnOnce (Hpke.key_schedule.closure Crypto Clause0_HpkePrng
   Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
@@ -3229,9 +3249,9 @@ def Hpke.key_schedule.closure.Insts.CoreOpsFunctionFnOnceTupleErrorHpkeError
 /-- [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::key_schedule_context]:
     Source: 'src/lib.rs', lines 745:4-759:5 -/
 def Hpke.key_schedule_context
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (self : Hpke Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) (info : Slice Std.U8) (psk_id : Slice Std.U8)
@@ -3270,9 +3290,9 @@ def Hpke.key_schedule_context
 /-- [hpke_rs::{hpke_rs::Hpke<Crypto, Clause0_HpkePrng, Clause0_Clause3_Clause1_Clause0_Error, Clause0_Clause4_Error>}::verify_psk_inputs]:
     Source: 'src/lib.rs', lines 712:4-732:5 -/
 def Hpke.verify_psk_inputs
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (self : Hpke Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) (psk : Slice Std.U8) (psk_id : Slice Std.U8) :
@@ -3698,9 +3718,9 @@ def Hpke.verify_psk_inputs
     Source: 'src/lib.rs', lines 763:4-812:5
     Visibility: public -/
 def Hpke.key_schedule
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (self : Hpke Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) (shared_secret : Slice Std.U8) (info : Slice Std.U8)
@@ -3818,9 +3838,9 @@ def Hpke.key_schedule
     Source: 'src/lib.rs', lines 524:4-551:5
     Visibility: public -/
 def Hpke.setup_sender
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (self : Hpke Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) (pk_r : HpkePublicKey) (info : Slice Std.U8)
@@ -3833,7 +3853,7 @@ def Hpke.setup_sender
   := do
   match self.mode with
   | Mode.Base =>
-    let s ← alloc.vec.Vec.as_slice Global pk_r.value
+    let s ← alloc.vec.Vec.as_slice alloc.alloc.Global pk_r.value
     let (r, self1) ← kem.encaps hpke_rs_cryptoHpkeCryptoInst self s
     let cf ← core.result.Result.Insts.CoreOpsTry.branch r
     match cf with
@@ -3868,7 +3888,7 @@ def Hpke.setup_sender
           HpkeError.Insts.CoreConvertFromError residual
       ok (r1, self1)
   | Mode.Psk =>
-    let s ← alloc.vec.Vec.as_slice Global pk_r.value
+    let s ← alloc.vec.Vec.as_slice alloc.alloc.Global pk_r.value
     let (r, self1) ← kem.encaps hpke_rs_cryptoHpkeCryptoInst self s
     let cf ← core.result.Result.Insts.CoreOpsTry.branch r
     match cf with
@@ -3906,7 +3926,7 @@ def Hpke.setup_sender
     match sk_s with
     | none => ok (core.result.Result.Err HpkeError.InvalidInput, self)
     | some s =>
-      let s1 ← alloc.vec.Vec.as_slice Global pk_r.value
+      let s1 ← alloc.vec.Vec.as_slice alloc.alloc.Global pk_r.value
       let s2 := alloc.vec.Vec.deref s.value
       let (r, self1) ←
         kem.auth_encaps hpke_rs_cryptoHpkeCryptoInst self s1 s2
@@ -3947,7 +3967,7 @@ def Hpke.setup_sender
     match sk_s with
     | none => ok (core.result.Result.Err HpkeError.InvalidInput, self)
     | some s =>
-      let s1 ← alloc.vec.Vec.as_slice Global pk_r.value
+      let s1 ← alloc.vec.Vec.as_slice alloc.alloc.Global pk_r.value
       let s2 := alloc.vec.Vec.deref s.value
       let (r, self1) ←
         kem.auth_encaps hpke_rs_cryptoHpkeCryptoInst self s1 s2
@@ -3989,9 +4009,9 @@ def Hpke.setup_sender
     Source: 'src/lib.rs', lines 568:4-593:5
     Visibility: public -/
 def Hpke.setup_receiver
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (self : Hpke Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) (enc : Slice Std.U8) (sk_r : HpkePrivateKey)
@@ -4045,7 +4065,7 @@ def Hpke.setup_receiver
     match pk_s with
     | none => ok (core.result.Result.Err HpkeError.InvalidInput)
     | some s =>
-      let pk_s1 ← alloc.vec.Vec.as_slice Global s.value
+      let pk_s1 ← alloc.vec.Vec.as_slice alloc.alloc.Global s.value
       let s1 := alloc.vec.Vec.deref sk_r.value
       let r ←
         kem.auth_decaps hpke_rs_cryptoHpkeCryptoInst self.kem_id enc s1 pk_s1
@@ -4071,7 +4091,7 @@ def Hpke.setup_receiver
     match pk_s with
     | none => ok (core.result.Result.Err HpkeError.InvalidInput)
     | some s =>
-      let pk_s1 ← alloc.vec.Vec.as_slice Global s.value
+      let pk_s1 ← alloc.vec.Vec.as_slice alloc.alloc.Global s.value
       let s1 := alloc.vec.Vec.deref sk_r.value
       let r ←
         kem.auth_decaps hpke_rs_cryptoHpkeCryptoInst self.kem_id enc s1 pk_s1
@@ -4098,9 +4118,9 @@ def Hpke.setup_receiver
     Source: 'src/lib.rs', lines 609:4-622:5
     Visibility: public -/
 def Hpke.seal
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (self : Hpke Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) (pk_r : HpkePublicKey) (info : Slice Std.U8)
@@ -4140,9 +4160,9 @@ def Hpke.seal
     Source: 'src/lib.rs', lines 637:4-650:5
     Visibility: public -/
 def Hpke.open
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (self : Hpke Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) (enc : Slice Std.U8) (sk_r : HpkePrivateKey)
@@ -4167,9 +4187,9 @@ def Hpke.open
     Source: 'src/lib.rs', lines 667:4-679:5
     Visibility: public -/
 def Hpke.send_export
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (self : Hpke Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) (pk_r : HpkePublicKey) (info : Slice Std.U8)
@@ -4211,9 +4231,9 @@ def Hpke.send_export
     Source: 'src/lib.rs', lines 695:4-708:5
     Visibility: public -/
 def Hpke.receiver_export
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (self : Hpke Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) (enc : Slice Std.U8) (sk_r : HpkePrivateKey)
@@ -4261,9 +4281,9 @@ def HpkeKeyPair.new
     Source: 'src/lib.rs', lines 820:4-823:5
     Visibility: public -/
 def Hpke.generate_key_pair
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (self : Hpke Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) :
@@ -4289,9 +4309,9 @@ def Hpke.generate_key_pair
     Source: 'src/lib.rs', lines 829:4-832:5
     Visibility: public -/
 def Hpke.derive_key_pair
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  {Crypto : Type _} {Clause0_HpkePrng : Type _}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type _} {Clause0_Clause4_Error :
+  Type _} (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
   Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
   (self : Hpke Crypto Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error
   Clause0_Clause4_Error) (ikm : Slice Std.U8) :
@@ -4389,7 +4409,7 @@ def HpkePrivateKey.Insts.CoreCmpPartialEqHpkePrivateKey.eq
     Source: 'src/lib.rs', lines 961:4-963:5
     Visibility: public -/
 def HpkePublicKey.as_slice (self : HpkePublicKey) : Result (Slice Std.U8) := do
-  alloc.vec.Vec.as_slice Global self.value
+  alloc.vec.Vec.as_slice alloc.alloc.Global self.value
 
 /-- [hpke_rs::{impl core::convert::From<alloc::vec::Vec<u8>> for hpke_rs::HpkePublicKey}::from]:
     Source: 'src/lib.rs', lines 967:4-969:5
