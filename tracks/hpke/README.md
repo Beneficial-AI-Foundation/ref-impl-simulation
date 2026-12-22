@@ -14,6 +14,13 @@ RFC 9180 that the proof uses. The sources are hpke-rs `e1a4b12d` and the hpke-sp
 The fork pins hacspec `476eed67`, and a shim replaces its library. The hacspec clone for
 reading is at `4ecc847f`. The [appendix](appendix.md) has all the details.
 
+Track C also proves the KEM, DHKEM(X25519, HKDF-SHA256). For every provider that meets
+the X25519, HKDF and random generator premises, the real `kem::encaps` and the reference
+`Encap` return the same shared secret and the same `enc`, or both return an error. The
+same holds for `kem::decaps` and `Decap`. Both sides use one shared X25519 model, which is
+opaque. The proof goes through `Sim.RefPure.encap` and `Sim.RefPure.decap`, in the same
+way as for the key schedule.
+
 ## What is proved
 
 | Real (hpke-rs 0.6.1) | Reference (hpke-spec) | Theorem |
@@ -22,6 +29,10 @@ reading is at `4ecc847f`. The [appendix](appendix.md) has all the details.
 | The same, with the HKDF premises only on a length domain that contains the base-mode inputs | `KeySchedule` | `Sim.key_schedule_base_refines_base` |
 | `Hpke::key_schedule` against `Sim.RefPure` | | `Sim.real_key_schedule_base_spec`, `Sim.real_key_schedule_base_spec_on` |
 | | `KeySchedule` against `Sim.RefPure` | `Sim.ref_key_schedule_base_spec` |
+| `kem::encaps`, DHKEM(X25519, HKDF-SHA256) | `Encap` | `Sim.encap_refines` |
+| `kem::decaps`, DHKEM(X25519, HKDF-SHA256) | `Decap` | `Sim.decap_refines` |
+| `kem::encaps`, `kem::decaps` against `Sim.RefPure` | | `Sim.real_encap_spec`, `Sim.real_decap_spec` |
+| | `Encap`, `Decap` against `Sim.RefPure` | `Sim.ref_encap_spec`, `Sim.ref_decap_spec` |
 | `kdf::labeled_extract` | `LabeledExtract` | `Sim.labeled_extract_refines` |
 | `kdf::labeled_extract` with salt `[0x00]` | `LabeledExtract` with the empty salt | `Sim.labeled_extract_refines_zero_salt` |
 | `kdf::labeled_expand` | `LabeledExpand` | `Sim.labeled_expand_refines` |
@@ -60,13 +71,22 @@ and the other two key schedule theorems are its instances.
 `lean/Sim/Witness.lean` shows that the premises can hold together. [Appendix section
 4](appendix.md#4-statements) gives the other statements.
 
-`lake comparator`, the Lean audit tool, checks the 13 theorems of the track: the
-relational theorems of the table above, the two key schedule halves with
-`key_schedule_base_refines_on`, and the 4 witness theorems.
+The DHKEM theorems (`lean/Sim/DhKem.lean`) have the same form. Each half states that its
+program agrees with `encap pkR rand` or `decap enc skR` of `Sim.RefPure`. If the spec has a
+value, the program returns `Ok` with the same bytes. If the spec has no value, the program
+returns an error. The spec has no value only when the X25519 output is all zero. The real
+side draws `rand` from its generator (`RngYields`), and the reference takes `rand` as an
+input. The relations `EncapRel` and `DecapRel` of `encap_refines` and `decap_refines` have
+two cases: both sides return `Ok` with equal bytes, or both sides return an error.
+
+`lake comparator`, the Lean audit tool, checks the 19 theorems of the track: the
+relational theorems of the table above, the key schedule halves with
+`key_schedule_base_refines_on`, the DHKEM halves, and the 4 witness theorems.
 `lean/comparator/ComparatorChallenge.lean` states them with `sorry` and imports only
 modules that prove none of them: the translations, `Sim/Rel.lean`, `Sim/RefPure.lean` and
 the definition modules `Sim/KdfDefs.lean`, `Sim/KeyScheduleDefs.lean`,
-`Sim/KeyScheduleSpecDefs.lean` and `Sim/WitnessDefs.lean`. Comparator makes sure that the
+`Sim/KeyScheduleSpecDefs.lean`, `Sim/Provider.lean`, `Sim/DhKemDefs.lean` and
+`Sim/WitnessDefs.lean`. Comparator makes sure that the
 proofs have these statements and use only the axioms that `lean/comparator.json` permits.
 The statements of the relational theorems do not mention the pure reference `Sim.RefPure`,
 so they do not depend on it. The statements of the halves do. The tool runs in a `bwrap`
@@ -94,7 +114,7 @@ reference calls the AEAD directly.
 |---|---|---|---|
 | Single-shot API | `HpkeSeal`, `HpkeOpen` | `Hpke::seal`, `Hpke::open` | both sides extracted |
 | Setup, base mode | `SetupBaseS`, `SetupBaseR` | `Hpke::setup_sender`, `Hpke::setup_receiver` | both sides extracted |
-| KEM | `Encap`, `Decap` | `kem::encaps`, `kem::decaps` | both sides extracted |
+| KEM | `Encap`, `Decap` | `kem::encaps`, `kem::decaps` | proved for DHKEM(X25519, HKDF-SHA256), each side against `Sim.RefPure` |
 | Key schedule (the unit) | `KeySchedule` | `Hpke::key_schedule` | proved for base mode and HKDF-SHA256, each side against `Sim.RefPure` |
 | Labeled KDF | `LabeledExtract`, `LabeledExpand` | `kdf::labeled_extract`, `kdf::labeled_expand` | proved |
 | Context | `ContextS_Seal`, `ContextR_Open`, `Context_Export` | `Context::seal`, `Context::open`, `Context::export` | real side extracted only |
@@ -105,13 +125,15 @@ argument close the proved layers:
 
 1. One side at a time. hpke-rs groups calls into helpers, maps errors after each primitive
    and joins slices in one `concat`, so the control flows do not match call for call. The
-   proof steps each side alone against `Sim.RefPure.keyScheduleBase`
+   proof steps each side alone against `Sim.RefPure.keyScheduleBase`, `encap` and `decap`
    (`lean/Sim/RefPure.lean`). The reference half proves that hpke-spec computes this
    function, so it adds no trust. The sides meet only there.
 2. Representation lemmas. Five gaps need a lemma: the HKDF salt (`[0x00]` against the
    empty string), big-endian encoding, identifiers, lengths and byte-string types.
-3. Bounds. Each HKDF-Expand in the key schedule asks for at most 255 times the hash length,
-   so the model cannot fail there. For this reason `KsRel` has no error case.
+3. Bounds. Each HKDF-Expand in the key schedule and the KEM asks for at most 255 times the
+   hash length, so the model cannot fail there. For this reason `KsRel` has no error case.
+   The KEM relations have one error case, the all-zero X25519 output, which both sides
+   reject.
 
 [Appendix section 6](appendix.md#6-proof-structure) explains the proof, and
 [section 3](appendix.md#3-translation) the translation.
@@ -128,20 +150,20 @@ argument close the proved layers:
    `ExpandIsSharedOn`): a salt of at
    most 64 bytes, an output of at most `255 * 32` bytes, and inputs under the SHA-256
    message limit. A real provider can meet these, and the unrestricted premises are
-   stronger than any real provider allows. `lean/Sim/Provider.lean` states the premises
-   for a later theorem on seal and open: X25519 (`DhIsShared`, `PkIsShared`), the AEAD on
-   a length domain (`SealIsShared`, `OpenIsShared`) and the PRNG output (`RngYields`).
-   `SetupSpec` and `ProviderSpec` group all of them except `RngYields`. No main theorem
-   uses them yet. Only the witness theorem `Sim.Witness.real_key_schedule_instance` uses
-   some of them. The witness
-   provider meets them.
+   stronger than any real provider allows. `lean/Sim/Provider.lean` states the other
+   premises: X25519 (`DhIsShared`, `PkIsShared`), the AEAD on a length domain
+   (`SealIsShared`, `OpenIsShared`) and the PRNG output (`RngYields`). `SetupSpec` and
+   `ProviderSpec` group all of them except `RngYields`. The DHKEM theorems use the X25519
+   premises, `RngYields` and the HKDF premises on the base-mode domains. The AEAD premises
+   are for a later theorem on seal and open. The witness provider meets all of them.
 2. The HKDF model (`lean/Shared/Hkdf.lean`). Only HMAC, on a key normalized to the block
    size and a message of any length, and the padded hash of a key longer than a block are
    opaque. The theorem
    says nothing about HMAC or SHA-2.
 3. The cryptolib model. Hand-written Lean wrappers connect the reference's HKDF, X25519 and
    AEAD calls to the shared models (`lean/Ref/FunsExternal.lean`). hacspec's own X25519
-   and AEADs are not used, and hacspec has no AES-256-GCM.
+   and AEADs are not used, and hacspec has no AES-256-GCM. The X25519 model is opaque, so
+   the KEM theorems say nothing about the X25519 arithmetic.
 4. The library shim. A 147-line plain-Rust shim replaces `hacspec_lib`, which Aeneas cannot
    translate. Nothing checks it, and the shimmed reference never ran the RFC test vectors.
    Its XOR and `update_slice` panic on two edge cases where the original does not
@@ -156,15 +178,19 @@ argument close the proved layers:
 
 The theorem also assumes HKDF-SHA256, base mode with an empty PSK (pre-shared key) and
 empty PSK identifiers on both sides, equal shared secrets and `info` bytes, matching
-algorithm identifiers, and a bound on the length of `info`. [Appendix section
+algorithm identifiers, and a bound on the length of `info`. The KEM theorems assume 32-byte
+keys and equal key bytes on both sides, and the reference randomness is the output of the
+real generator. [Appendix section
 5](appendix.md#5-trusted-base) gives the details.
 
 ## What is not covered
 
-The theorem covers one function, in base mode, with one KDF. Both sides are extracted up to
-`seal` and `open`. Full refinement of base-mode HPKE needs four more results:
+The theorems cover the key schedule and the KEM, in base mode, with one KDF. Both sides
+are extracted up to `seal` and `open`. Full refinement of base-mode HPKE needs four more
+results:
 
-1. The KEM, with the shared X25519 model and the premises `DhIsShared` and `PkIsShared`.
+1. Setup: `setup_sender` and `setup_receiver` against `SetupBaseS` and `SetupBaseR`, which
+   chain the KEM and the key schedule.
 2. The context. `seal` and `open` change the sequence number, and `export` reads the
    exporter secret. They need a forward simulation, a relation that every call keeps.
    `KsRel` gives its start.
@@ -179,8 +205,8 @@ relation `KsRel`, which needs `Ok` on both sides, cannot relate the two sides.
 ## Relation to libsignal
 
 libsignal `fc90b90f` encrypts with hpke-rs 0.7.0 in base mode with the suite
-DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-256-GCM, through its own provider. The theorem
-covers hpke-rs 0.6.1 and its key schedule only. The translated commit `e1a4b12d` and the
+DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-256-GCM, through its own provider. The theorems
+cover hpke-rs 0.6.1 and its key schedule and KEM only. The translated commit `e1a4b12d` and the
 0.7.0 release differ in two places that are not on the path of seal or open. One is a line
 of a `test_util` helper, and the other is a formatting change in hpke-rs-crypto. `compare-hpke-rs-0.7.0.sh`
 checks this against the crate files whose checksums libsignal's `Cargo.lock` records. No

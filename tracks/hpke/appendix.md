@@ -62,11 +62,9 @@ Full refinement of base-mode HPKE needs these results:
 
 1. Extraction of the reference API. Done for `HpkeSeal` and `HpkeOpen`. No theorem
    uses it yet.
-2. The KEM. On the reference side, the Diffie-Hellman functions of the crypto library are
-   opaque. On the real side, they are methods of the provider. A shared model of X25519,
-   with premises on the provider, can play the same role as the shared HKDF model. DHKEM
-   derives the shared secret with `LabeledExtract` and `LabeledExpand`, so the KDF
-   theorems apply there.
+2. The KEM. Done for DHKEM(X25519, HKDF-SHA256) (section 4). The shared X25519 model plays
+   the same role as the shared HKDF model. The reference calls it through the cryptolib
+   model, and the real side through the premises `DhIsShared` and `PkIsShared`.
 3. The context. `seal` and `open` change the sequence number, and `export` reads the
    exporter secret. They need a
    forward simulation: a relation between the two contexts that holds at the start and
@@ -178,10 +176,32 @@ Three lemma-level theorems in `lean/Sim/Kdf.lean` have the same form:
 reference salt empty) and `labeled_expand_refines`. Their relation `OkRel` states that both
 sides return `Ok` with equal bytes.
 
+The DHKEM theorems (`lean/Sim/DhKem.lean`) have the same form, against `encap pkR rand`
+and `decap enc skR` of `Sim.RefPure`. `Agrees r o same` states that the program result
+`r` agrees with the spec value `o`. If `o` is `some v`, then `r` is `Ok a` with
+`same a v`. If `o` is `none`, then `r` is an error.
+
+1. `ref_encap_spec`: for a 32-byte `pkR` and `19 + |rand| ≤ Usize.max`,
+   `Encap DHKEM_X25519_HKDF_SHA256 pkR rand` agrees with `encap pkR rand`: equal shared
+   secret and equal `enc`. It takes no premise on the provider.
+2. `ref_decap_spec`: for a 32-byte `enc` and `skR`, `Decap` agrees with `decap enc skR`.
+3. `real_encap_spec`: for `hpke.kem_id = DhKem25519`, a 32-byte `pkR`, the HKDF premises
+   on the base-mode domains, `DhIsShared`, `PkIsShared` and `RngYields inst hpke.prng rand`,
+   `kem::encaps` agrees with `encap pkR rand`. The returned `Hpke` value keeps the mode and
+   the three algorithms of `hpke`.
+4. `real_decap_spec`: for 32-byte `enc` and `skR` and the same premises without
+   `RngYields`, `kem::decaps` for `DhKem25519` agrees with `decap enc skR`.
+
+`encap_refines` and `decap_refines` follow from them with `rel_of_specs`. The inputs have
+equal bytes, and the reference randomness is the `rand` of the real generator. `EncapRel`
+and `DecapRel` state that both sides return `Ok` with the same bytes, or both sides return
+an error. Both sides return an error exactly when the X25519 output is all zero.
+
 `lean/Sim/Provider.lean` states the premises on the provider for base-mode seal and
-open. No main theorem uses them yet. Only the witness theorem
-`Sim.Witness.real_key_schedule_instance` uses them, through the HKDF, length and PRNG
-fields of `ProviderSpec`.
+open. The DHKEM theorems use `DhIsShared`, `PkIsShared`, `RngYields` and the HKDF premises
+on the base-mode domains. The witness theorem `Sim.Witness.real_key_schedule_instance`
+uses the HKDF, length and PRNG fields of `ProviderSpec`. No theorem uses the AEAD premises
+yet.
 
 1. `DhIsShared`: `dh` of X25519 on two 32-byte keys returns the shared `x25519`, and an
    error for the all-zero output, and only then.
@@ -229,7 +249,9 @@ Premises. They appear in the statement.
    output of at most 64 bytes.
 3. `LengthsStd inst`: the provider's `Nk`, `Nn` and `Nh` are the RFC 9180 values. For the
    export-only AEAD, where RFC 9180 Table 5 gives N/A, `Nk` and `Nn` are 0, as in hpke-rs.
-4. The provider's PRNG call succeeds.
+4. The provider's PRNG call succeeds. The KEM theorems take `DhIsShared`, `PkIsShared`
+   and, for encapsulation, `RngYields inst hpke.prng rand` (section 4) in place of
+   premises 3 and 4. Their keys have 32 bytes.
 5. The KDF is HKDF-SHA256 (`hS`). The original hacspec cryptolib supports only SHA-256 for
    HKDF. For SHA-384 and SHA-512 the reference fails, and the theorem does not apply.
 6. Base mode, with an empty PSK and PSK identifier on both sides.
@@ -277,8 +299,10 @@ Trusted definitions. `#print axioms` does not show them.
     never fails there. No theorem covers the AEAD yet. The real side calls the provider.
     `SealIsShared` and `OpenIsShared` (section 4) tie the provider's AEAD to the same
     shared model for a later theorem. The
-    other groups stay axioms (`Ref.ecdhOther`,
-    `Ref.secretToPublicOther`, `valid_private_key`, `parse_public_key`).
+    other groups stay opaque (`Ref.ecdhOther`,
+    `Ref.secretToPublicOther`, `valid_private_key`, `parse_public_key`). They are
+    `opaque` declarations, not axioms, so `#print axioms` does not show them. The KEM
+    theorems do not reach them.
 11. The `hacspec_lib` shim computes the same as the original library, with two known
     differences. If the right operand of XOR on `Seq<u8>` is shorter than the left, the
     shim panics, and the original fills the rest of the result with zeros. If `update_slice`
@@ -311,8 +335,16 @@ depends on all of them:
 
 `#print axioms` gives the same list for `key_schedule_base_refines_on`,
 `key_schedule_base_refines_base`, `real_key_schedule_base_spec_on`, `real_key_schedule_base_spec`,
-`Sim.Witness.key_schedule_instance` and `Sim.Witness.real_key_schedule_instance`. `ref_key_schedule_base_spec`, the three KDF theorems, `Sim.Witness.providerSpec`
-and `Sim.Witness.rngYields` depend on the three standard axioms only.
+`Sim.Witness.key_schedule_instance` and `Sim.Witness.real_key_schedule_instance`.
+`real_encap_spec` and `encap_refines` depend on the three standard axioms and
+`Str.Insts.CoreFmtDisplay.fmt`. `ref_key_schedule_base_spec`, the three KDF theorems,
+`ref_encap_spec`, `ref_decap_spec`, `real_decap_spec`, `decap_refines`,
+`Sim.Witness.providerSpec` and `Sim.Witness.rngYields` depend on the three standard axioms
+only.
+
+Before M3, the cryptolib model declared the 4 functions for the other groups with `axiom`.
+The reference KEM functions mention them, so the KEM theorems depended on them. They are
+now `opaque` (`patch-externals.py`), which needs no axiom.
 
 The Lean and Aeneas versions of section 3, and `decide +kernel` in the label lemmas, removed
 24 axioms. Before, with Lean `v4.31.0`
@@ -322,9 +354,9 @@ type, which `#print axioms` does not show. `toStr` in the generated `Real` code 
 `native_decide` and gave 11 auxiliary axioms. It now uses `decide +kernel`. Each label
 lemma `Sim.str_*` gave 2 auxiliary axioms. It now uses `decide +kernel` and gives none.
 
-The definitions that the statements of the published theorems use are in four modules that
-prove nothing: `Sim/KdfDefs.lean`, `Sim/KeyScheduleDefs.lean`, `Sim/KeyScheduleSpecDefs.lean`
-and `Sim/WitnessDefs.lean`. The `lake comparator` challenge imports them and no proof of
+The definitions that the statements of the published theorems use are in six modules that
+prove nothing: `Sim/KdfDefs.lean`, `Sim/KeyScheduleDefs.lean`, `Sim/KeyScheduleSpecDefs.lean`,
+`Sim/Provider.lean`, `Sim/DhKemDefs.lean` and `Sim/WitnessDefs.lean`. The `lake comparator` challenge imports them and no proof of
 the theorems.
 
 ## 6. Proof structure
@@ -357,6 +389,21 @@ Five representation gaps need a lemma or a relation:
 Each HKDF-Expand in the key schedule requests at most 255 times the hash length, so the
 model cannot fail there (`Shared.expand_ne_none`). This is why `KsRel` has no error case.
 
+The DHKEM halves (`lean/Sim/DhKem.lean`) reuse the closed forms of the labeled KDF and the
+lemmas above, with one label lemma per DHKEM label. Three steps are new. The reference
+checks the all-zero X25519 output with a loop (`all_zero`). `ref_all_zero` proves with
+`loop.spec_decr_nat` that it computes `Shared.allZero`. The real side checks it inside the
+provider, and `DhIsShared` states the same check. The real `Hpke::random` fills a zeroed
+32-byte buffer, and `RngYields` gives its bytes. The reference passes `rand` to
+`DeriveKeyPair` directly. The reference half showed that `Sim.RefPure.encap` and
+`Sim.RefPure.decap` compute what hpke-spec computes, with no change to `Sim.RefPure`.
+
+The KEM proof found two differences outside the 32-byte domain of the theorems. hpke-spec
+`Decap` returns `DeserializeError` for an `enc` that does not have 32 bytes. hpke-rs
+`decaps` passes `enc` to the provider without a length check. hpke-rs `encaps` asserts that
+the randomness has the private key length and panics otherwise. `Hpke::random` always
+passes 32 bytes for X25519.
+
 The proof also found two differences between hpke-rs and the reference outside the
 premises. In the PSK modes, hpke-rs rejects a PSK shorter than 32 bytes and the reference
 accepts it. For `LabeledExpand`, the reference rejects `L > 255 * Nh`, but hpke-rs checks
@@ -366,7 +413,7 @@ only `L > 65535` and leaves the rest to the provider.
 
 1. `lake build` in `lean/` passes. No file in `lean/Sim/` or `lean/Shared/` has a `sorry`
    or sets `maxHeartbeats`.
-2. `lake comparator --config comparator.json` in `lean/` accepts the 13 theorems that
+2. `lake comparator --config comparator.json` in `lean/` accepts the 19 theorems that
    `lean/comparator.json` lists. It fails if a statement differs from the challenge
    `lean/comparator/ComparatorChallenge.lean`, or if a proof uses an axiom outside the
    list of section 5. Run `lake build ComparatorChallenge ComparatorSolution` first.
