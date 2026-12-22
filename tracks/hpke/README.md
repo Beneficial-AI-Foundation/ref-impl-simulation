@@ -188,7 +188,8 @@ real generator. [Appendix section
 
 ## What is not covered
 
-The theorems cover the key schedule and the KEM, in base mode, with one KDF. Both sides
+The theorems cover the key schedule in base mode and the KEM without authentication, with
+one KDF. The KEM theorems do not cover `AuthEncap` and `AuthDecap`. Both sides
 are extracted up to `seal` and `open`. Full refinement of base-mode HPKE needs four more
 results:
 

@@ -133,11 +133,12 @@ proved](../tracks/x25519/appendix.md#2-how-each-layer-is-proved) in its appendix
 | Trusted definitions | none | the plain-Rust port, the `ZMod p` field model, 10 `subtle` and `zeroize` models, 4 of them only for `was_contributory`. For libsignal's use, the review of two `From<[u8; 32]>` impls | the shared HKDF model (HMAC opaque), the shared X25519 model (opaque), the cryptolib model, the `hacspec_lib` shim, 11 hand-written models | the plain-Rust port, the `ZMod p` field model, 7 `subtle` models and the type `Choice` from the shared library |
 | Axioms beyond the standard 3 | none | none | 2 formatting declarations | none |
 | Source edits | reference 33 lines, real 0 lines | reference port: 229 changed lines and a 32-line field module. Of the 229 lines, 166 are the port and 63 are our 9-line all-zero check and the new tests. Real: 0 lines here, 361 lines in `curve25519-dalek-lean-verify`, 0 in x25519-dalek | reference 0 lines (shim 207 lines), real 4 lines in two files | reference port: a 175-line `lib.rs`, a 50-line field module, a 52-line `edwards.rs` and a 22-line `scalar.rs`, real 0 lines here (the copy of track B) |
-| Matching steps | lockstep at the call level: all 18 calls match, 16 through the lockstep rule | in the ladder step, at the level of field operations: 19 steps (18 field operations and one constant). The ladder needs a hand-written invariant | at the result of the pure key schedule `Sim.RefPure.keyScheduleBase`: each side is proved against it, and the relational theorem follows | at the level of field operations, in `sqrt_ratio_i`, `decompress` and `compress`. The rejection tests need two hand-written arguments |
+| Matching steps | lockstep at the call level: all 18 calls match, 16 through the lockstep rule | in the ladder step, at the level of field operations: 19 steps (18 field operations and one constant). The ladder needs a hand-written invariant | at the result of the pure key schedule `Sim.RefPure.keyScheduleBase`, and for the KEM of `Sim.RefPure.encap` and `Sim.RefPure.decap`: each side is proved against it, and the relational theorem follows | at the level of field operations, in `sqrt_ratio_i`, `decompress` and `compress`. The rejection tests need two hand-written arguments |
 
 All main theorems are proved. Every relation is total. Each theorem proves that both
-programs succeed on the premise domain, with no panic or overflow, and that the results
-agree. In track C, the real extraction has 11 hand-written models, and the key schedule
+programs return on the premise domain, with no panic or overflow, and that the results
+agree. For the track C KEM, both results can be an error: this happens exactly when the
+X25519 output is all zero. In track C, the real extraction has 11 hand-written models, and the key schedule
 theorem reaches only some of them. The real side runs on an abstract provider. The provider premises stay assumptions because the RustCrypto provider does not
 extract. HMAC and SHA-2 are opaque.
 

@@ -23,8 +23,10 @@ repository root.
 | Real | [`cryspen/hpke-rs` 0.6.1](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82) | `e1a4b12d` (2026-07-16) |
 
 The unit is the key schedule of RFC 9180 section 5.1 in base mode: `KeySchedule`,
-`LabeledExtract` and `LabeledExpand`. The theorems cover the key schedule only. The
-[README](README.md#how-the-proof-goes) shows where it sits in the full HPKE API.
+`LabeledExtract` and `LabeledExpand`. A second unit is the KEM DHKEM(X25519,
+HKDF-SHA256) of RFC 9180 section 4.1: `Encap` and `Decap`, on 32-byte keys, under the
+provider premises of section 4. The theorems cover these two units only. The
+[README](README.md#how-the-proof-goes) shows where they sit in the full HPKE API.
 
 libsignal `fc90b90f` (2026-10-23) locks hpke-rs and hpke-rs-crypto 0.7.0 in its
 `Cargo.lock`. `rust/crypto/src/hpke.rs` uses one suite, `Base_X25519_HkdfSha256_Aes256Gcm`:
