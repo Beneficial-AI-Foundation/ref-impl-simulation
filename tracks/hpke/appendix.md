@@ -115,8 +115,8 @@ RustCrypto provider does not extract (Charon issue #1519, then Aeneas issue #111
 Hand-written Lean. `lean/patch-externals.py` turns the generated templates into the
 `FunsExternal.lean` files. On the reference side, it defines `hkdf_extract`,
 `hkdf_expand`, `ecdh`, `secret_to_public`, `aead_encrypt` and `aead_decrypt` from the
-shared models (section 5). 4 axioms remain there, and base mode with X25519 reaches none
-of them. On the real side, it replaces 11 of the 36 function axioms with models. 25
+shared models (section 5). It makes the 4 other functions `opaque` declarations, not
+axioms, and base mode with X25519 reaches none of them. On the real side, it replaces 11 of the 36 function axioms with models. 25
 function axioms remain. Section 5 lists
 the ones that the theorem uses. One `sed` line in `ref-extract.sh` removes a `discriminant` attribute that clashes
 with an instance name on the real side. No reference code reads that discriminant.
