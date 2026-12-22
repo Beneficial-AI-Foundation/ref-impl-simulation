@@ -19,12 +19,6 @@ info: 'Sim.key_schedule_base_refines' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
  Str.Insts.CoreFmtDisplay.fmt,
- Sim.str_base_nonce._native.native_decide.ax_1_2✝,
- Sim.str_exp._native.native_decide.ax_1_2✝,
- Sim.str_info_hash._native.native_decide.ax_1_2✝,
- Sim.str_key._native.native_decide.ax_1_2✝,
- Sim.str_psk_id_hash._native.native_decide.ax_1_2✝,
- Sim.str_secret._native.native_decide.ax_1_2✝,
  hpke_rs_crypto.error.Error.Insts.CoreFmtDisplay.fmt]
 -/
 #guard_msgs in #print axioms Sim.key_schedule_base_refines
@@ -34,12 +28,6 @@ info: 'Sim.Witness.key_schedule_instance' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
  Str.Insts.CoreFmtDisplay.fmt,
- Sim.str_base_nonce._native.native_decide.ax_1_2✝,
- Sim.str_exp._native.native_decide.ax_1_2✝,
- Sim.str_info_hash._native.native_decide.ax_1_2✝,
- Sim.str_key._native.native_decide.ax_1_2✝,
- Sim.str_psk_id_hash._native.native_decide.ax_1_2✝,
- Sim.str_secret._native.native_decide.ax_1_2✝,
  hpke_rs_crypto.error.Error.Insts.CoreFmtDisplay.fmt]
 -/
 #guard_msgs in #print axioms Sim.Witness.key_schedule_instance
@@ -49,12 +37,6 @@ info: 'Sim.key_schedule_base_refines_base' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
  Str.Insts.CoreFmtDisplay.fmt,
- Sim.str_base_nonce._native.native_decide.ax_1_2✝,
- Sim.str_exp._native.native_decide.ax_1_2✝,
- Sim.str_info_hash._native.native_decide.ax_1_2✝,
- Sim.str_key._native.native_decide.ax_1_2✝,
- Sim.str_psk_id_hash._native.native_decide.ax_1_2✝,
- Sim.str_secret._native.native_decide.ax_1_2✝,
  hpke_rs_crypto.error.Error.Insts.CoreFmtDisplay.fmt]
 -/
 #guard_msgs in #print axioms Sim.key_schedule_base_refines_base
@@ -64,12 +46,6 @@ info: 'Sim.key_schedule_base_refines_on' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
  Str.Insts.CoreFmtDisplay.fmt,
- Sim.str_base_nonce._native.native_decide.ax_1_2✝,
- Sim.str_exp._native.native_decide.ax_1_2✝,
- Sim.str_info_hash._native.native_decide.ax_1_2✝,
- Sim.str_key._native.native_decide.ax_1_2✝,
- Sim.str_psk_id_hash._native.native_decide.ax_1_2✝,
- Sim.str_secret._native.native_decide.ax_1_2✝,
  hpke_rs_crypto.error.Error.Insts.CoreFmtDisplay.fmt]
 -/
 #guard_msgs in #print axioms Sim.key_schedule_base_refines_on
@@ -82,12 +58,6 @@ info: 'Sim.real_key_schedule_base_spec_on' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
  Str.Insts.CoreFmtDisplay.fmt,
- Sim.str_base_nonce._native.native_decide.ax_1_2✝,
- Sim.str_exp._native.native_decide.ax_1_2✝,
- Sim.str_info_hash._native.native_decide.ax_1_2✝,
- Sim.str_key._native.native_decide.ax_1_2✝,
- Sim.str_psk_id_hash._native.native_decide.ax_1_2✝,
- Sim.str_secret._native.native_decide.ax_1_2✝,
  hpke_rs_crypto.error.Error.Insts.CoreFmtDisplay.fmt]
 -/
 #guard_msgs in #print axioms Sim.real_key_schedule_base_spec_on
@@ -97,12 +67,6 @@ info: 'Sim.real_key_schedule_base_spec' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
  Str.Insts.CoreFmtDisplay.fmt,
- Sim.str_base_nonce._native.native_decide.ax_1_2✝,
- Sim.str_exp._native.native_decide.ax_1_2✝,
- Sim.str_info_hash._native.native_decide.ax_1_2✝,
- Sim.str_key._native.native_decide.ax_1_2✝,
- Sim.str_psk_id_hash._native.native_decide.ax_1_2✝,
- Sim.str_secret._native.native_decide.ax_1_2✝,
  hpke_rs_crypto.error.Error.Insts.CoreFmtDisplay.fmt]
 -/
 #guard_msgs in #print axioms Sim.real_key_schedule_base_spec
@@ -118,12 +82,6 @@ info: 'Sim.Witness.real_key_schedule_instance' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
  Str.Insts.CoreFmtDisplay.fmt,
- Sim.str_base_nonce._native.native_decide.ax_1_2✝,
- Sim.str_exp._native.native_decide.ax_1_2✝,
- Sim.str_info_hash._native.native_decide.ax_1_2✝,
- Sim.str_key._native.native_decide.ax_1_2✝,
- Sim.str_psk_id_hash._native.native_decide.ax_1_2✝,
- Sim.str_secret._native.native_decide.ax_1_2✝,
  hpke_rs_crypto.error.Error.Insts.CoreFmtDisplay.fmt]
 -/
 #guard_msgs in #print axioms Sim.Witness.real_key_schedule_instance

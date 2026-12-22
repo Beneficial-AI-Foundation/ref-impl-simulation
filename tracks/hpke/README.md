@@ -125,10 +125,9 @@ argument close the proved layers:
    (appendix, section 5, item 11). `ComputeNonce`, their only caller, never reaches them.
 5. Models of 11 functions on the real side, written by hand in Lean: 10 `std` functions
    and `util::xor_bytes`.
-6. 8 non-standard axioms. 2 are the `Display` functions `Str.Insts.CoreFmtDisplay.fmt` and
+6. 2 non-standard axioms, the `Display` functions `Str.Insts.CoreFmtDisplay.fmt` and
    `hpke_rs_crypto.error.Error.Insts.CoreFmtDisplay.fmt` of the real extraction. They
-   occur only on error paths. 6 are `native_decide` auxiliary axioms of the label lemmas
-   `Sim.str_*`. They trust the Lean compiler as well as the kernel.
+   occur only on error paths. No proof uses `native_decide`.
    [Appendix section 5](appendix.md#5-trusted-base) lists them.
 7. The hacspec spec is a correct reading of RFC 9180. This project does not check it.
 

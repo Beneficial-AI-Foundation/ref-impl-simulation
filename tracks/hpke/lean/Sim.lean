@@ -1,6 +1,8 @@
 module
+public import Sim.KdfDefs
 public import Sim.Kdf
 public import Sim.Rel
+public import Sim.KeyScheduleDefs
 public import Sim.KeySchedule
 public import Sim.RefPure
 public import Sim.KeyScheduleSpec

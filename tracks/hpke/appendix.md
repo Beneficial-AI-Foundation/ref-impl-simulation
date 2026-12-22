@@ -307,9 +307,6 @@ Axioms. `lake env lean Sim/Axioms.lean` gives, for `key_schedule_base_refines`:
   `hpke_rs_crypto.error.Error.Insts.CoreFmtDisplay.fmt`. They come from the real
   extraction (`lean/Real/FunsExternal.lean`). They occur only on error paths. Each is a
   function into an inhabited type, so they are consistent.
-- 6 `native_decide` auxiliary axioms, one for each label lemma `Sim.str_*`. They trust the
-  Lean compiler as well as the kernel. With Lean `v4.36.0`, `decide +kernel` also proves
-  `Sim.str_key`, so a later change can remove these 6 axioms.
 
 `key_schedule_base_refines_on`, `key_schedule_base_refines_base`,
 `real_key_schedule_base_spec_on`, `real_key_schedule_base_spec`,
@@ -317,12 +314,17 @@ Axioms. `lake env lean Sim/Axioms.lean` gives, for `key_schedule_base_refines`:
 same list. `ref_key_schedule_base_spec`, the three KDF theorems, `Sim.Witness.providerSpec`
 and `Sim.Witness.rngYields` depend on the three standard axioms only.
 
-The Lean and Aeneas versions of section 3 removed 18 axioms. Before, with Lean `v4.31.0`
+The Lean and Aeneas versions of section 3, and `decide +kernel` in the label lemmas, removed
+24 axioms. Before, with Lean `v4.31.0`
 and Aeneas `nightly-2026.10.12-d119a47`, the list had 26 non-standard axioms. The Aeneas
 library declared `Aeneas.Std.core.fmt.Formatter` as an axiom. It is now an `opaque`
 type, which `#print axioms` does not show. `toStr` in the generated `Real` code used
 `native_decide` and gave 11 auxiliary axioms. It now uses `decide +kernel`. Each label
-lemma `Sim.str_*` gave 2 auxiliary axioms. It now gives 1.
+lemma `Sim.str_*` gave 2 auxiliary axioms. It now uses `decide +kernel` and gives none.
+
+The definitions that the statements of the published theorems use are in two modules that
+prove nothing: `Sim/KdfDefs.lean` and `Sim/KeyScheduleDefs.lean`. A `lake comparator`
+challenge can import them without importing a proof of the theorems.
 
 ## 6. Proof structure
 
