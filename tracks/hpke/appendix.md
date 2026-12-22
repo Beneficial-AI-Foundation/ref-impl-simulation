@@ -148,7 +148,8 @@ secret of a context as a spec `Ctx`. The suite `s` comes from the configuration,
 
 1. `ref_key_schedule_base_spec`: for HKDF-SHA256, an empty PSK and PSK identifier and
    `200 + |info| ≤ Usize.max`, `KeySchedule` returns `Ok t` with
-   `refCtx t = keyScheduleBase ⟨refKem k, refAead a⟩ ss info`. It takes no premise.
+   `refCtx t = keyScheduleBase ⟨refKem k, refAead a⟩ ss info`. It takes no premise on the
+   provider.
 2. `real_key_schedule_base_spec_on`: for HKDF-SHA256, `realKem self.kem_id = some kem`,
    base mode with an empty PSK and PSK identifier, and `200 + |info| ≤ Usize.max`,
    `Hpke::key_schedule` returns `Ok c` with
@@ -170,7 +171,9 @@ reference salt empty) and `labeled_expand_refines`. Their relation `OkRel` state
 sides return `Ok` with equal bytes.
 
 `lean/Sim/Provider.lean` states the premises on the provider for base-mode seal and
-open. No theorem uses them yet.
+open. No main theorem uses them yet. Only the witness theorem
+`Sim.Witness.real_key_schedule_instance` uses them, through the HKDF, length and PRNG
+fields of `ProviderSpec`.
 
 1. `DhIsShared`: `dh` of X25519 on two 32-byte keys returns the shared `x25519`, and an
    error for the all-zero output, and only then.
@@ -268,7 +271,10 @@ Trusted definitions. `#print axioms` does not show them.
     shared model for a later theorem. The
     other groups stay axioms (`Ref.ecdhOther`,
     `Ref.secretToPublicOther`, `valid_private_key`, `parse_public_key`).
-11. The `hacspec_lib` shim computes the same as the original library. Nothing checks this.
+11. The `hacspec_lib` shim computes the same as the original library, with one known
+    difference. If the right operand of XOR on `Seq<u8>` is shorter than the left, the shim
+    panics, and the original fills the rest of the result with zeros. The only XOR in the
+    reference is in `ComputeNonce`, on two operands of `Nn` bytes. Nothing checks the rest.
     The spec's known-answer tests do not compile against the shim, so the shimmed reference
     never ran the RFC test vectors.
 12. The models of 11 functions on the real side: `Borrow::borrow`, `str::as_bytes`,

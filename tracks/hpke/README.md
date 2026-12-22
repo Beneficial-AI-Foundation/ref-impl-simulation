@@ -108,8 +108,9 @@ argument close the proved layers:
    stronger than any real provider allows. `lean/Sim/Provider.lean` states the premises
    for a later theorem on seal and open: X25519 (`DhIsShared`, `PkIsShared`), the AEAD on
    a length domain (`SealIsShared`, `OpenIsShared`) and the PRNG output (`RngYields`).
-   `SetupSpec` and `ProviderSpec` group all of them except `RngYields`. No theorem uses
-   them yet. The witness
+   `SetupSpec` and `ProviderSpec` group all of them except `RngYields`. No main theorem
+   uses them yet. Only the witness theorem `Sim.Witness.real_key_schedule_instance` uses
+   some of them. The witness
    provider meets them.
 2. The HKDF model (`lean/Shared/Hkdf.lean`). Only HMAC, on a key normalized to the block
    size and a message of any length, and the padded hash of a key longer than a block are
@@ -120,6 +121,8 @@ argument close the proved layers:
    and AEADs are not used, and hacspec has no AES-256-GCM.
 4. The library shim. A 147-line plain-Rust shim replaces `hacspec_lib`, which Aeneas cannot
    translate. Nothing checks it, and the shimmed reference never ran the RFC test vectors.
+   Its XOR panics on a shorter right operand, where the original fills zeros. The
+   reference XORs only two `Nn`-byte strings, in `ComputeNonce`.
 5. Models of 11 functions on the real side, written by hand in Lean: 10 `std` functions
    and `util::xor_bytes`.
 6. 26 non-standard axioms. 3 are formatting declarations: the type
