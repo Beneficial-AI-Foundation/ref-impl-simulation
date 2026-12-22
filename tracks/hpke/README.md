@@ -121,8 +121,8 @@ argument close the proved layers:
    and AEADs are not used, and hacspec has no AES-256-GCM.
 4. The library shim. A 147-line plain-Rust shim replaces `hacspec_lib`, which Aeneas cannot
    translate. Nothing checks it, and the shimmed reference never ran the RFC test vectors.
-   Its XOR panics on a shorter right operand, where the original fills zeros. The
-   reference XORs only two `Nn`-byte strings, in `ComputeNonce`.
+   Its XOR and `update_slice` panic on two edge cases where the original does not
+   (appendix, section 5, item 11). `ComputeNonce`, their only caller, never reaches them.
 5. Models of 11 functions on the real side, written by hand in Lean: 10 `std` functions
    and `util::xor_bytes`.
 6. 26 non-standard axioms. 3 are formatting declarations: the type

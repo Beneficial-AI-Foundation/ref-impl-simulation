@@ -271,10 +271,13 @@ Trusted definitions. `#print axioms` does not show them.
     shared model for a later theorem. The
     other groups stay axioms (`Ref.ecdhOther`,
     `Ref.secretToPublicOther`, `valid_private_key`, `parse_public_key`).
-11. The `hacspec_lib` shim computes the same as the original library, with one known
-    difference. If the right operand of XOR on `Seq<u8>` is shorter than the left, the shim
-    panics, and the original fills the rest of the result with zeros. The only XOR in the
-    reference is in `ComputeNonce`, on two operands of `Nn` bytes. Nothing checks the rest.
+11. The `hacspec_lib` shim computes the same as the original library, with two known
+    differences. If the right operand of XOR on `Seq<u8>` is shorter than the left, the
+    shim panics, and the original fills the rest of the result with zeros. If `update_slice`
+    copies 0 bytes to a start past the end, the shim panics, and the release build of the
+    original does nothing. The reference calls each of them once, in `ComputeNonce`: XOR on
+    two operands of `Nn` bytes, and `update_slice` of 8 bytes at `Nn - 8` with `Nn ≥ 8`.
+    Nothing checks the rest.
     The spec's known-answer tests do not compile against the shim, so the shimmed reference
     never ran the RFC test vectors.
 12. The models of 11 functions on the real side: `Borrow::borrow`, `str::as_bytes`,

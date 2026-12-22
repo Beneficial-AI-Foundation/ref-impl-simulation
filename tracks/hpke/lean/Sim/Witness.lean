@@ -2,7 +2,7 @@
 The provider premises can hold together. `instR rand` is a provider that computes HKDF,
 X25519 and AES-128-GCM with the shared models, has the RFC lengths, and has a PRNG that
 yields `rand`. It meets `ProviderSpec` for AES-128-GCM on every AEAD domain, and
-`RngYields` for `rand`. It fails on the other operations. With it, the key schedule
+`RngYields` for every 32-byte `rand`. It fails on the other operations. With it, the key schedule
 theorems apply to the suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-128-GCM.
 -/
 module
