@@ -1,0 +1,18 @@
+{
+  "challenge_module": "ComparatorChallenge",
+  "solution_module": "ComparatorSolution",
+  "theorem_names": [
+    "Sim.labeled_extract_refines",
+    "Sim.labeled_extract_refines_zero_salt",
+    "Sim.labeled_expand_refines",
+    "Sim.key_schedule_base_refines",
+    "Sim.key_schedule_base_refines_base"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice",
+    "Str.Insts.CoreFmtDisplay.fmt",
+    "hpke_rs_crypto.error.Error.Insts.CoreFmtDisplay.fmt"
+  ]
+}
