@@ -60,12 +60,16 @@ and the other two key schedule theorems are its instances.
 `lean/Sim/Witness.lean` shows that the premises can hold together. [Appendix section
 4](appendix.md#4-statements) gives the other statements.
 
-`lake comparator`, the Lean audit tool, checks the five relational theorems of the table
-above. `lean/comparator/ComparatorChallenge.lean` states them with `sorry` and imports only
-definitions: `Sim/KdfDefs.lean`, `Sim/KeyScheduleDefs.lean`, `Sim/Rel.lean` and the
-translations. Comparator makes sure that the proofs have these statements and use only the
-axioms that `lean/comparator.json` permits. The pure reference `Sim.RefPure` is not in the
-challenge, so the relational theorems do not depend on it. The tool runs in a `bwrap`
+`lake comparator`, the Lean audit tool, checks the 13 theorems of the track: the
+relational theorems of the table above, the two key schedule halves with
+`key_schedule_base_refines_on`, and the 4 witness theorems.
+`lean/comparator/ComparatorChallenge.lean` states them with `sorry` and imports only
+modules that prove none of them: the translations, `Sim/Rel.lean`, `Sim/RefPure.lean` and
+the definition modules `Sim/KdfDefs.lean`, `Sim/KeyScheduleDefs.lean`,
+`Sim/KeyScheduleSpecDefs.lean` and `Sim/WitnessDefs.lean`. Comparator makes sure that the
+proofs have these statements and use only the axioms that `lean/comparator.json` permits.
+The statements of the relational theorems do not mention the pure reference `Sim.RefPure`,
+so they do not depend on it. The statements of the halves do. The tool runs in a `bwrap`
 sandbox, on Linux only. In `tracks/hpke/lean`, after `lake build`, run:
 
 ```bash
@@ -76,7 +80,7 @@ lake build ComparatorChallenge ComparatorSolution
 lake comparator --config comparator.json
 ```
 
-The output ends with `Your solution is okay!`. If you change one of the five statements,
+The output ends with `Your solution is okay!`. If you change one of these statements,
 change the challenge too.
 
 ## How the proof goes

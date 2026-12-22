@@ -300,7 +300,8 @@ Trusted definitions. `#print axioms` does not show them.
     the model accepts lengths between the two bounds where Rust panics.
 13. The hacspec spec is a correct reading of RFC 9180. This project does not check it.
 
-Axioms. `lake env lean Sim/Axioms.lean` gives, for `key_schedule_base_refines`:
+Axioms. `lake comparator` (section 7) permits these axioms, and `key_schedule_base_refines`
+depends on all of them:
 
 - `propext`, `Classical.choice`, `Quot.sound`.
 - 2 formatting axioms, `Str.Insts.CoreFmtDisplay.fmt` and
@@ -308,10 +309,9 @@ Axioms. `lake env lean Sim/Axioms.lean` gives, for `key_schedule_base_refines`:
   extraction (`lean/Real/FunsExternal.lean`). They occur only on error paths. Each is a
   function into an inhabited type, so they are consistent.
 
-`key_schedule_base_refines_on`, `key_schedule_base_refines_base`,
-`real_key_schedule_base_spec_on`, `real_key_schedule_base_spec`,
-`Sim.Witness.key_schedule_instance` and `Sim.Witness.real_key_schedule_instance` have the
-same list. `ref_key_schedule_base_spec`, the three KDF theorems, `Sim.Witness.providerSpec`
+`#print axioms` gives the same list for `key_schedule_base_refines_on`,
+`key_schedule_base_refines_base`, `real_key_schedule_base_spec_on`, `real_key_schedule_base_spec`,
+`Sim.Witness.key_schedule_instance` and `Sim.Witness.real_key_schedule_instance`. `ref_key_schedule_base_spec`, the three KDF theorems, `Sim.Witness.providerSpec`
 and `Sim.Witness.rngYields` depend on the three standard axioms only.
 
 The Lean and Aeneas versions of section 3, and `decide +kernel` in the label lemmas, removed
@@ -322,9 +322,10 @@ type, which `#print axioms` does not show. `toStr` in the generated `Real` code 
 `native_decide` and gave 11 auxiliary axioms. It now uses `decide +kernel`. Each label
 lemma `Sim.str_*` gave 2 auxiliary axioms. It now uses `decide +kernel` and gives none.
 
-The definitions that the statements of the published theorems use are in two modules that
-prove nothing: `Sim/KdfDefs.lean` and `Sim/KeyScheduleDefs.lean`. A `lake comparator`
-challenge can import them without importing a proof of the theorems.
+The definitions that the statements of the published theorems use are in four modules that
+prove nothing: `Sim/KdfDefs.lean`, `Sim/KeyScheduleDefs.lean`, `Sim/KeyScheduleSpecDefs.lean`
+and `Sim/WitnessDefs.lean`. The `lake comparator` challenge imports them and no proof of
+the theorems.
 
 ## 6. Proof structure
 
@@ -365,8 +366,10 @@ only `L > 65535` and leaves the rest to the provider.
 
 1. `lake build` in `lean/` passes. No file in `lean/Sim/` or `lean/Shared/` has a `sorry`
    or sets `maxHeartbeats`.
-2. `lake env lean Sim/Axioms.lean` checks the axiom lists of section 5 with
-   `#guard_msgs`. It fails if a list changes.
+2. `lake comparator --config comparator.json` in `lean/` accepts the 13 theorems that
+   `lean/comparator.json` lists. It fails if a statement differs from the challenge
+   `lean/comparator/ComparatorChallenge.lean`, or if a proof uses an axiom outside the
+   list of section 5. Run `lake build ComparatorChallenge ComparatorSolution` first.
 3. Running `make-ref-shim.sh`, `ref-extract.sh`, `real-extract.sh` and
    `patch-externals.py` again gives files in `lean/Ref` and `lean/Real` that are identical
    to the committed ones (2026-12-22).
@@ -382,7 +385,8 @@ repository root. Then, from the repository root, run `scripts/fetch-upstreams.sh
 ```bash
 ./ref-extract.sh && ./real-extract.sh
 cd lean && python3 patch-externals.py && lake build
-lake env lean Sim/Axioms.lean
+lake build ComparatorChallenge ComparatorSolution
+lake comparator --config comparator.json
 for d in Ref Real; do ../../../scripts/check-short-names.py $(ls $d/*.lean | grep -v _Template); done
 ```
 

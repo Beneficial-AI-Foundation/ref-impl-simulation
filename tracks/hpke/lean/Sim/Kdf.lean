@@ -52,8 +52,6 @@ theorem ref_concat (a b : Ref.hacspec_lib.Seq U8)
   intro r hr
   simp [hr]
 
-def hpkeV1 : List U8 := [72#u8, 80#u8, 75#u8, 69#u8, 45#u8, 118#u8, 49#u8]
-
 theorem ref_version_label :
     Ref.hpke_kdf.hpke_version_label ⦃ s => s.b.val = hpkeV1 ⦄ := by
   unfold Ref.hpke_kdf.hpke_version_label Ref.hacspec_lib.byte_vec Ref.hacspec_lib.Seq.from_vec

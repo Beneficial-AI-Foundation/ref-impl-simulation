@@ -78,4 +78,6 @@ def OkRel (r : core.result.Result (alloc.vec.Vec U8) Real.hpke_rs_crypto.error.E
     (s : core.result.Result (Ref.hacspec_lib.Seq U8) Ref.hpke_errors.HpkeError) : Prop :=
   ∃ v q, r = .Ok v ∧ s = .Ok q ∧ v.val = q.b.val
 
+def hpkeV1 : List U8 := [72#u8, 80#u8, 75#u8, 69#u8, 45#u8, 118#u8, 49#u8]
+
 end Sim

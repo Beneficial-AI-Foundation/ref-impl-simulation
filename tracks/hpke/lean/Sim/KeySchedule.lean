@@ -56,7 +56,6 @@ theorem ref_empty_bytes : Ref.empty_bytes ⦃ s => s.b.val = [] ⦄ := by
   intro v hv
   simp [hv.1]
 
-
 def refKemU16 : Ref.hpke_kem.KEM → U16
   | .DHKEM_P256_HKDF_SHA256 => 16#u16
   | .DHKEM_P384_HKDF_SHA384 => 17#u16
@@ -162,13 +161,6 @@ theorem real_verify_base {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCryp
 
 /-! ### Labels. The real side holds `&str` literals as `toStr "..."`. `decide +kernel`
 computes their bytes in the kernel, with no extra axiom. -/
-
-def lPskIdHash : List U8 := [112#u8, 115#u8, 107#u8, 95#u8, 105#u8, 100#u8, 95#u8, 104#u8, 97#u8, 115#u8, 104#u8]
-def lInfoHash : List U8 := [105#u8, 110#u8, 102#u8, 111#u8, 95#u8, 104#u8, 97#u8, 115#u8, 104#u8]
-def lSecret : List U8 := [115#u8, 101#u8, 99#u8, 114#u8, 101#u8, 116#u8]
-def lKey : List U8 := [107#u8, 101#u8, 121#u8]
-def lBaseNonce : List U8 := [98#u8, 97#u8, 115#u8, 101#u8, 95#u8, 110#u8, 111#u8, 110#u8, 99#u8, 101#u8]
-def lExp : List U8 := [101#u8, 120#u8, 112#u8]
 
 theorem str_psk_id_hash : (toStr "psk_id_hash").val = lPskIdHash := by decide +kernel
 theorem str_info_hash : (toStr "info_hash").val = lInfoHash := by decide +kernel
