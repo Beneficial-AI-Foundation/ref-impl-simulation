@@ -54,6 +54,13 @@ theorem rel_bind_right {β γ δ : Type} {m₁ : Result γ} {m₂ : Result β} {
   subst hb
   simpa using hk b hQ
 
+/-- A relational triple from two unary triples: each side alone against its own
+postcondition, then a pointwise implication. -/
+theorem rel_of_specs {α β : Type} {m₁ : Result α} {m₂ : Result β} {P : α → Prop} {Q : β → Prop}
+    {R : α → β → Prop} (h₁ : m₁ ⦃ a => P a ⦄) (h₂ : m₂ ⦃ b => Q b ⦄)
+    (h : ∀ a b, P a → Q b → R a b) : rel m₁ m₂ R :=
+  spec_mono h₁ fun a ha => spec_mono h₂ fun b hb => h a b ha hb
+
 theorem rel_mono {α β : Type} {m₁ : Result α} {m₂ : Result β} {R R' : α → β → Prop}
     (h : rel m₁ m₂ R) (hR : ∀ a b, R a b → R' a b) : rel m₁ m₂ R' := by
   obtain ⟨a, ha, h2⟩ := spec_eq_ok h

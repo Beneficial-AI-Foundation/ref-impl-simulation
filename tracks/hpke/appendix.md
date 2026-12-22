@@ -130,24 +130,72 @@ def rel (m₁ : Result α) (m₂ : Result β) (R : α → β → Prop) : Prop :=
 `m₁` returns `ok a`, the reference `m₂` returns `ok b`, and `R a b` holds. A panic, an overflow
 or divergence on either side makes it false.
 
-The main theorem is `Sim.key_schedule_base_refines` (`lean/Sim/KeySchedule.lean`). The
+The main theorem is `Sim.key_schedule_base_refines` (`lean/Sim/KeyScheduleSpec.lean`). The
 README gives its statement.
 
 `KsRel r s` states that both sides return `Ok` and that the two contexts have equal key,
 base nonce, sequence number and exporter secret. The relation does not compare the `Hpke`
 value with a fresh PRNG that the real context also carries.
 
+The relational key schedule theorems are corollaries of two unary theorems against
+`Sim.RefPure.keyScheduleBase s ss info` (`lean/Sim/RefPure.lean`). This function is a pure
+Lean form of the hpke-spec `KeySchedule`, not a second reading of RFC 9180. The reference
+theorem proves that hpke-spec computes it, so the relational theorems do not trust it.
+`realCtx` and `refCtx` read the key, the base nonce, the sequence number and the exporter
+secret of a context as a spec `Ctx`. The suite `s` comes from the configuration, through
+`realKem` and `realAead` on the real side and `refKem` and `refAead` on the reference side.
+`realKem` is `none` for the KEMs that RFC 9180 does not list.
+
+1. `ref_key_schedule_base_spec`: for HKDF-SHA256, an empty PSK and PSK identifier and
+   `200 + |info| ≤ Usize.max`, `KeySchedule` returns `Ok t` with
+   `refCtx t = keyScheduleBase ⟨refKem k, refAead a⟩ ss info`. It takes no premise.
+2. `real_key_schedule_base_spec_on`: for HKDF-SHA256, `realKem self.kem_id = some kem`,
+   base mode with an empty PSK and PSK identifier, and `200 + |info| ≤ Usize.max`,
+   `Hpke::key_schedule` returns `Ok c` with
+   `realCtx c = keyScheduleBase ⟨kem, realAead self.aead_id⟩ ss info`. The context is well
+   formed for the suite (`Ctx.Wf`), and its `Hpke` value keeps the mode and the three
+   algorithms of `self`. It takes the HKDF premises on domains `DX` and `DE`, as
+   `key_schedule_base_refines_on` does, with `LengthsStd` and the PRNG premise.
+3. `real_key_schedule_base_spec`: item 2 with the premises on `baseExtractDom` and
+   `baseExpandDom`, for `|ss| ≤ 64` and `|info| ≤ maxInfoLen`.
+
+`rel_of_specs` (`lean/Sim/Rel.lean`) turns two unary triples and a pointwise implication
+into a relational triple. `key_schedule_base_refines_on` follows from items 1 and 2 with
+it. `key_schedule_base_refines` and `key_schedule_base_refines_base` are its instances, as
+before. The statements of the three theorems did not change.
+
 Three lemma-level theorems in `lean/Sim/Kdf.lean` have the same form:
 `labeled_extract_refines`, `labeled_extract_refines_zero_salt` (real salt `[0x00]` against
 reference salt empty) and `labeled_expand_refines`. Their relation `OkRel` states that both
 sides return `Ok` with equal bytes.
 
+`lean/Sim/Provider.lean` states the premises on the provider for base-mode seal and
+open. No theorem uses them yet.
+
+1. `DhIsShared`: `dh` of X25519 on two 32-byte keys returns the shared `x25519`, and an
+   error for the all-zero output, and only then.
+2. `PkIsShared`: `secret_to_public` of X25519 on a 32-byte key returns the scalar
+   multiplication of the base point.
+3. `SealIsShared inst a m D` and `OpenIsShared inst a m D`: the AEAD `a` of the provider
+   returns the shared `aeadSeal m` and `aeadOpen m`, for a key of length `Nk`, a 12-byte
+   nonce and lengths in the AEAD domain `D`. Seal also needs `pt.length + 16 ≤ Usize.max`.
+   It returns an error when the model has no value, and only then.
+4. `RngYields inst p rand`: from the state `p`, the PRNG fills the zeroed 32-byte buffer of
+   `Hpke::random` with `rand`.
+5. `SetupSpec inst` groups the HKDF premises on the base-mode domains, `LengthsStd`, the
+   PRNG premise, `DhIsShared` and `PkIsShared`. `ProviderSpec inst a m D` adds the two AEAD
+   premises.
+
 `lean/Sim/Witness.lean` shows that the premises can hold together. It defines a provider
-`inst` that computes HKDF with the shared model, has a PRNG that succeeds and the RFC
-lengths, and fails on the other operations. It
-then applies the theorem to the suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256,
-AES-128-GCM, with empty shared secret, `info`, PSK and PSK identifier
-(`Sim.Witness.key_schedule_instance`).
+`instR rand` that computes HKDF, X25519 and AES-128-GCM with the shared models, has the RFC
+lengths, and has a PRNG that yields `rand`. It fails on the other operations.
+`Sim.Witness.providerSpec` proves `ProviderSpec (instR rand) .Aes128Gcm .aes128gcm D` for
+every domain `D`, and `Sim.Witness.rngYields` proves `RngYields` for every 32-byte `rand`.
+`Sim.Witness.key_schedule_instance` applies the relational theorem to `inst`, the provider
+with an all-zero PRNG output, for the suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256,
+AES-128-GCM, with empty shared secret, `info`, PSK and PSK identifier.
+`Sim.Witness.real_key_schedule_instance` applies the real half to `instR rand`, with the
+premises taken from `providerSpec`.
 
 ## 5. Trusted base
 
@@ -215,9 +263,9 @@ Trusted definitions. `#print axioms` does not show them.
     panics in `aead_decrypt`, as `ciphertext.len() - 16` does. The model differs from
     hacspec in two ways. hacspec returns `UNSUPPORTED_ALGORITHM` for AES-256-GCM, and the
     model uses the shared AEAD. A failure of the shared seal is `CRYPTO_ERROR`, but hacspec
-    never fails there. No theorem covers the AEAD yet. The real side calls the provider,
-    so a later theorem will need premises that tie the provider's AEAD to the same
-    shared model. The
+    never fails there. No theorem covers the AEAD yet. The real side calls the provider.
+    `SealIsShared` and `OpenIsShared` (section 4) tie the provider's AEAD to the same
+    shared model for a later theorem. The
     other groups stay axioms (`Ref.ecdhOther`,
     `Ref.secretToPublicOther`, `valid_private_key`, `parse_public_key`).
 11. The `hacspec_lib` shim computes the same as the original library. Nothing checks this.
@@ -243,24 +291,34 @@ Axioms. `lake env lean Sim/Axioms.lean` gives, for `key_schedule_base_refines`:
   come from the real extraction
   (`lean/Real/FunsExternal.lean`). They occur only on error paths. Each is a type or a
   function into an inhabited type, so they are consistent.
-- 24 `native_decide` auxiliary axioms. 11 come from `toStr` in the generated `Real` code.
-  13 come from the proofs: the 6 label lemmas `Sim.str_*` give 12, and
-  `key_schedule_base_refines_on` gives 1. They trust the Lean compiler as well as the kernel. The kernel cannot evaluate
-  `String.toByteArray`, so `decide` does not replace them.
+- 23 `native_decide` auxiliary axioms. 11 come from `toStr` in the generated `Real` code.
+  12 come from the 6 label lemmas `Sim.str_*`. They trust the Lean compiler as well as the
+  kernel. The kernel cannot evaluate `String.toByteArray`, so `decide` does not replace
+  them.
 
-`key_schedule_base_refines_base` and `Sim.Witness.key_schedule_instance` have the same
-list. The three KDF theorems depend on the three standard axioms and on the library axiom
-`Aeneas.Std.core.fmt.Formatter`.
+`key_schedule_base_refines_on`, `key_schedule_base_refines_base`,
+`real_key_schedule_base_spec_on`, `real_key_schedule_base_spec`,
+`Sim.Witness.key_schedule_instance` and `Sim.Witness.real_key_schedule_instance` have the
+same list. `ref_key_schedule_base_spec` depends on the three standard axioms only. The
+three KDF theorems, `Sim.Witness.providerSpec` and `Sim.Witness.rngYields` depend on the
+three standard axioms and on the library axiom `Aeneas.Std.core.fmt.Formatter`.
 
 ## 6. Proof structure
 
-The proof uses three rules: `rel_bind_left` takes a step on the real side, `rel_bind_right`
-on the reference side, and `rel_bind` a matched pair of steps. The two control flows do not
-match call for call, so `rel_bind` is never used. hpke-rs groups calls into helper
+The two control flows do not match call for call. hpke-rs groups calls into helper
 functions, maps errors after each primitive call and joins several slices in one
-`concat`. The reference uses label functions and binary `concat`. The two sides meet only
-at the calls of the shared HKDF functions. The proof is manual. Each side needs closed
-forms of its small functions, and no lockstep tactic exists yet.
+`concat`. The reference uses label functions and binary `concat`. So the key schedule
+proof never pairs a real step with a reference step. Each half steps one program with
+`spec_bind` against `Sim.RefPure.keyScheduleBase`, and `rel_of_specs` joins the halves. The
+three KDF theorems use `spec_mono` on the two sides in the same way. The rules
+`rel_bind_left`, `rel_bind_right` and `rel_bind` of `lean/Sim/Rel.lean` stay for later
+proofs. The proof is manual. Each side needs closed forms of its small functions, and no
+lockstep tactic exists yet.
+
+In each half, the closed forms of `Sim/Kdf.lean` and `Sim/KeySchedule.lean` give the bytes
+of the program. Lemmas in `Sim/KeyScheduleSpec.lean` turn them into the `Sim.RefPure` terms:
+`be16_cast` (big-endian `u16` to `i2osp`), `suiteBytes_eq` (the suite id bytes),
+`labeledExtract_eq`, `labeledExpand_of_expand`, and one lemma per label.
 
 Five representation gaps need a lemma or a relation:
 

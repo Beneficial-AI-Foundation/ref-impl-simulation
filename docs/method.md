@@ -51,8 +51,10 @@ points in three ways:
    uses a contract stated over the relation. One lemma computes the reference in closed
    form, and ring identities match the results. The track B ladder step has 19 such steps:
    18 field operations and one constant.
-3. Each side separately. Track C steps through each side alone. The two sides meet only at
-   the calls of the shared HKDF functions.
+3. Each side separately. Track C proves each side alone against a pure Lean form of the
+   hpke-spec reference, over the shared HKDF model. A theorem ties this form to the
+   reference. The relational theorem is a corollary of the two
+   results.
 
 Where the control flows differ, the proof needs a hand-written lemma or invariant. The
 track B ladder needs an invariant and a scaling argument. After the first iteration, the
@@ -127,7 +129,7 @@ proved](../tracks/x25519/appendix.md#2-how-each-layer-is-proved) in its appendix
 | Main theorem | `Sim.core_refines` | `X25519Sim.x25519_refines`, `X25519Sim.static_diffie_hellman_as_bytes_refines` and `X25519Sim.static_diffie_hellman_was_contributory_refines`, with `X25519Sim.mul_clamped_refines` and the ladder step `X25519Sim.differential_add_and_double_refines_proved` as layers | `Sim.key_schedule_base_refines` | `RistrettoSim.decompress_refines` and `RistrettoSim.compress_refines` |
 | Premises | output buffer of 16 words, `ctx` equals the reference state | none for the API theorems. The ladder step theorem needs limb bounds below `2^53` and `2^54` | the provider computes the shared HKDF model and the RFC lengths, and its PRNG call succeeds. Base mode with empty PSK and empty PSK identifiers on both sides, HKDF-SHA256, matching identifiers, equal shared secrets and `info` bytes, a bound on the length of `info` | none for decoding. For encoding, every limb of the point is below `2^53` |
 | Trusted definitions | none | the plain-Rust port, the `ZMod p` field model, 10 `subtle` and `zeroize` models, 4 of them only for `was_contributory`. For libsignal's use, the review of two `From<[u8; 32]>` impls | the shared HKDF model (HMAC opaque), the cryptolib model, the `hacspec_lib` shim, 11 hand-written models | the plain-Rust port, the `ZMod p` field model, 7 `subtle` models and the type `Choice` from the shared library |
-| Axioms beyond the standard 3 | none | none | 3 formatting declarations, 24 `native_decide` auxiliary axioms | none |
+| Axioms beyond the standard 3 | none | none | 3 formatting declarations, 23 `native_decide` auxiliary axioms | none |
 | Source edits | reference 33 lines, real 0 lines | reference port: 229 changed lines and a 32-line field module. Of the 229 lines, 166 are the port and 63 are our 9-line all-zero check and the new tests. Real: 0 lines here, 361 lines in `curve25519-dalek-lean-verify`, 0 in x25519-dalek | reference 0 lines (shim 207 lines), real 4 lines in two files | reference port: a 175-line `lib.rs`, a 50-line field module, a 52-line `edwards.rs` and a 22-line `scalar.rs`, real 0 lines here (the copy of track B) |
 | Matching steps | lockstep at the call level: all 18 calls match, 16 through the lockstep rule | in the ladder step, at the level of field operations: 19 steps (18 field operations and one constant). The ladder needs a hand-written invariant | only at the shared HKDF calls | at the level of field operations, in `sqrt_ratio_i`, `decompress` and `compress`. The rejection tests need two hand-written arguments |
 

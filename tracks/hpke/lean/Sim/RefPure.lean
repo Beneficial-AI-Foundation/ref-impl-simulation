@@ -11,9 +11,10 @@ function here, and a second theorem proves that the translation of hpke-rs compu
 The relational theorem follows from the two. If a function here differs from hpke-spec,
 the reference theorem fails. So the relational theorems do not trust this file.
 
-Each milestone proves that hpke-spec computes the functions of its layer. Until then,
-nothing ties them to hpke-spec. The RFC sections in the docstrings help to find the
-matching hpke-spec function.
+Only `keyScheduleBase` and the functions that it calls have a reference theorem so far
+(`ref_key_schedule_base_spec`). The DHKEM, context, seal and open functions get one in
+milestones M3 to M5. Until then, nothing ties them to hpke-spec. The RFC sections in the
+docstrings help to find the matching hpke-spec function.
 
 Design rules:
 1. `dh` rejects the all-zero X25519 output on the sender and on the recipient side.

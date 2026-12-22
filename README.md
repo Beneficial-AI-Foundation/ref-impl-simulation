@@ -87,8 +87,8 @@ project. Each track defines its own relation between the data representations, f
 five 64-bit limbs mapped to `ZMod (2^255 - 19)`. The proofs match steps in three ways.
 Track A steps both sides in lockstep, one call at a time. Tracks B and D step in lockstep
 at the level of field operations where the flows match. Where they do not, the proofs use
-hand-written invariants and closed forms of the reference. Track C steps each side alone
-and meets at shared HKDF calls. The fork track steps neither program: it proves each
+hand-written invariants and closed forms of the reference. Track C proves each side alone
+against a pure Lean form of the reference, and the relational theorem follows. The fork track steps neither program: it proves each
 reference equal to the fork's model. Each track lists its trusted base: premises, trusted
 definitions, axioms and tools.
 

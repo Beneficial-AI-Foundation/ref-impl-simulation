@@ -7,7 +7,10 @@ premises and for matching inputs, the real `Hpke::key_schedule` and the referenc
 `KeySchedule` both return without panic, overflow or divergence, with equal key, base
 nonce, sequence number and exporter secret. This is a unit result: it covers the key
 schedule, not the public `seal` and `open` API. Both sides use one shared HKDF model in
-which HMAC is opaque. The sources are hpke-rs `e1a4b12d` and the hpke-spec fork `50f1ca61`.
+which HMAC is opaque. The proof goes through `Sim.RefPure.keyScheduleBase`, a
+pure Lean form of the hpke-spec key schedule. Each program is proved against it alone, and
+the relational theorem is a corollary of the two results. hpke-spec is the only reading of
+RFC 9180 that the proof uses. The sources are hpke-rs `e1a4b12d` and the hpke-spec fork `50f1ca61`.
 The fork pins hacspec `476eed67`, and a shim replaces its library. The hacspec clone for
 reading is at `4ecc847f`. The [appendix](appendix.md) has all the details.
 
@@ -17,11 +20,13 @@ reading is at `4ecc847f`. The [appendix](appendix.md) has all the details.
 |---|---|---|
 | `Hpke::key_schedule`, base mode, HKDF-SHA256 | `KeySchedule` | `Sim.key_schedule_base_refines` |
 | The same, with the HKDF premises only on a length domain that contains the base-mode inputs | `KeySchedule` | `Sim.key_schedule_base_refines_base` |
+| `Hpke::key_schedule` against `Sim.RefPure` | | `Sim.real_key_schedule_base_spec`, `Sim.real_key_schedule_base_spec_on` |
+| | `KeySchedule` against `Sim.RefPure` | `Sim.ref_key_schedule_base_spec` |
 | `kdf::labeled_extract` | `LabeledExtract` | `Sim.labeled_extract_refines` |
 | `kdf::labeled_extract` with salt `[0x00]` | `LabeledExtract` with the empty salt | `Sim.labeled_extract_refines_zero_salt` |
 | `kdf::labeled_expand` | `LabeledExpand` | `Sim.labeled_expand_refines` |
 
-The main theorem (`lean/Sim/KeySchedule.lean`):
+The main theorem (`lean/Sim/KeyScheduleSpec.lean`):
 
 ```lean
 theorem key_schedule_base_refines (inst : HpkeCrypto C P E1 E2)
@@ -45,6 +50,13 @@ panic, an overflow or divergence on either side makes it false. `rel m₁ m₂ R
 `m₁ ⦃ a => m₂ ⦃ b => R a b ⦄ ⦄`. This is the target shape of the root README, with the
 input relation as premises and `KsRel` as the output relation. `KsRel` states that both
 sides return `Ok` and that the four context fields above are equal.
+
+The two halves state that each program returns `Ok` with a context equal to
+`keyScheduleBase s ss info` for the suite `s` of its configuration. `realCtx` and `refCtx`
+read the four fields of each context as a spec value. The real half also states that the
+context is well formed for `s` and keeps the mode and the algorithms of `self`. The lemma
+`rel_of_specs` (`lean/Sim/Rel.lean`) joins the halves into `key_schedule_base_refines_on`,
+and the other two key schedule theorems are its instances.
 `lean/Sim/Witness.lean` shows that the premises can hold together. [Appendix section
 4](appendix.md#4-statements) gives the other statements.
 
@@ -60,7 +72,7 @@ reference calls the AEAD directly.
 | Single-shot API | `HpkeSeal`, `HpkeOpen` | `Hpke::seal`, `Hpke::open` | both sides extracted |
 | Setup, base mode | `SetupBaseS`, `SetupBaseR` | `Hpke::setup_sender`, `Hpke::setup_receiver` | both sides extracted |
 | KEM | `Encap`, `Decap` | `kem::encaps`, `kem::decaps` | both sides extracted |
-| Key schedule (the unit) | `KeySchedule` | `Hpke::key_schedule` | proved for base mode and HKDF-SHA256 |
+| Key schedule (the unit) | `KeySchedule` | `Hpke::key_schedule` | proved for base mode and HKDF-SHA256, each side against `Sim.RefPure` |
 | Labeled KDF | `LabeledExtract`, `LabeledExpand` | `kdf::labeled_extract`, `kdf::labeled_expand` | proved |
 | Context | `ContextS_Seal`, `ContextR_Open`, `Context_Export` | `Context::seal`, `Context::open`, `Context::export` | real side extracted only |
 | Secret export | `SendExport`, `ReceiveExport` | `Hpke::send_export`, `Hpke::receiver_export` | real side extracted only |
@@ -70,7 +82,9 @@ argument close the proved layers:
 
 1. One side at a time. hpke-rs groups calls into helpers, maps errors after each primitive
    and joins slices in one `concat`, so the control flows do not match call for call. The
-   proof steps each side alone, and the sides meet only at the shared HKDF calls.
+   proof steps each side alone against `Sim.RefPure.keyScheduleBase`
+   (`lean/Sim/RefPure.lean`). The reference half proves that hpke-spec computes this
+   function, so it adds no trust. The sides meet only there.
 2. Representation lemmas. Five gaps need a lemma: the HKDF salt (`[0x00]` against the
    empty string), big-endian encoding, identifiers, lengths and byte-string types.
 3. Bounds. Each HKDF-Expand in the key schedule asks for at most 255 times the hash length,
@@ -91,7 +105,11 @@ argument close the proved layers:
    `ExpandIsSharedOn`): a salt of at
    most 64 bytes, an output of at most `255 * 32` bytes, and inputs under the SHA-256
    message limit. A real provider can meet these, and the unrestricted premises are
-   stronger than any real provider allows.
+   stronger than any real provider allows. `lean/Sim/Provider.lean` states the premises
+   for a later theorem on seal and open: X25519 (`DhIsShared`, `PkIsShared`), the AEAD on
+   a length domain (`SealIsShared`, `OpenIsShared`) and the PRNG output (`RngYields`),
+   grouped in `SetupSpec` and `ProviderSpec`. No theorem uses them yet. The witness
+   provider meets them.
 2. The HKDF model (`lean/Shared/Hkdf.lean`). Only HMAC, on a key normalized to the block
    size and a message of any length, and the padded hash of a key longer than a block are
    opaque. The theorem
@@ -103,13 +121,12 @@ argument close the proved layers:
    translate. Nothing checks it, and the shimmed reference never ran the RFC test vectors.
 5. Models of 11 functions on the real side, written by hand in Lean: 10 `std` functions
    and `util::xor_bytes`.
-6. 27 non-standard axioms. 3 are formatting declarations: the type
+6. 26 non-standard axioms. 3 are formatting declarations: the type
    `Aeneas.Std.core.fmt.Formatter` of the Aeneas library and the two `Display` functions
    `Str.Insts.CoreFmtDisplay.fmt` and `hpke_rs_crypto.error.Error.Insts.CoreFmtDisplay.fmt`
-   of the real extraction. They occur only on error paths. 24 are
-   `native_decide` auxiliary axioms, 11 from `toStr` in the generated `Real` code and 13
-   from the proofs: 12 from the label lemmas `Sim.str_*` and 1 from
-   `key_schedule_base_refines_on`. They trust the Lean compiler as well as the kernel.
+   of the real extraction. They occur only on error paths. 23 are
+   `native_decide` auxiliary axioms, 11 from `toStr` in the generated `Real` code and 12
+   from the label lemmas `Sim.str_*`. They trust the Lean compiler as well as the kernel.
    [Appendix section 5](appendix.md#5-trusted-base) lists them.
 7. The hacspec spec is a correct reading of RFC 9180. This project does not check it.
 
@@ -123,7 +140,7 @@ algorithm identifiers, and a bound on the length of `info`. [Appendix section
 The theorem covers one function, in base mode, with one KDF. Both sides are extracted up to
 `seal` and `open`. Full refinement of base-mode HPKE needs four more results:
 
-1. The KEM, with a shared X25519 model and premises on the provider.
+1. The KEM, with the shared X25519 model and the premises `DhIsShared` and `PkIsShared`.
 2. The context. `seal` and `open` change the sequence number, and `export` reads the
    exporter secret. They need a forward simulation, a relation that every call keeps.
    `KsRel` gives its start.
