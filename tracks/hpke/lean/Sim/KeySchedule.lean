@@ -207,9 +207,12 @@ theorem ref_mode_label_base : Ref.hpke_mode_label .mode_base ⦃ s => s.b.val = 
 /-- Key-schedule context as the real code builds it (mode byte, then the two labeled
 extracts with salt `[0x00]`). -/
 theorem real_ksc {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
-    (self : Real.Hpke C P E1 E2) (hX : ExtractIsShared inst self.kdf_id) (hm : self.mode = .Base)
+    (self : Real.Hpke C P E1 E2) {D : Nat → Nat → Prop} (hX : ExtractIsSharedOn inst self.kdf_id D)
+    (hm : self.mode = .Base)
     (info psk_id suite : Slice U8)
-    (h : 100 + suite.val.length + info.val.length + psk_id.val.length ≤ Usize.max) :
+    (h : 100 + suite.val.length + info.val.length + psk_id.val.length ≤ Usize.max)
+    (hD1 : D 1 (hpkeV1.length + suite.val.length + lPskIdHash.length + psk_id.val.length))
+    (hD2 : D 1 (hpkeV1.length + suite.val.length + lInfoHash.length + info.val.length)) :
     Real.Hpke.key_schedule_context inst self info psk_id suite ⦃ r =>
       ∃ v, r = .Ok v ∧ v.val = [0#u8] ++
         (Shared.extract (kdfHash self.kdf_id) [0#u8] (hpkeV1 ++ suite.val ++ lPskIdHash ++ psk_id.val)).val ++
@@ -217,11 +220,13 @@ theorem real_ksc {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E
   unfold Real.Hpke.key_schedule_context
   simp only [lift, bind_ok]
   apply spec_bind (real_labeled_extract inst _ hX _ _ _ _
-    (by simp [str_psk_id_hash, lPskIdHash, hpkeV1]; omega)); intro r1 hr1
+    (by simp [str_psk_id_hash, lPskIdHash, hpkeV1]; omega)
+    (by convert hD1 using 2 <;> simp [Array.to_slice, str_psk_id_hash])); intro r1 hr1
   subst hr1
   simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
   apply spec_bind (real_labeled_extract inst _ hX _ _ _ _
-    (by simp [str_info_hash, lInfoHash, hpkeV1]; omega)); intro r2 hr2
+    (by simp [str_info_hash, lInfoHash, hpkeV1]; omega)
+    (by convert hD2 using 2 <;> simp [Array.to_slice, str_info_hash])); intro r2 hr2
   subst hr2
   simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok, hm]
   apply spec_bind (real_concat _ (by
@@ -284,14 +289,14 @@ theorem stdNh_le (d : Ref.hpke_kdf.KDF) (rd) (h : KdfIdRel d rd) : (stdNh rd).va
 /-- Output relation on the encryption context. The real context also carries a fresh
 `Hpke` value (with a new PRNG); the reference context has none. -/
 def CtxRel {C P E1 E2 : Type} (c : Real.Context C P E1 E2)
-    (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U32 × Ref.hacspec_lib.Seq U8) : Prop :=
+    (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8) : Prop :=
   c.key.val = t.1.b.val ∧ c.nonce.val = t.2.1.b.val ∧
   c.sequence_number.val = t.2.2.1.val ∧ c.exporter_secret.val = t.2.2.2.b.val
 
 /-- Output relation of the key schedule: both succeed, and the contexts agree. -/
 def KsRel {C P E1 E2 : Type}
     (r : core.result.Result (Real.Context C P E1 E2) Real.HpkeError)
-    (s : core.result.Result (Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U32 × Ref.hacspec_lib.Seq U8)
+    (s : core.result.Result (Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8)
       Ref.hpke_errors.HpkeError) : Prop :=
   ∃ c t, r = .Ok c ∧ s = .Ok t ∧ CtxRel c t
 
@@ -301,10 +306,13 @@ theorem kdf_sha256 {d rd} (hS : d = Ref.hpke_kdf.KDF.HKDF_SHA256) (h : KdfIdRel 
     rd = .HkdfSha256 := by
   subst hS; cases h; rfl
 
-theorem key_schedule_base_refines {C P E1 E2 : Type}
+/-- The key schedule theorem for HKDF premises on domains `DX` and `DE`. The hypotheses
+`hD1` to `hDE` say that the domains contain the inputs of the key schedule. -/
+theorem key_schedule_base_refines_on {C P E1 E2 : Type}
     (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base)
-    (hX : ExtractIsShared inst self.kdf_id) (hE : ExpandIsShared inst self.kdf_id)
+    {DX DE : Nat → Nat → Prop}
+    (hX : ExtractIsSharedOn inst self.kdf_id DX) (hE : ExpandIsSharedOn inst self.kdf_id DE)
     (hL : LengthsStd inst) (hP : ∃ p, inst.prng = ok p)
     (k : Ref.hpke_kem.KEM) (d : Ref.hpke_kdf.KDF) (a : Ref.hpke_aead.AEAD) (hS : d = .HKDF_SHA256)
     (hk : KemRel k self.kem_id) (hd : KdfIdRel d self.kdf_id) (ha : AeadRel a self.aead_id)
@@ -312,7 +320,11 @@ theorem key_schedule_base_refines {C P E1 E2 : Type}
     (h1 : rss.b.val = ss.val) (h2 : rinfo.b.val = info.val)
     (hpsk : psk.val = []) (hpsk_id : psk_id.val = [])
     (hrpsk : rpsk.b.val = []) (hrpsk_id : rpsk_id.b.val = [])
-    (hinfo : 200 + info.val.length ≤ Usize.max) :
+    (hinfo : 200 + info.val.length ≤ Usize.max)
+    (hD1 : DX 1 (hpkeV1.length + 10 + lPskIdHash.length))
+    (hD2 : DX 1 (hpkeV1.length + 10 + lInfoHash.length + info.val.length))
+    (hD3 : DX ss.val.length (hpkeV1.length + 10 + lSecret.length))
+    (hDE : ∀ n L, n ≤ 200 → L ≤ 64 → DE n L) :
     rel (Real.Hpke.key_schedule inst self ss info psk psk_id)
         (Ref.KeySchedule (.mode_base, k, d, a) rss rinfo rpsk rpsk_id) KsRel := by
   have hkdf : self.kdf_id = .HkdfSha256 := kdf_sha256 hS hd
@@ -324,7 +336,9 @@ theorem key_schedule_base_refines {C P E1 E2 : Type}
   apply rel_bind_left (real_ciphersuite inst self k d a hk hd ha); intro suite hsuite
   have hsl : suite.val.length = 10 := by simp [hsuite, suiteBytes, hpkeStr, be16_length]
   apply rel_bind_left (real_ksc inst self hX hm info psk_id (alloc.vec.Vec.deref suite)
-    (by simp [hsl, hpsk_id]; omega))
+    (by simp [hsl, hpsk_id]; omega)
+    (by convert hD1 using 1; simp [hsl, hpsk_id])
+    (by convert hD2 using 1; simp [hsl]))
   rintro r1 ⟨ksc, hr1, hksc⟩; subst hr1
   simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
   -- reference: verify, suite_id, labels, two extracts, context
@@ -356,7 +370,8 @@ theorem key_schedule_base_refines {C P E1 E2 : Type}
   apply rel_bind_right ref_secret_label; intro l3 hl3
   -- lockstep: the secret
   apply rel_bind_left (real_labeled_extract inst _ hX ss _ _ psk
-    (by simp [hsl, str_secret, lSecret, hpsk, hpkeV1]; omega)); intro r2 hr2; subst hr2
+    (by simp [hsl, str_secret, lSecret, hpsk, hpkeV1]; omega)
+    (by convert hD3 using 1; simp [hsl, str_secret, hpsk])); intro r2 hr2; subst hr2
   simp only [core.result.Result.map_err, core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
   apply rel_bind_right (ref_labeled_extract d hS rs rss l3 rpsk
     (by simp [hrs, hl3, hrpsk, suiteBytes, hpkeStr, be16_length, lSecret, hpkeV1]; omega))
@@ -380,7 +395,8 @@ theorem key_schedule_base_refines {C P E1 E2 : Type}
   -- lockstep: key
   rw [hL.1]; simp only [bind_ok]
   apply rel_bind_left (real_labeled_expand inst _ hE _ _ _ _ _
-    (by rw [deref_val, Shared.extract_length]) (by cases self.aead_id <;> simp [stdNk]) (by simp [hsl, str_key, lKey, hpkeV1]; omega))
+    (by rw [deref_val, Shared.extract_length]) (by cases self.aead_id <;> simp [stdNk]) (by simp [hsl, str_key, lKey, hpkeV1]; omega)
+    (hDE _ _ (by simp [hsl, str_key, lKey, hpkeV1]; omega) (by cases self.aead_id <;> simp [stdNk])))
   intro r4 hr4
   apply rel_bind_right ref_key_label; intro l4 hl4
   apply rel_bind_right (ref_Nk a _ ha); intro n4 hn4; subst hn4
@@ -399,7 +415,8 @@ theorem key_schedule_base_refines {C P E1 E2 : Type}
   -- lockstep: base nonce
   rw [hL.2.1]; simp only [bind_ok]
   apply rel_bind_left (real_labeled_expand inst _ hE _ _ _ _ _
-    (by rw [deref_val, Shared.extract_length]) (by cases self.aead_id <;> simp [stdNn]) (by simp [hsl, str_base_nonce, lBaseNonce, hpkeV1]; omega))
+    (by rw [deref_val, Shared.extract_length]) (by cases self.aead_id <;> simp [stdNn]) (by simp [hsl, str_base_nonce, lBaseNonce, hpkeV1]; omega)
+    (hDE _ _ (by simp [hsl, str_base_nonce, lBaseNonce, hpkeV1]; omega) (by cases self.aead_id <;> simp [stdNn])))
   intro r6 hr6
   apply rel_bind_right ref_base_nonce_label; intro l5 hl5
   apply rel_bind_right (ref_Nn a _ ha); intro n5 hn5; subst hn5
@@ -418,7 +435,8 @@ theorem key_schedule_base_refines {C P E1 E2 : Type}
   -- lockstep: exporter secret
   rw [hL.2.2]; simp only [bind_ok]
   apply rel_bind_left (real_labeled_expand inst _ hE _ _ _ _ _
-    (by rw [deref_val, Shared.extract_length]) (by cases self.kdf_id <;> simp [stdNh]) (by simp [hsl, str_exp, lExp, hpkeV1]; omega))
+    (by rw [deref_val, Shared.extract_length]) (by cases self.kdf_id <;> simp [stdNh]) (by simp [hsl, str_exp, lExp, hpkeV1]; omega)
+    (hDE _ _ (by simp [hsl, str_exp, lExp, hpkeV1]; omega) (by cases self.kdf_id <;> simp [stdNh])))
   intro r8 hr8
   apply rel_bind_right ref_exp_label; intro l6 hl6
   apply rel_bind_right (ref_Nh d _ hd); intro n6 hn6; subst hn6
@@ -439,4 +457,51 @@ theorem key_schedule_base_refines {C P E1 E2 : Type}
   simp only [Real.Hpke.Insts.CoreCloneClone.clone, hp, bind_ok]
   apply rel_ok
   exact ⟨_, _, rfl, rfl, rfl, rfl, rfl, rfl⟩
+/-- The key schedule theorem with the unrestricted HKDF premises. -/
+theorem key_schedule_base_refines {C P E1 E2 : Type}
+    (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base)
+    (hX : ExtractIsShared inst self.kdf_id) (hE : ExpandIsShared inst self.kdf_id)
+    (hL : LengthsStd inst) (hP : ∃ p, inst.prng = ok p)
+    (k : Ref.hpke_kem.KEM) (d : Ref.hpke_kdf.KDF) (a : Ref.hpke_aead.AEAD) (hS : d = .HKDF_SHA256)
+    (hk : KemRel k self.kem_id) (hd : KdfIdRel d self.kdf_id) (ha : AeadRel a self.aead_id)
+    (ss info psk psk_id : Slice U8) (rss rinfo rpsk rpsk_id : Ref.hacspec_lib.Seq U8)
+    (h1 : rss.b.val = ss.val) (h2 : rinfo.b.val = info.val)
+    (hpsk : psk.val = []) (hpsk_id : psk_id.val = [])
+    (hrpsk : rpsk.b.val = []) (hrpsk_id : rpsk_id.b.val = [])
+    (hinfo : 200 + info.val.length ≤ Usize.max) :
+    rel (Real.Hpke.key_schedule inst self ss info psk psk_id)
+        (Ref.KeySchedule (.mode_base, k, d, a) rss rinfo rpsk rpsk_id) KsRel :=
+  key_schedule_base_refines_on inst self hm (hX.on fun _ _ => True) (hE.on fun _ _ => True)
+    hL hP k d a hS hk hd ha ss info psk psk_id rss rinfo rpsk rpsk_id h1 h2 hpsk hpsk_id
+    hrpsk hrpsk_id hinfo trivial trivial trivial (fun _ _ _ _ => trivial)
+
+/-- The key schedule theorem with the HKDF premises restricted to length domains that
+contain the inputs of base mode (`baseExtractDom`, `baseExpandDom`), for a shared secret of at most 64 bytes and an `info`
+within the limit of RFC 9180, 7.2.1. -/
+theorem key_schedule_base_refines_base {C P E1 E2 : Type}
+    (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base)
+    (hX : ExtractIsSharedOn inst .HkdfSha256 baseExtractDom)
+    (hE : ExpandIsSharedOn inst .HkdfSha256 baseExpandDom)
+    (hL : LengthsStd inst) (hP : ∃ p, inst.prng = ok p)
+    (k : Ref.hpke_kem.KEM) (d : Ref.hpke_kdf.KDF) (a : Ref.hpke_aead.AEAD) (hS : d = .HKDF_SHA256)
+    (hk : KemRel k self.kem_id) (hd : KdfIdRel d self.kdf_id) (ha : AeadRel a self.aead_id)
+    (ss info psk psk_id : Slice U8) (rss rinfo rpsk rpsk_id : Ref.hacspec_lib.Seq U8)
+    (h1 : rss.b.val = ss.val) (h2 : rinfo.b.val = info.val)
+    (hpsk : psk.val = []) (hpsk_id : psk_id.val = [])
+    (hrpsk : rpsk.b.val = []) (hrpsk_id : rpsk_id.b.val = [])
+    (hinfo : 200 + info.val.length ≤ Usize.max)
+    (hss : ss.val.length ≤ 64) (hinfo' : info.val.length ≤ 2 ^ 61 - 91) :
+    rel (Real.Hpke.key_schedule inst self ss info psk psk_id)
+        (Ref.KeySchedule (.mode_base, k, d, a) rss rinfo rpsk rpsk_id) KsRel := by
+  have hkdf : self.kdf_id = .HkdfSha256 := kdf_sha256 hS hd
+  rw [← hkdf] at hX hE
+  refine key_schedule_base_refines_on inst self hm hX hE hL hP k d a hS hk hd ha ss info psk
+    psk_id rss rinfo rpsk rpsk_id h1 h2 hpsk hpsk_id hrpsk hrpsk_id hinfo ?_ ?_ ?_ ?_
+  · exact ⟨by omega, by simp [hpkeV1, lPskIdHash]⟩
+  · exact ⟨by omega, by simp [hpkeV1, lInfoHash]; omega⟩
+  · exact ⟨hss, by simp [hpkeV1, lSecret]⟩
+  · intro n L hn hL; exact ⟨by omega, by omega⟩
+
 end Sim

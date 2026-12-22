@@ -1,6 +1,7 @@
 /-
 The premises of `key_schedule_base_refines` can hold together. `inst` is a provider that
-computes HKDF with the shared model and fails on every other operation. With it, the
+computes HKDF with the shared model, has the RFC lengths and a PRNG that succeeds, and
+fails on the other operations. With it, the
 theorem applies to the suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-128-GCM.
 -/
 module

@@ -106,6 +106,38 @@ def hpke_rs_crypto.error.Error.Insts.CoreFmtDisplay : core.fmt.Display
   fmt := hpke_rs_crypto.error.Error.Insts.CoreFmtDisplay.fmt
 }
 
+/-- [hpke_rs_crypto::types::{impl core::fmt::Debug for hpke_rs_crypto::types::KemAlgorithm}::fmt]:
+    Source: 'traits/src/types.rs', lines 13:33-13:38
+    Name pattern: [hpke_rs_crypto::types::{core::fmt::Debug<hpke_rs_crypto::types::KemAlgorithm>}::fmt]
+    Visibility: public -/
+@[rust_fun
+  "hpke_rs_crypto::types::{core::fmt::Debug<hpke_rs_crypto::types::KemAlgorithm>}::fmt"]
+def hpke_rs_crypto.types.KemAlgorithm.Insts.CoreFmtDebug.fmt
+  (self : hpke_rs_crypto.types.KemAlgorithm) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | hpke_rs_crypto.types.KemAlgorithm.DhKemP256 =>
+    core.fmt.Formatter.write_str f (toStr "DhKemP256")
+  | hpke_rs_crypto.types.KemAlgorithm.DhKemP384 =>
+    core.fmt.Formatter.write_str f (toStr "DhKemP384")
+  | hpke_rs_crypto.types.KemAlgorithm.DhKemP521 =>
+    core.fmt.Formatter.write_str f (toStr "DhKemP521")
+  | hpke_rs_crypto.types.KemAlgorithm.DhKemK256 =>
+    core.fmt.Formatter.write_str f (toStr "DhKemK256")
+  | hpke_rs_crypto.types.KemAlgorithm.DhKem25519 =>
+    core.fmt.Formatter.write_str f (toStr "DhKem25519")
+  | hpke_rs_crypto.types.KemAlgorithm.DhKem448 =>
+    core.fmt.Formatter.write_str f (toStr "DhKem448")
+  | hpke_rs_crypto.types.KemAlgorithm.XWingDraft06Obsolete =>
+    core.fmt.Formatter.write_str f (toStr "XWingDraft06Obsolete")
+  | hpke_rs_crypto.types.KemAlgorithm.XWingDraft06 =>
+    core.fmt.Formatter.write_str f (toStr "XWingDraft06")
+  | hpke_rs_crypto.types.KemAlgorithm.MlKem768 =>
+    core.fmt.Formatter.write_str f (toStr "MlKem768")
+  | hpke_rs_crypto.types.KemAlgorithm.MlKem1024 =>
+    core.fmt.Formatter.write_str f (toStr "MlKem1024")
+
 /-- Trait implementation: [hpke_rs_crypto::types::{impl core::fmt::Debug for hpke_rs_crypto::types::KemAlgorithm}]
     Source: 'traits/src/types.rs', lines 13:33-13:38
     Name pattern: [core::fmt::Debug<hpke_rs_crypto::types::KemAlgorithm>] -/
@@ -115,6 +147,36 @@ def hpke_rs_crypto.types.KemAlgorithm.Insts.CoreFmtDebug : core.fmt.Debug
   hpke_rs_crypto.types.KemAlgorithm := {
   fmt := hpke_rs_crypto.types.KemAlgorithm.Insts.CoreFmtDebug.fmt
 }
+
+/-- [hpke_rs_crypto::types::{impl zeroize::Zeroize for hpke_rs_crypto::types::KemAlgorithm}::zeroize]:
+    Source: 'traits/src/types.rs', lines 60:4-60:25
+    Name pattern: [hpke_rs_crypto::types::{zeroize::Zeroize<hpke_rs_crypto::types::KemAlgorithm>}::zeroize]
+    Visibility: public -/
+@[rust_fun
+  "hpke_rs_crypto::types::{zeroize::Zeroize<hpke_rs_crypto::types::KemAlgorithm>}::zeroize"]
+def hpke_rs_crypto.types.KemAlgorithm.Insts.ZeroizeZeroize.zeroize
+  (self : hpke_rs_crypto.types.KemAlgorithm) :
+  Result hpke_rs_crypto.types.KemAlgorithm
+  := do
+  ok self
+
+/-- [hpke_rs_crypto::types::{impl core::fmt::Display for hpke_rs_crypto::types::KemAlgorithm}::fmt]:
+    Source: 'traits/src/types.rs', lines 66:4-66:68
+    Name pattern: [hpke_rs_crypto::types::{core::fmt::Display<hpke_rs_crypto::types::KemAlgorithm>}::fmt]
+    Visibility: public -/
+@[rust_fun
+  "hpke_rs_crypto::types::{core::fmt::Display<hpke_rs_crypto::types::KemAlgorithm>}::fmt"]
+def hpke_rs_crypto.types.KemAlgorithm.Insts.CoreFmtDisplay.fmt
+  (self : hpke_rs_crypto.types.KemAlgorithm) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let a ←
+    core.fmt.rt.Argument.new_debug (core.fmt.DebugShared
+      hpke_rs_crypto.types.KemAlgorithm.Insts.CoreFmtDebug) self
+  let a1 ←
+    core.fmt.Arguments.new (Array.make 2#usize [ 192#u8, 0#u8 ])
+      (Array.make 1#usize [ a ])
+  core.fmt.Formatter.write_fmt f a1
 
 /-- Trait implementation: [hpke_rs_crypto::types::{impl core::fmt::Display for hpke_rs_crypto::types::KemAlgorithm}]
     Source: 'traits/src/types.rs', lines 65:0-65:40
@@ -126,6 +188,66 @@ def hpke_rs_crypto.types.KemAlgorithm.Insts.CoreFmtDisplay : core.fmt.Display
   fmt := hpke_rs_crypto.types.KemAlgorithm.Insts.CoreFmtDisplay.fmt
 }
 
+/-- [hpke_rs_crypto::types::{hpke_rs_crypto::types::KemAlgorithm}::private_key_len]:
+    Source: 'traits/src/types.rs', lines 93:4-93:48
+    Name pattern: [hpke_rs_crypto::types::{hpke_rs_crypto::types::KemAlgorithm}::private_key_len]
+    Visibility: public -/
+@[rust_fun
+  "hpke_rs_crypto::types::{hpke_rs_crypto::types::KemAlgorithm}::private_key_len"]
+def hpke_rs_crypto.types.KemAlgorithm.private_key_len
+  (self : hpke_rs_crypto.types.KemAlgorithm) : Result Std.Usize := do
+  match self with
+  | hpke_rs_crypto.types.KemAlgorithm.DhKemP256 => ok 32#usize
+  | hpke_rs_crypto.types.KemAlgorithm.DhKemP384 => ok 48#usize
+  | hpke_rs_crypto.types.KemAlgorithm.DhKemP521 => ok 66#usize
+  | hpke_rs_crypto.types.KemAlgorithm.DhKemK256 => ok 32#usize
+  | hpke_rs_crypto.types.KemAlgorithm.DhKem25519 => ok 32#usize
+  | hpke_rs_crypto.types.KemAlgorithm.DhKem448 => ok 56#usize
+  | hpke_rs_crypto.types.KemAlgorithm.XWingDraft06Obsolete => ok 32#usize
+  | hpke_rs_crypto.types.KemAlgorithm.XWingDraft06 => ok 32#usize
+  | hpke_rs_crypto.types.KemAlgorithm.MlKem768 => ok 64#usize
+  | hpke_rs_crypto.types.KemAlgorithm.MlKem1024 => ok 64#usize
+
+/-- [hpke_rs_crypto::types::{hpke_rs_crypto::types::KemAlgorithm}::shared_secret_len]:
+    Source: 'traits/src/types.rs', lines 108:4-108:50
+    Name pattern: [hpke_rs_crypto::types::{hpke_rs_crypto::types::KemAlgorithm}::shared_secret_len]
+    Visibility: public -/
+@[rust_fun
+  "hpke_rs_crypto::types::{hpke_rs_crypto::types::KemAlgorithm}::shared_secret_len"]
+def hpke_rs_crypto.types.KemAlgorithm.shared_secret_len
+  (self : hpke_rs_crypto.types.KemAlgorithm) : Result Std.Usize := do
+  match self with
+  | hpke_rs_crypto.types.KemAlgorithm.DhKemP256 => ok 32#usize
+  | hpke_rs_crypto.types.KemAlgorithm.DhKemP384 => ok 48#usize
+  | hpke_rs_crypto.types.KemAlgorithm.DhKemP521 => ok 64#usize
+  | hpke_rs_crypto.types.KemAlgorithm.DhKemK256 => ok 32#usize
+  | hpke_rs_crypto.types.KemAlgorithm.DhKem25519 => ok 32#usize
+  | hpke_rs_crypto.types.KemAlgorithm.DhKem448 => ok 64#usize
+  | hpke_rs_crypto.types.KemAlgorithm.XWingDraft06Obsolete => ok 32#usize
+  | hpke_rs_crypto.types.KemAlgorithm.XWingDraft06 => ok 32#usize
+  | hpke_rs_crypto.types.KemAlgorithm.MlKem768 => ok 32#usize
+  | hpke_rs_crypto.types.KemAlgorithm.MlKem1024 => ok 32#usize
+
+/-- [hpke_rs_crypto::types::{impl core::fmt::Debug for hpke_rs_crypto::types::AeadAlgorithm}::fmt]:
+    Source: 'traits/src/types.rs', lines 124:9-124:14
+    Name pattern: [hpke_rs_crypto::types::{core::fmt::Debug<hpke_rs_crypto::types::AeadAlgorithm>}::fmt]
+    Visibility: public -/
+@[rust_fun
+  "hpke_rs_crypto::types::{core::fmt::Debug<hpke_rs_crypto::types::AeadAlgorithm>}::fmt"]
+def hpke_rs_crypto.types.AeadAlgorithm.Insts.CoreFmtDebug.fmt
+  (self : hpke_rs_crypto.types.AeadAlgorithm) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | hpke_rs_crypto.types.AeadAlgorithm.Aes128Gcm =>
+    core.fmt.Formatter.write_str f (toStr "Aes128Gcm")
+  | hpke_rs_crypto.types.AeadAlgorithm.Aes256Gcm =>
+    core.fmt.Formatter.write_str f (toStr "Aes256Gcm")
+  | hpke_rs_crypto.types.AeadAlgorithm.ChaCha20Poly1305 =>
+    core.fmt.Formatter.write_str f (toStr "ChaCha20Poly1305")
+  | hpke_rs_crypto.types.AeadAlgorithm.HpkeExport =>
+    core.fmt.Formatter.write_str f (toStr "HpkeExport")
+
 /-- Trait implementation: [hpke_rs_crypto::types::{impl core::fmt::Debug for hpke_rs_crypto::types::AeadAlgorithm}]
     Source: 'traits/src/types.rs', lines 124:9-124:14
     Name pattern: [core::fmt::Debug<hpke_rs_crypto::types::AeadAlgorithm>] -/
@@ -135,6 +257,51 @@ def hpke_rs_crypto.types.AeadAlgorithm.Insts.CoreFmtDebug : core.fmt.Debug
   hpke_rs_crypto.types.AeadAlgorithm := {
   fmt := hpke_rs_crypto.types.AeadAlgorithm.Insts.CoreFmtDebug.fmt
 }
+
+/-- [hpke_rs_crypto::types::{impl core::cmp::PartialEq<hpke_rs_crypto::types::AeadAlgorithm> for hpke_rs_crypto::types::AeadAlgorithm}::eq]:
+    Source: 'traits/src/types.rs', lines 124:16-124:25
+    Name pattern: [hpke_rs_crypto::types::{core::cmp::PartialEq<hpke_rs_crypto::types::AeadAlgorithm, hpke_rs_crypto::types::AeadAlgorithm>}::eq]
+    Visibility: public -/
+@[rust_fun
+  "hpke_rs_crypto::types::{core::cmp::PartialEq<hpke_rs_crypto::types::AeadAlgorithm, hpke_rs_crypto::types::AeadAlgorithm>}::eq"]
+def hpke_rs_crypto.types.AeadAlgorithm.Insts.CoreCmpPartialEqAeadAlgorithm.eq
+  (self : hpke_rs_crypto.types.AeadAlgorithm)
+  (other : hpke_rs_crypto.types.AeadAlgorithm) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- [hpke_rs_crypto::types::{impl zeroize::Zeroize for hpke_rs_crypto::types::AeadAlgorithm}::zeroize]:
+    Source: 'traits/src/types.rs', lines 142:4-142:25
+    Name pattern: [hpke_rs_crypto::types::{zeroize::Zeroize<hpke_rs_crypto::types::AeadAlgorithm>}::zeroize]
+    Visibility: public -/
+@[rust_fun
+  "hpke_rs_crypto::types::{zeroize::Zeroize<hpke_rs_crypto::types::AeadAlgorithm>}::zeroize"]
+def hpke_rs_crypto.types.AeadAlgorithm.Insts.ZeroizeZeroize.zeroize
+  (self : hpke_rs_crypto.types.AeadAlgorithm) :
+  Result hpke_rs_crypto.types.AeadAlgorithm
+  := do
+  ok self
+
+/-- [hpke_rs_crypto::types::{impl core::fmt::Display for hpke_rs_crypto::types::AeadAlgorithm}::fmt]:
+    Source: 'traits/src/types.rs', lines 148:4-148:68
+    Name pattern: [hpke_rs_crypto::types::{core::fmt::Display<hpke_rs_crypto::types::AeadAlgorithm>}::fmt]
+    Visibility: public -/
+@[rust_fun
+  "hpke_rs_crypto::types::{core::fmt::Display<hpke_rs_crypto::types::AeadAlgorithm>}::fmt"]
+def hpke_rs_crypto.types.AeadAlgorithm.Insts.CoreFmtDisplay.fmt
+  (self : hpke_rs_crypto.types.AeadAlgorithm) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let a ←
+    core.fmt.rt.Argument.new_debug (core.fmt.DebugShared
+      hpke_rs_crypto.types.AeadAlgorithm.Insts.CoreFmtDebug) self
+  let a1 ←
+    core.fmt.Arguments.new (Array.make 2#usize [ 192#u8, 0#u8 ])
+      (Array.make 1#usize [ a ])
+  core.fmt.Formatter.write_fmt f a1
 
 /-- Trait implementation: [hpke_rs_crypto::types::{impl core::fmt::Display for hpke_rs_crypto::types::AeadAlgorithm}]
     Source: 'traits/src/types.rs', lines 147:0-147:41
@@ -146,6 +313,24 @@ def hpke_rs_crypto.types.AeadAlgorithm.Insts.CoreFmtDisplay : core.fmt.Display
   fmt := hpke_rs_crypto.types.AeadAlgorithm.Insts.CoreFmtDisplay.fmt
 }
 
+/-- [hpke_rs_crypto::types::{impl core::fmt::Debug for hpke_rs_crypto::types::KdfAlgorithm}::fmt]:
+    Source: 'traits/src/types.rs', lines 211:9-211:14
+    Name pattern: [hpke_rs_crypto::types::{core::fmt::Debug<hpke_rs_crypto::types::KdfAlgorithm>}::fmt]
+    Visibility: public -/
+@[rust_fun
+  "hpke_rs_crypto::types::{core::fmt::Debug<hpke_rs_crypto::types::KdfAlgorithm>}::fmt"]
+def hpke_rs_crypto.types.KdfAlgorithm.Insts.CoreFmtDebug.fmt
+  (self : hpke_rs_crypto.types.KdfAlgorithm) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | hpke_rs_crypto.types.KdfAlgorithm.HkdfSha256 =>
+    core.fmt.Formatter.write_str f (toStr "HkdfSha256")
+  | hpke_rs_crypto.types.KdfAlgorithm.HkdfSha384 =>
+    core.fmt.Formatter.write_str f (toStr "HkdfSha384")
+  | hpke_rs_crypto.types.KdfAlgorithm.HkdfSha512 =>
+    core.fmt.Formatter.write_str f (toStr "HkdfSha512")
+
 /-- Trait implementation: [hpke_rs_crypto::types::{impl core::fmt::Debug for hpke_rs_crypto::types::KdfAlgorithm}]
     Source: 'traits/src/types.rs', lines 211:9-211:14
     Name pattern: [core::fmt::Debug<hpke_rs_crypto::types::KdfAlgorithm>] -/
@@ -156,6 +341,36 @@ def hpke_rs_crypto.types.KdfAlgorithm.Insts.CoreFmtDebug : core.fmt.Debug
   fmt := hpke_rs_crypto.types.KdfAlgorithm.Insts.CoreFmtDebug.fmt
 }
 
+/-- [hpke_rs_crypto::types::{impl zeroize::Zeroize for hpke_rs_crypto::types::KdfAlgorithm}::zeroize]:
+    Source: 'traits/src/types.rs', lines 229:4-229:25
+    Name pattern: [hpke_rs_crypto::types::{zeroize::Zeroize<hpke_rs_crypto::types::KdfAlgorithm>}::zeroize]
+    Visibility: public -/
+@[rust_fun
+  "hpke_rs_crypto::types::{zeroize::Zeroize<hpke_rs_crypto::types::KdfAlgorithm>}::zeroize"]
+def hpke_rs_crypto.types.KdfAlgorithm.Insts.ZeroizeZeroize.zeroize
+  (self : hpke_rs_crypto.types.KdfAlgorithm) :
+  Result hpke_rs_crypto.types.KdfAlgorithm
+  := do
+  ok self
+
+/-- [hpke_rs_crypto::types::{impl core::fmt::Display for hpke_rs_crypto::types::KdfAlgorithm}::fmt]:
+    Source: 'traits/src/types.rs', lines 235:4-235:68
+    Name pattern: [hpke_rs_crypto::types::{core::fmt::Display<hpke_rs_crypto::types::KdfAlgorithm>}::fmt]
+    Visibility: public -/
+@[rust_fun
+  "hpke_rs_crypto::types::{core::fmt::Display<hpke_rs_crypto::types::KdfAlgorithm>}::fmt"]
+def hpke_rs_crypto.types.KdfAlgorithm.Insts.CoreFmtDisplay.fmt
+  (self : hpke_rs_crypto.types.KdfAlgorithm) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let a ←
+    core.fmt.rt.Argument.new_debug (core.fmt.DebugShared
+      hpke_rs_crypto.types.KdfAlgorithm.Insts.CoreFmtDebug) self
+  let a1 ←
+    core.fmt.Arguments.new (Array.make 2#usize [ 192#u8, 0#u8 ])
+      (Array.make 1#usize [ a ])
+  core.fmt.Formatter.write_fmt f a1
+
 /-- Trait implementation: [hpke_rs_crypto::types::{impl core::fmt::Display for hpke_rs_crypto::types::KdfAlgorithm}]
     Source: 'traits/src/types.rs', lines 234:0-234:40
     Name pattern: [core::fmt::Display<hpke_rs_crypto::types::KdfAlgorithm>] -/
@@ -165,6 +380,38 @@ def hpke_rs_crypto.types.KdfAlgorithm.Insts.CoreFmtDisplay : core.fmt.Display
   hpke_rs_crypto.types.KdfAlgorithm := {
   fmt := hpke_rs_crypto.types.KdfAlgorithm.Insts.CoreFmtDisplay.fmt
 }
+
+/-- [hpke_rs_crypto::types::{impl core::convert::From<hpke_rs_crypto::types::KemAlgorithm> for hpke_rs_crypto::types::KdfAlgorithm}::from]:
+    Source: 'traits/src/types.rs', lines 253:4-253:38
+    Name pattern: [hpke_rs_crypto::types::{core::convert::From<hpke_rs_crypto::types::KdfAlgorithm, hpke_rs_crypto::types::KemAlgorithm>}::from]
+    Visibility: public -/
+@[rust_fun
+  "hpke_rs_crypto::types::{core::convert::From<hpke_rs_crypto::types::KdfAlgorithm, hpke_rs_crypto::types::KemAlgorithm>}::from"]
+def hpke_rs_crypto.types.KdfAlgorithm.Insts.CoreConvertFromKemAlgorithm.from
+  (kem : hpke_rs_crypto.types.KemAlgorithm) :
+  Result hpke_rs_crypto.types.KdfAlgorithm
+  := do
+  match kem with
+  | hpke_rs_crypto.types.KemAlgorithm.DhKemP256 =>
+    ok hpke_rs_crypto.types.KdfAlgorithm.HkdfSha256
+  | hpke_rs_crypto.types.KemAlgorithm.DhKemP384 =>
+    ok hpke_rs_crypto.types.KdfAlgorithm.HkdfSha384
+  | hpke_rs_crypto.types.KemAlgorithm.DhKemP521 =>
+    ok hpke_rs_crypto.types.KdfAlgorithm.HkdfSha512
+  | hpke_rs_crypto.types.KemAlgorithm.DhKemK256 =>
+    ok hpke_rs_crypto.types.KdfAlgorithm.HkdfSha256
+  | hpke_rs_crypto.types.KemAlgorithm.DhKem25519 =>
+    ok hpke_rs_crypto.types.KdfAlgorithm.HkdfSha256
+  | hpke_rs_crypto.types.KemAlgorithm.DhKem448 =>
+    ok hpke_rs_crypto.types.KdfAlgorithm.HkdfSha512
+  | hpke_rs_crypto.types.KemAlgorithm.XWingDraft06Obsolete =>
+    ok hpke_rs_crypto.types.KdfAlgorithm.HkdfSha512
+  | hpke_rs_crypto.types.KemAlgorithm.XWingDraft06 =>
+    ok hpke_rs_crypto.types.KdfAlgorithm.HkdfSha512
+  | hpke_rs_crypto.types.KemAlgorithm.MlKem768 =>
+    ok hpke_rs_crypto.types.KdfAlgorithm.HkdfSha256
+  | hpke_rs_crypto.types.KemAlgorithm.MlKem1024 =>
+    ok hpke_rs_crypto.types.KdfAlgorithm.HkdfSha256
 
 /-- Trait implementation: [hpke_rs_crypto::types::{impl core::convert::From<hpke_rs_crypto::types::KemAlgorithm> for hpke_rs_crypto::types::KdfAlgorithm}]
     Source: 'traits/src/types.rs', lines 252:0-252:40
@@ -375,6 +622,473 @@ def dh_kem.key_gen
         (kem.PrivateKey × (alloc.vec.Vec Std.U8)) (core.convert.FromSame
         hpke_rs_crypto.error.Error) residual
     ok (r1, prng1)
+
+/-- [hpke_rs::dh_kem::derive_key_pair]: loop body 0:
+    Source: 'src/dh_kem.rs', lines 82:12-104:13 -/
+@[rust_loop_body]
+def dh_kem.derive_key_pair_loop0.body
+  {Crypto : Type} {Clause0_HpkePrng : Type}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
+  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
+  (suite_id : Slice Std.U8) (dkp_prk : alloc.vec.Vec Std.U8) (ctr : Std.U8) :
+  Result (ControlFlow Std.U8 (core.result.Result kem.PrivateKey
+    hpke_rs_crypto.error.Error))
+  := do
+  let ka ←
+    core.convert.IntoFrom.into
+      hpke_rs_crypto.types.KdfAlgorithm.Insts.CoreConvertFromKemAlgorithm
+      hpke_rs_crypto.types.KemAlgorithm.DhKemP256
+  let s := alloc.vec.Vec.deref dkp_prk
+  let a ← lift (core.num.U8.to_be_bytes ctr)
+  let s1 ← lift (Array.to_slice a)
+  let i ←
+    hpke_rs_crypto.types.KemAlgorithm.private_key_len
+      hpke_rs_crypto.types.KemAlgorithm.DhKemP256
+  let candidate ←
+    kdf.labeled_expand hpke_rs_cryptoHpkeCryptoInst ka s suite_id (toStr
+      "candidate") s1 i
+  match candidate with
+  | core.result.Result.Ok sk =>
+    let (i1, index_mut_back) ←
+      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U8) sk
+        0#usize
+    let i2 ← lift (i1 &&& 255#u8)
+    let sk1 := index_mut_back i2
+    let s2 := alloc.vec.Vec.deref sk1
+    let r ←
+      hpke_rs_cryptoHpkeCryptoInst.dh_validate_sk
+        hpke_rs_crypto.types.KemAlgorithm.DhKemP256 s2
+    match r with
+    | core.result.Result.Ok sk2 => ok (done (core.result.Result.Ok sk2))
+    | core.result.Result.Err _ =>
+      if ctr = core.num.U8.MAX
+      then
+        let s3 ←
+          alloc.string.ToString.Blanket.to_string Str.Insts.CoreFmtDisplay
+            (toStr "Unable to generate a valid private key")
+        ok (done (core.result.Result.Err
+          (hpke_rs_crypto.error.Error.CryptoLibraryError s3)))
+      else let ctr1 ← ctr + 1#u8
+           ok (cont ctr1)
+  | core.result.Result.Err _ =>
+    if ctr = core.num.U8.MAX
+    then
+      let s2 ←
+        alloc.string.ToString.Blanket.to_string Str.Insts.CoreFmtDisplay (toStr
+          "Unable to generate a valid private key")
+      ok (done (core.result.Result.Err
+        (hpke_rs_crypto.error.Error.CryptoLibraryError s2)))
+    else let ctr1 ← ctr + 1#u8
+         ok (cont ctr1)
+
+/-- [hpke_rs::dh_kem::derive_key_pair]: loop 0:
+    Source: 'src/dh_kem.rs', lines 82:12-104:13 -/
+@[rust_loop]
+def dh_kem.derive_key_pair_loop0
+  {Crypto : Type} {Clause0_HpkePrng : Type}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
+  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
+  (suite_id : Slice Std.U8) (dkp_prk : alloc.vec.Vec Std.U8) (ctr : Std.U8) :
+  Result (core.result.Result kem.PrivateKey hpke_rs_crypto.error.Error)
+  := do
+  loop
+    (fun ctr1 => dh_kem.derive_key_pair_loop0.body hpke_rs_cryptoHpkeCryptoInst
+      suite_id dkp_prk ctr1)
+    ctr
+
+/-- [hpke_rs::dh_kem::derive_key_pair]: loop body 1:
+    Source: 'src/dh_kem.rs', lines 82:12-104:13 -/
+@[rust_loop_body]
+def dh_kem.derive_key_pair_loop1.body
+  {Crypto : Type} {Clause0_HpkePrng : Type}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
+  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
+  (suite_id : Slice Std.U8) (dkp_prk : alloc.vec.Vec Std.U8) (ctr : Std.U8) :
+  Result (ControlFlow Std.U8 (core.result.Result kem.PrivateKey
+    hpke_rs_crypto.error.Error))
+  := do
+  let ka ←
+    core.convert.IntoFrom.into
+      hpke_rs_crypto.types.KdfAlgorithm.Insts.CoreConvertFromKemAlgorithm
+      hpke_rs_crypto.types.KemAlgorithm.DhKemP384
+  let s := alloc.vec.Vec.deref dkp_prk
+  let a ← lift (core.num.U8.to_be_bytes ctr)
+  let s1 ← lift (Array.to_slice a)
+  let i ←
+    hpke_rs_crypto.types.KemAlgorithm.private_key_len
+      hpke_rs_crypto.types.KemAlgorithm.DhKemP384
+  let candidate ←
+    kdf.labeled_expand hpke_rs_cryptoHpkeCryptoInst ka s suite_id (toStr
+      "candidate") s1 i
+  match candidate with
+  | core.result.Result.Ok sk =>
+    let (i1, index_mut_back) ←
+      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U8) sk
+        0#usize
+    let i2 ← lift (i1 &&& 255#u8)
+    let sk1 := index_mut_back i2
+    let s2 := alloc.vec.Vec.deref sk1
+    let r ←
+      hpke_rs_cryptoHpkeCryptoInst.dh_validate_sk
+        hpke_rs_crypto.types.KemAlgorithm.DhKemP384 s2
+    match r with
+    | core.result.Result.Ok sk2 => ok (done (core.result.Result.Ok sk2))
+    | core.result.Result.Err _ =>
+      if ctr = core.num.U8.MAX
+      then
+        let s3 ←
+          alloc.string.ToString.Blanket.to_string Str.Insts.CoreFmtDisplay
+            (toStr "Unable to generate a valid private key")
+        ok (done (core.result.Result.Err
+          (hpke_rs_crypto.error.Error.CryptoLibraryError s3)))
+      else let ctr1 ← ctr + 1#u8
+           ok (cont ctr1)
+  | core.result.Result.Err _ =>
+    if ctr = core.num.U8.MAX
+    then
+      let s2 ←
+        alloc.string.ToString.Blanket.to_string Str.Insts.CoreFmtDisplay (toStr
+          "Unable to generate a valid private key")
+      ok (done (core.result.Result.Err
+        (hpke_rs_crypto.error.Error.CryptoLibraryError s2)))
+    else let ctr1 ← ctr + 1#u8
+         ok (cont ctr1)
+
+/-- [hpke_rs::dh_kem::derive_key_pair]: loop 1:
+    Source: 'src/dh_kem.rs', lines 82:12-104:13 -/
+@[rust_loop]
+def dh_kem.derive_key_pair_loop1
+  {Crypto : Type} {Clause0_HpkePrng : Type}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
+  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
+  (suite_id : Slice Std.U8) (dkp_prk : alloc.vec.Vec Std.U8) (ctr : Std.U8) :
+  Result (core.result.Result kem.PrivateKey hpke_rs_crypto.error.Error)
+  := do
+  loop
+    (fun ctr1 => dh_kem.derive_key_pair_loop1.body hpke_rs_cryptoHpkeCryptoInst
+      suite_id dkp_prk ctr1)
+    ctr
+
+/-- [hpke_rs::dh_kem::derive_key_pair]: loop body 2:
+    Source: 'src/dh_kem.rs', lines 82:12-104:13 -/
+@[rust_loop_body]
+def dh_kem.derive_key_pair_loop2.body
+  {Crypto : Type} {Clause0_HpkePrng : Type}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
+  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
+  (suite_id : Slice Std.U8) (dkp_prk : alloc.vec.Vec Std.U8) (ctr : Std.U8) :
+  Result (ControlFlow Std.U8 (core.result.Result kem.PrivateKey
+    hpke_rs_crypto.error.Error))
+  := do
+  let ka ←
+    core.convert.IntoFrom.into
+      hpke_rs_crypto.types.KdfAlgorithm.Insts.CoreConvertFromKemAlgorithm
+      hpke_rs_crypto.types.KemAlgorithm.DhKemP521
+  let s := alloc.vec.Vec.deref dkp_prk
+  let a ← lift (core.num.U8.to_be_bytes ctr)
+  let s1 ← lift (Array.to_slice a)
+  let i ←
+    hpke_rs_crypto.types.KemAlgorithm.private_key_len
+      hpke_rs_crypto.types.KemAlgorithm.DhKemP521
+  let candidate ←
+    kdf.labeled_expand hpke_rs_cryptoHpkeCryptoInst ka s suite_id (toStr
+      "candidate") s1 i
+  match candidate with
+  | core.result.Result.Ok sk =>
+    let (i1, index_mut_back) ←
+      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U8) sk
+        0#usize
+    let i2 ← lift (i1 &&& 1#u8)
+    let sk1 := index_mut_back i2
+    let s2 := alloc.vec.Vec.deref sk1
+    let r ←
+      hpke_rs_cryptoHpkeCryptoInst.dh_validate_sk
+        hpke_rs_crypto.types.KemAlgorithm.DhKemP521 s2
+    match r with
+    | core.result.Result.Ok sk2 => ok (done (core.result.Result.Ok sk2))
+    | core.result.Result.Err _ =>
+      if ctr = core.num.U8.MAX
+      then
+        let s3 ←
+          alloc.string.ToString.Blanket.to_string Str.Insts.CoreFmtDisplay
+            (toStr "Unable to generate a valid private key")
+        ok (done (core.result.Result.Err
+          (hpke_rs_crypto.error.Error.CryptoLibraryError s3)))
+      else let ctr1 ← ctr + 1#u8
+           ok (cont ctr1)
+  | core.result.Result.Err _ =>
+    if ctr = core.num.U8.MAX
+    then
+      let s2 ←
+        alloc.string.ToString.Blanket.to_string Str.Insts.CoreFmtDisplay (toStr
+          "Unable to generate a valid private key")
+      ok (done (core.result.Result.Err
+        (hpke_rs_crypto.error.Error.CryptoLibraryError s2)))
+    else let ctr1 ← ctr + 1#u8
+         ok (cont ctr1)
+
+/-- [hpke_rs::dh_kem::derive_key_pair]: loop 2:
+    Source: 'src/dh_kem.rs', lines 82:12-104:13 -/
+@[rust_loop]
+def dh_kem.derive_key_pair_loop2
+  {Crypto : Type} {Clause0_HpkePrng : Type}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
+  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
+  (suite_id : Slice Std.U8) (dkp_prk : alloc.vec.Vec Std.U8) (ctr : Std.U8) :
+  Result (core.result.Result kem.PrivateKey hpke_rs_crypto.error.Error)
+  := do
+  loop
+    (fun ctr1 => dh_kem.derive_key_pair_loop2.body hpke_rs_cryptoHpkeCryptoInst
+      suite_id dkp_prk ctr1)
+    ctr
+
+/-- [hpke_rs::dh_kem::derive_key_pair]: loop body 3:
+    Source: 'src/dh_kem.rs', lines 82:12-104:13 -/
+@[rust_loop_body]
+def dh_kem.derive_key_pair_loop3.body
+  {Crypto : Type} {Clause0_HpkePrng : Type}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
+  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
+  (suite_id : Slice Std.U8) (dkp_prk : alloc.vec.Vec Std.U8) (ctr : Std.U8) :
+  Result (ControlFlow Std.U8 (core.result.Result kem.PrivateKey
+    hpke_rs_crypto.error.Error))
+  := do
+  let ka ←
+    core.convert.IntoFrom.into
+      hpke_rs_crypto.types.KdfAlgorithm.Insts.CoreConvertFromKemAlgorithm
+      hpke_rs_crypto.types.KemAlgorithm.DhKemK256
+  let s := alloc.vec.Vec.deref dkp_prk
+  let a ← lift (core.num.U8.to_be_bytes ctr)
+  let s1 ← lift (Array.to_slice a)
+  let i ←
+    hpke_rs_crypto.types.KemAlgorithm.private_key_len
+      hpke_rs_crypto.types.KemAlgorithm.DhKemK256
+  let candidate ←
+    kdf.labeled_expand hpke_rs_cryptoHpkeCryptoInst ka s suite_id (toStr
+      "candidate") s1 i
+  match candidate with
+  | core.result.Result.Ok sk =>
+    let (i1, index_mut_back) ←
+      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U8) sk
+        0#usize
+    let i2 ← lift (i1 &&& 255#u8)
+    let sk1 := index_mut_back i2
+    let s2 := alloc.vec.Vec.deref sk1
+    let r ←
+      hpke_rs_cryptoHpkeCryptoInst.dh_validate_sk
+        hpke_rs_crypto.types.KemAlgorithm.DhKemK256 s2
+    match r with
+    | core.result.Result.Ok sk2 => ok (done (core.result.Result.Ok sk2))
+    | core.result.Result.Err _ =>
+      if ctr = core.num.U8.MAX
+      then
+        let s3 ←
+          alloc.string.ToString.Blanket.to_string Str.Insts.CoreFmtDisplay
+            (toStr "Unable to generate a valid private key")
+        ok (done (core.result.Result.Err
+          (hpke_rs_crypto.error.Error.CryptoLibraryError s3)))
+      else let ctr1 ← ctr + 1#u8
+           ok (cont ctr1)
+  | core.result.Result.Err _ =>
+    if ctr = core.num.U8.MAX
+    then
+      let s2 ←
+        alloc.string.ToString.Blanket.to_string Str.Insts.CoreFmtDisplay (toStr
+          "Unable to generate a valid private key")
+      ok (done (core.result.Result.Err
+        (hpke_rs_crypto.error.Error.CryptoLibraryError s2)))
+    else let ctr1 ← ctr + 1#u8
+         ok (cont ctr1)
+
+/-- [hpke_rs::dh_kem::derive_key_pair]: loop 3:
+    Source: 'src/dh_kem.rs', lines 82:12-104:13 -/
+@[rust_loop]
+def dh_kem.derive_key_pair_loop3
+  {Crypto : Type} {Clause0_HpkePrng : Type}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
+  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
+  (suite_id : Slice Std.U8) (dkp_prk : alloc.vec.Vec Std.U8) (ctr : Std.U8) :
+  Result (core.result.Result kem.PrivateKey hpke_rs_crypto.error.Error)
+  := do
+  loop
+    (fun ctr1 => dh_kem.derive_key_pair_loop3.body hpke_rs_cryptoHpkeCryptoInst
+      suite_id dkp_prk ctr1)
+    ctr
+
+/-- [hpke_rs::dh_kem::derive_key_pair]:
+    Source: 'src/dh_kem.rs', lines 53:0-111:1 -/
+def dh_kem.derive_key_pair
+  {Crypto : Type} {Clause0_HpkePrng : Type}
+  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
+  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
+  Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
+  (alg : hpke_rs_crypto.types.KemAlgorithm) (suite_id : Slice Std.U8)
+  (ikm : Slice Std.U8) :
+  Result (core.result.Result ((alloc.vec.Vec Std.U8) × kem.PrivateKey)
+    hpke_rs_crypto.error.Error)
+  := do
+  let ka ←
+    core.convert.IntoFrom.into
+      hpke_rs_crypto.types.KdfAlgorithm.Insts.CoreConvertFromKemAlgorithm alg
+  let s ← lift (Array.to_slice (Std.Array.empty Std.U8))
+  let r ←
+    kdf.labeled_extract hpke_rs_cryptoHpkeCryptoInst ka s suite_id (toStr
+      "dkp_prk") ikm
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    match alg with
+    | hpke_rs_crypto.types.KemAlgorithm.DhKemP256 =>
+      let r1 ←
+        dh_kem.derive_key_pair_loop0 hpke_rs_cryptoHpkeCryptoInst suite_id val
+          0#u8
+      let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+      match cf1 with
+      | core.ops.control_flow.ControlFlow.Continue val1 =>
+        let s1 := alloc.vec.Vec.deref val1
+        let r2 ←
+          hpke_rs_cryptoHpkeCryptoInst.secret_to_public
+            hpke_rs_crypto.types.KemAlgorithm.DhKemP256 s1
+        let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+        match cf2 with
+        | core.ops.control_flow.ControlFlow.Continue val2 =>
+          ok (core.result.Result.Ok (val2, val1))
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            ((alloc.vec.Vec Std.U8) × kem.PrivateKey) (core.convert.FromSame
+            hpke_rs_crypto.error.Error) residual
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          ((alloc.vec.Vec Std.U8) × kem.PrivateKey) (core.convert.FromSame
+          hpke_rs_crypto.error.Error) residual
+    | hpke_rs_crypto.types.KemAlgorithm.DhKemP384 =>
+      let r1 ←
+        dh_kem.derive_key_pair_loop1 hpke_rs_cryptoHpkeCryptoInst suite_id val
+          0#u8
+      let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+      match cf1 with
+      | core.ops.control_flow.ControlFlow.Continue val1 =>
+        let s1 := alloc.vec.Vec.deref val1
+        let r2 ←
+          hpke_rs_cryptoHpkeCryptoInst.secret_to_public
+            hpke_rs_crypto.types.KemAlgorithm.DhKemP384 s1
+        let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+        match cf2 with
+        | core.ops.control_flow.ControlFlow.Continue val2 =>
+          ok (core.result.Result.Ok (val2, val1))
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            ((alloc.vec.Vec Std.U8) × kem.PrivateKey) (core.convert.FromSame
+            hpke_rs_crypto.error.Error) residual
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          ((alloc.vec.Vec Std.U8) × kem.PrivateKey) (core.convert.FromSame
+          hpke_rs_crypto.error.Error) residual
+    | hpke_rs_crypto.types.KemAlgorithm.DhKemP521 =>
+      let r1 ←
+        dh_kem.derive_key_pair_loop2 hpke_rs_cryptoHpkeCryptoInst suite_id val
+          0#u8
+      let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+      match cf1 with
+      | core.ops.control_flow.ControlFlow.Continue val1 =>
+        let s1 := alloc.vec.Vec.deref val1
+        let r2 ←
+          hpke_rs_cryptoHpkeCryptoInst.secret_to_public
+            hpke_rs_crypto.types.KemAlgorithm.DhKemP521 s1
+        let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+        match cf2 with
+        | core.ops.control_flow.ControlFlow.Continue val2 =>
+          ok (core.result.Result.Ok (val2, val1))
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            ((alloc.vec.Vec Std.U8) × kem.PrivateKey) (core.convert.FromSame
+            hpke_rs_crypto.error.Error) residual
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          ((alloc.vec.Vec Std.U8) × kem.PrivateKey) (core.convert.FromSame
+          hpke_rs_crypto.error.Error) residual
+    | hpke_rs_crypto.types.KemAlgorithm.DhKemK256 =>
+      let r1 ←
+        dh_kem.derive_key_pair_loop3 hpke_rs_cryptoHpkeCryptoInst suite_id val
+          0#u8
+      let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+      match cf1 with
+      | core.ops.control_flow.ControlFlow.Continue val1 =>
+        let s1 := alloc.vec.Vec.deref val1
+        let r2 ←
+          hpke_rs_cryptoHpkeCryptoInst.secret_to_public
+            hpke_rs_crypto.types.KemAlgorithm.DhKemK256 s1
+        let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+        match cf2 with
+        | core.ops.control_flow.ControlFlow.Continue val2 =>
+          ok (core.result.Result.Ok (val2, val1))
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            ((alloc.vec.Vec Std.U8) × kem.PrivateKey) (core.convert.FromSame
+            hpke_rs_crypto.error.Error) residual
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          ((alloc.vec.Vec Std.U8) × kem.PrivateKey) (core.convert.FromSame
+          hpke_rs_crypto.error.Error) residual
+    | hpke_rs_crypto.types.KemAlgorithm.DhKem25519 =>
+      let ka1 ←
+        core.convert.IntoFrom.into
+          hpke_rs_crypto.types.KdfAlgorithm.Insts.CoreConvertFromKemAlgorithm
+          hpke_rs_crypto.types.KemAlgorithm.DhKem25519
+      let s1 := alloc.vec.Vec.deref val
+      let s2 ← lift (Array.to_slice (Std.Array.empty Std.U8))
+      let i ←
+        hpke_rs_crypto.types.KemAlgorithm.private_key_len
+          hpke_rs_crypto.types.KemAlgorithm.DhKem25519
+      let r1 ←
+        kdf.labeled_expand hpke_rs_cryptoHpkeCryptoInst ka1 s1 suite_id (toStr
+          "sk") s2 i
+      let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+      match cf1 with
+      | core.ops.control_flow.ControlFlow.Continue val1 =>
+        let s3 := alloc.vec.Vec.deref val1
+        let r2 ←
+          hpke_rs_cryptoHpkeCryptoInst.secret_to_public
+            hpke_rs_crypto.types.KemAlgorithm.DhKem25519 s3
+        let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+        match cf2 with
+        | core.ops.control_flow.ControlFlow.Continue val2 =>
+          ok (core.result.Result.Ok (val2, val1))
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            ((alloc.vec.Vec Std.U8) × kem.PrivateKey) (core.convert.FromSame
+            hpke_rs_crypto.error.Error) residual
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          ((alloc.vec.Vec Std.U8) × kem.PrivateKey) (core.convert.FromSame
+          hpke_rs_crypto.error.Error) residual
+    | hpke_rs_crypto.types.KemAlgorithm.DhKem448 =>
+      ok (core.result.Result.Err
+        hpke_rs_crypto.error.Error.UnknownKemAlgorithm)
+    | hpke_rs_crypto.types.KemAlgorithm.XWingDraft06Obsolete =>
+      ok (core.result.Result.Err
+        hpke_rs_crypto.error.Error.UnknownKemAlgorithm)
+    | hpke_rs_crypto.types.KemAlgorithm.XWingDraft06 =>
+      ok (core.result.Result.Err
+        hpke_rs_crypto.error.Error.UnknownKemAlgorithm)
+    | hpke_rs_crypto.types.KemAlgorithm.MlKem768 =>
+      ok (core.result.Result.Err
+        hpke_rs_crypto.error.Error.UnknownKemAlgorithm)
+    | hpke_rs_crypto.types.KemAlgorithm.MlKem1024 =>
+      ok (core.result.Result.Err
+        hpke_rs_crypto.error.Error.UnknownKemAlgorithm)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      ((alloc.vec.Vec Std.U8) × kem.PrivateKey) (core.convert.FromSame
+      hpke_rs_crypto.error.Error) residual
 
 /-- [hpke_rs::dh_kem::encaps]:
     Source: 'src/dh_kem.rs', lines 113:0-129:1 -/

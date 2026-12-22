@@ -38,7 +38,7 @@ cost.
 |---|---|---|---|
 | [A](tracks/chacha20poly1305/README.md) | RFC 8439 (ChaCha20) | unit: the block core of libcrux | two premises on the buffer and the state, no models, no extra axioms |
 | [B](tracks/x25519/README.md) | RFC 7748 (X25519) | full refinement: x25519-dalek 2.0.1 `x25519`, the three `diffie_hellman` methods, and `was_contributory` after `diffie_hellman` | a plain-Rust port of the reference, a field model, 10 `subtle` and `zeroize` models, a dalek copy edited for extraction |
-| [C](tracks/hpke/README.md) | RFC 9180 (HPKE) | unit: the hpke-rs key schedule, base mode, HKDF-SHA256 | premises on the crypto provider, an HKDF model, a library shim, 6 `std` models, 28 extra axioms |
+| [C](tracks/hpke/README.md) | RFC 9180 (HPKE) | unit: the hpke-rs key schedule, base mode, HKDF-SHA256 | premises on the crypto provider, an HKDF model, a library shim, 11 hand-written models, 27 extra axioms |
 | [D](tracks/ristretto/README.md) | RFC 9496 (ristretto255) | full refinement: curve25519-dalek 4.2.0 `decompress` on all inputs, `compress` on points whose limbs are below `2^53` | a plain-Rust port of the reference, a field model, 7 `subtle` models, the dalek copy of track B |
 | [fork](tracks/fork/README.md) | RFC 7748, RFC 9496 | the B and D references against curve25519-dalek 5.0.0 and x25519-dalek 3.0.0, the versions in libsignal, through the proofs of curve25519-dalek-fork | the fork's definitions, its translation patches and its 3 axioms on `core`, `subtle` and `zeroize`, plus the ports and models of tracks B and D |
 
@@ -52,7 +52,7 @@ place.
 
 1. Real code goes through Aeneas with few edits. Old references in hacspec, a Rust dialect
    for specifications, do not. The HACL ChaCha20 code of track A needs 0 edited lines, and
-   the real code of track C needs 1. Track B uses a copy of dalek that
+   the real code of track C needs 4, in two files. Track B uses a copy of dalek that
    `curve25519-dalek-lean-verify` changed in 361 lines to make it extractable. Each
    reference needs a rewrite. Track A uses a port in hax style, a Rust subset with plain
    arrays, tracks B and D a port to plain Rust, and track C a library shim. These rewrites
