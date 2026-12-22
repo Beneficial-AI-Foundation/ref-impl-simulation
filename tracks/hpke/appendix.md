@@ -183,7 +183,10 @@ and `decap enc skR` of `Sim.RefPure`. `Agrees r o same` states that the program 
 
 1. `ref_encap_spec`: for a 32-byte `pkR` and `19 + |rand| ≤ Usize.max`,
    `Encap DHKEM_X25519_HKDF_SHA256 pkR rand` agrees with `encap pkR rand`: equal shared
-   secret and equal `enc`. It takes no premise on the provider.
+   secret and equal `enc`. It takes no premise on the provider. The reference HKDF is the
+   shared model (section 5), which accepts inputs of any length. The bound on `rand` only
+   rules out an overflow of the concatenation. It is not the SHA-256 message limit.
+   `encap_refines` uses 32 bytes of `rand`, because `RngYields` fixes the length.
 2. `ref_decap_spec`: for a 32-byte `enc` and `skR`, `Decap` agrees with `decap enc skR`.
 3. `real_encap_spec`: for `hpke.kem_id = DhKem25519`, a 32-byte `pkR`, the HKDF premises
    on the base-mode domains, `DhIsShared`, `PkIsShared` and `RngYields inst hpke.prng rand`,
@@ -249,15 +252,20 @@ Premises. They appear in the statement.
    output of at most 64 bytes.
 3. `LengthsStd inst`: the provider's `Nk`, `Nn` and `Nh` are the RFC 9180 values. For the
    export-only AEAD, where RFC 9180 Table 5 gives N/A, `Nk` and `Nn` are 0, as in hpke-rs.
-4. The provider's PRNG call succeeds. The KEM theorems take `DhIsShared`, `PkIsShared`
-   and, for encapsulation, `RngYields inst hpke.prng rand` (section 4) in place of
-   premises 3 and 4. Their keys have 32 bytes.
+4. The provider's PRNG call succeeds.
 5. The KDF is HKDF-SHA256 (`hS`). The original hacspec cryptolib supports only SHA-256 for
    HKDF. For SHA-384 and SHA-512 the reference fails, and the theorem does not apply.
 6. Base mode, with an empty PSK and PSK identifier on both sides.
 7. `200 + |info| ≤ Usize.max`, so that no concatenation overflows.
 8. The inputs correspond: equal shared secret and `info` bytes, and matching KEM, KDF and
    AEAD identifiers.
+
+The KEM theorems (section 4) take a different set of premises. They take premises 1 and 2
+on the base-mode domains (`ExtractIsSharedOn` and `ExpandIsSharedOn` for HKDF-SHA256),
+`DhIsShared`, `PkIsShared` and, for encapsulation, `RngYields inst hpke.prng rand`
+(section 4). Their keys have 32 bytes, and the inputs of the two sides have equal bytes.
+They do not take premises 3 to 8: no condition on the mode, the PSK, `info` or the shared
+secret applies to them.
 
 The HKDF premises cover only the suite's KDF, only PRKs of hash length, and any error
 value. Their unrestricted form still asks for every input length, which no real provider

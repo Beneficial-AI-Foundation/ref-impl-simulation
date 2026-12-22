@@ -253,7 +253,10 @@ theorem ref_derive_key_pair (ikm : Ref.hacspec_lib.Seq U8) (h : 19 + ikm.b.val.l
 /-! ### Reference half -/
 
 /-- The reference `Encap` for X25519 computes `encap`, with the randomness `rrand` as the
-input keying material of `DeriveKeyPair`. -/
+input keying material of `DeriveKeyPair`. The reference HKDF is the shared model, which
+accepts inputs of any length, so the bound on `rrand` only rules out an overflow of the
+concatenation. It is not the SHA-256 message limit. `encap_refines` uses 32 bytes of
+`rrand`, because `RngYields` fixes the length. -/
 theorem ref_encap_spec (rpkR rrand : Ref.hacspec_lib.Seq U8) (hpk : rpkR.b.val.length = 32)
     (hrand : 19 + rrand.b.val.length ≤ Usize.max) :
     Ref.hpke_kem.Encap .DHKEM_X25519_HKDF_SHA256 rpkR rrand ⦃ s =>

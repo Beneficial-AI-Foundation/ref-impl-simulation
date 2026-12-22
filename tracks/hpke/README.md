@@ -14,11 +14,14 @@ RFC 9180 that the proof uses. The sources are hpke-rs `e1a4b12d` and the hpke-sp
 The fork pins hacspec `476eed67`, and a shim replaces its library. The hacspec clone for
 reading is at `4ecc847f`. The [appendix](appendix.md) has all the details.
 
-Track C also proves the KEM, DHKEM(X25519, HKDF-SHA256). For every provider that meets
-the X25519, HKDF and random generator premises, the real `kem::encaps` and the reference
-`Encap` return the same shared secret and the same `enc`, or both return an error. The
-same holds for `kem::decaps` and `Decap`. Both sides use one shared X25519 model, which is
-opaque. The proof goes through `Sim.RefPure.encap` and `Sim.RefPure.decap`, in the same
+Track C also proves the KEM, DHKEM(X25519, HKDF-SHA256), for 32-byte keys with equal
+bytes on both sides. Keys of another length are not covered. For encapsulation, take a
+provider that meets the X25519, HKDF and random generator premises, and give the reference
+the bytes of the real generator as its randomness. Then the real `kem::encaps` and the
+reference `Encap` return the same shared secret and the same `enc`, or both return an
+error. For decapsulation, take a provider that meets the X25519 and HKDF premises. Then the
+real `kem::decaps` and the reference `Decap` return the same shared secret, or both return
+an error. Both sides use one shared X25519 model, which is opaque. The proof goes through `Sim.RefPure.encap` and `Sim.RefPure.decap`, in the same
 way as for the key schedule.
 
 ## What is proved
