@@ -19,7 +19,8 @@ docstrings help to find the matching hpke-spec function.
 Design rules:
 1. `dh` rejects the all-zero X25519 output on the sender and on the recipient side.
 2. `keyScheduleBase` is total: in base mode every Expand length is at most 8160.
-3. The sequence number is a natural number with the RFC bound `maxSeq`.
+3. The sequence number is a natural number with the bound `maxSeq`. hpke-spec and hpke-rs
+   keep it in a `u64`, so `maxSeq` is also at most `2^64 - 1`.
 4. `Suite` carries every KEM identifier and the export-only AEAD. The DHKEM functions are
    for X25519 only.
 5. Malformed keys are outside this file: the functions take `B32`.
@@ -151,8 +152,10 @@ def Suite.Nn (s : Suite) : Nat :=
   | .seal _ => 12
   | .exportOnly => 0
 
-/-- The largest sequence number, `(1 << (8 * Nn)) - 1` (RFC 9180 §5.2). -/
-def Suite.maxSeq (s : Suite) : Nat := 2 ^ (8 * s.Nn) - 1
+/-- The largest sequence number: `(1 << (8 * Nn)) - 1` (RFC 9180 §5.2), but at most
+`2^64 - 1`. hpke-spec (`IncrementSeq`) and hpke-rs keep the counter in a `u64`. RFC 9180 §5.2
+allows a shorter counter if it raises an error on overflow. -/
+def Suite.maxSeq (s : Suite) : Nat := min (2 ^ (8 * s.Nn) - 1) (2 ^ 64 - 1)
 
 /-- The KEM identifier (RFC 9180 §7.1, Table 2). -/
 def KemId.code : KemId → Nat
