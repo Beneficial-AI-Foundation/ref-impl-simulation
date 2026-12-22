@@ -12,12 +12,13 @@ repository root.
 6. [Proof structure](#6-proof-structure)
 7. [Checks](#7-checks)
 8. [Reproduce](#8-reproduce)
+9. [Contracts of the replaced crypto functions](#9-contracts-of-the-replaced-crypto-functions)
 
 ## 1. Sources
 
 | Role | Code | Commit |
 |---|---|---|
-| Reference | [`cryspen/hpke-spec`](https://github.com/cryspen/hpke-spec/tree/85429a9ab519ca6eb5b286294203cefe75399223), old hacspec | `85429a9a` (2022-09-15) |
+| Reference | [`Beneficial-AI-Foundation/hpke-spec`](https://github.com/Beneficial-AI-Foundation/hpke-spec/tree/50f1ca614fbf54f9625633ea2bad2c44c841548b), old hacspec, a fork of [`cryspen/hpke-spec`](https://github.com/cryspen/hpke-spec/tree/85429a9ab519ca6eb5b286294203cefe75399223) (`85429a9a`) | `50f1ca61` |
 | Reference library | [`hacspec/hacspec` `lib/`](https://github.com/hacspec/hacspec/tree/4ecc847fc944fe996e19423aa41f002f2039dab0/lib) | `4ecc847f` |
 | Real | [`cryspen/hpke-rs` 0.6.1](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82) | `e1a4b12d` (2026-07-16) |
 
@@ -31,8 +32,15 @@ base mode, DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and AES-256-GCM. It calls `se
 `open` of hpke-rs with its own provider `CryptoProvider` (`rust/crypto/src/hpke/provider.rs`),
 which implements `HpkeCrypto`. This track proves 0.6.1 and does not compare it with 0.7.0.
 
-hpke-spec has no license, so this repository does not include it. `make-ref-shim.sh`
-builds the work tree `ref-shim/` from a clone and `patches/hpke-spec.patch`.
+The fork fixes RFC 9180 deviations of the original: a 64-bit sequence counter, length and
+all-zero checks in `DH`, a length check in `DeserializePublicKey` and in `AeadOpen`, and no
+panic on a missing PSK. It is under the Apache License 2.0. The original has no license.
+This repository does not include either. `make-ref-shim.sh` builds the work tree
+`ref-shim/` from a clone of the fork and `patches/hpke-spec.patch`.
+
+The theorems in `lean/Sim/` were written against the original. The `Ref/` tree now comes
+from the fork, and `Sim/KeySchedule.lean` does not build until `CtxRel` and `KsRel` use a
+`U64` sequence counter.
 
 ## 2. Full refinement: what is missing
 
@@ -42,14 +50,14 @@ it relates the real `Hpke::seal` and `Hpke::open` to the reference `HpkeSeal` an
 path from this pair down to the unit. A full proof relates each pair of functions in the
 table.
 
-The reference extraction starts from `KeySchedule` (`ref-extract.sh`), so the reference
-functions above it are not in Lean. The real extraction covers the whole public surface
-(section 3).
+The reference extraction starts from `KeySchedule`, `HpkeSeal` and `HpkeOpen`
+(`ref-extract.sh`), so the single-shot API is in Lean. The real extraction covers the whole
+public surface (section 3).
 
 Full refinement of base-mode HPKE needs five more results:
 
-1. Extraction of the reference API. The reference extraction must start from the
-   functions above `KeySchedule`. This project did not try it.
+1. Extraction of the reference API. Done for `HpkeSeal` and `HpkeOpen`. No theorem
+   uses it yet.
 2. The KEM. On the reference side, the Diffie-Hellman functions of the crypto library are
    opaque. On the real side, they are methods of the provider. A shared model of X25519,
    with premises on the provider, can play the same role as the shared HKDF model. DHKEM
@@ -75,11 +83,12 @@ namespaces `Ref` and `Real`.
 
 Reference. Aeneas fails on the original `hacspec_lib`, because of the supertraits of
 `SeqTrait` (Aeneas issue #1164). A plain-Rust shim with the same names replaces it
-(`shim/hacspec-lib`, 119 lines). A second shim gives the signatures of the crypto library
+(`shim/hacspec-lib`, 147 lines). A second shim gives the signatures of the crypto library
 (`shim/hacspec_cryptolib`, 60 lines). Charon treats its 8 functions as opaque. The spec
 source files are unchanged. The patch changes the manifests and the root toolchain file,
 removes the 5 per-crate toolchain files and adds a lockfile.
-`ref-extract.sh` runs the extraction, starting from `KeySchedule`.
+`ref-extract.sh` runs the extraction, starting from `KeySchedule`, `HpkeSeal` and
+`HpkeOpen`.
 
 Real. hpke-rs is generic over the trait `HpkeCrypto`, which supplies the primitives. Aeneas
 turns the trait into a structure, so every function takes an instance as a parameter. One
@@ -241,3 +250,57 @@ for d in Ref Real; do ../../../scripts/check-short-names.py $(ls $d/*.lean | gre
 
 The extraction scripts overwrite `lean/Ref` and `lean/Real`. The committed files are their
 output.
+
+## 9. Contracts of the replaced crypto functions
+
+The reference calls 8 functions of `hacspec_cryptolib`. The shim gives only their
+signatures, and Aeneas makes each one an axiom in `lean/Ref/FunsExternal_Template.lean`.
+`lean/patch-externals.py` replaces `hkdf_extract` and `hkdf_expand` with the shared HKDF
+model. The other 6 stay axioms until the shared X25519 and AEAD models exist. This section
+gives the contract that each replacement must meet. The source is
+`hacspec_cryptolib/src/cryptolib.rs` of the fork at `50f1ca61`, and the hacspec primitives
+at `hacspec/hacspec` `476eed67`, the revision that the fork pins.
+
+All byte strings are `Seq U8`. In Lean, each function returns
+`Result (core.result.Result (Seq U8) U8)`, except `valid_private_key`, which returns
+`Result Bool`. The `U8` error codes are `CRYPTO_ERROR` = 1, `HKDF_ERROR` = 2,
+`MAC_FAILED` = 5 and `UNSUPPORTED_ALGORITHM` = 6. Each caller in hpke-spec maps every error
+code to one `HpkeError`, so the reference never reads the code itself.
+
+The crypto library converts a key or a nonce to a fixed-length array with `from_seq`. That
+function has only a `debug_assert` on the length. A longer input panics on an index. A
+shorter input panics in a debug build and is padded with zero bytes in a release build. The
+"Lengths" column gives the length that the function requires. In base mode with
+DHKEM(X25519, HKDF-SHA256), every caller meets these lengths, because `DH` checks the
+lengths of its arguments and the key schedule makes keys of `Nk` bytes and nonces of `Nn`
+bytes.
+
+| Function | Arguments, in order | Lengths | Result | Error values | Caller maps an error to |
+|---|---|---|---|---|---|
+| `hkdf_extract` | `ha`, `k` (the input key material), `salt` | Any | SHA-256: `Ok` of `HKDF-Extract(salt, k)`, 32 bytes. An empty salt is 32 zero bytes (RFC 5869) | SHA-384, SHA-512: `6` | `LabeledExtract`: `CryptoError` |
+| `hkdf_expand` | `ha`, `k` (the PRK), `info`, `len` | Any `k` and `info` | SHA-256: `Ok` of `HKDF-Expand(k, info, len)`, `len` bytes | SHA-256 with `ceil(len / 32) > 255`: `2`. SHA-384, SHA-512: `6` | `LabeledExpand`: `CryptoError` |
+| `ecdh` | `g`, `x` (private key), `y` (public key) | X25519: `x` and `y` 32 bytes. P-256: `x` 32 bytes | X25519: `Ok` of `X25519(x, y)` of RFC 7748, 32 bytes, also when it is all zero. P-256: `Ok` of the point `x * y`, as `X || Y`, 64 bytes | X25519: none. P-256: `1` if `y` is not 64 bytes or the point multiplication fails. X448, P-384, P-521: `6` | `DH`: `ValidationError` |
+| `secret_to_public` | `g`, `x` (private key) | X25519: `x` 32 bytes. P-256: `x` 32 bytes | X25519: `Ok` of `X25519(x, 9)`, 32 bytes. P-256: `Ok` of `x * G` as `X || Y`, 64 bytes | X25519: none. P-256: `1` if the multiplication fails. X448, P-384, P-521: `6` | `pk` (in `Decap`): `ValidationError`. `DeriveKeyPair`, `DeriveKeyPairX`: `CryptoError` |
+| `valid_private_key` | `g`, `bytes` | Any | X25519: `bytes` is 32 bytes. X448: `bytes` is 56 bytes. P-256: `bytes` is 32 bytes and encodes, big-endian, a scalar in `[1, n - 1]`, with `n` the group order. P-384, P-521: `false` | None (returns `Bool`) | Not an error: `DeriveKeyPair` tries the next candidate |
+| `parse_public_key` | `g`, `bytes` | P-256: at least 1 byte | X25519, X448: `Ok` of `bytes`. P-256: `Ok` of `bytes` without its first byte. It does not check that the first byte is `0x04` or that the point is on the curve | P-384, P-521: `6` | `DeserializePublicKey` (P-256, P-384, P-521 only): `DeserializeError` |
+| `aead_encrypt` | `a`, `k`, `iv`, `msg`, `aad` | AES-128-GCM: `k` 16 bytes. ChaCha20Poly1305: `k` 32 bytes. Both: `iv` 12 bytes | `Ok` of `c || tag`, with `c` as long as `msg` and a 16-byte tag | AES-256-GCM: `6` | `AeadSeal`: `CryptoError` |
+| `aead_decrypt` | `a`, `k`, `iv`, `ct`, `aad` | As `aead_encrypt`, and `ct` at least 16 bytes | `Ok` of the plaintext, 16 bytes shorter than `ct`, if the tag (the last 16 bytes of `ct`) verifies | Tag does not verify: `5`. AES-256-GCM: `6` | `AeadOpen`: `CryptoError` |
+
+Notes on the table:
+
+1. The argument order of `hkdf_extract` is the reverse of RFC 5869 `Extract(salt, IKM)`.
+   The shared model takes the salt first, so the adapter swaps the arguments. The model in
+   `lean/patch-externals.py` does this.
+2. `LabeledExpand` returns `InvalidParameters` for `L > 255 * Nh` before it calls
+   `hkdf_expand`. For SHA-256 with `Nh` = 32, `hkdf_expand` therefore never returns `2` on a
+   call from hpke-spec.
+3. `AeadSeal` and `AeadOpen` take `aad` before the text, and `aead_encrypt` and
+   `aead_decrypt` take it after. `AeadOpen` returns `OpenError` for a `ct` shorter than
+   `Nt` = 16 bytes, so `aead_decrypt` always gets at least 16 bytes. A tag that does not
+   verify gives `CryptoError` in hpke-spec, not `OpenError`.
+4. In base mode with DHKEM(X25519, HKDF-SHA256), `HpkeSeal` and `HpkeOpen` reach
+   `hkdf_extract`, `hkdf_expand`, `ecdh`, `secret_to_public`, `aead_encrypt` and
+   `aead_decrypt`. `valid_private_key` and `parse_public_key` are on the P-256, P-384 and
+   P-521 paths only.
+5. `DH` rejects an all-zero X25519 output with `ValidationError`, so `ecdh` itself does not
+   need to.

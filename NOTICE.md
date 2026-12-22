@@ -22,8 +22,9 @@ unchanged. Copyright (c) 2016 IETF Trust and the persons identified as the docum
 authors. The IETF Trust Legal Provisions allow copies of the full text without changes.
 `site/scripts/check-rfc-chapter.py` checks the quotes of the site against it.
 
-`cryspen/hpke-spec` (`85429a9ab519ca6eb5b286294203cefe75399223`), the reference of track C,
-has no license. This repository does not include a copy of it.
+The reference of track C is `Beneficial-AI-Foundation/hpke-spec`
+(`50f1ca614fbf54f9625633ea2bad2c44c841548b`), a fork of `cryspen/hpke-spec` under the
+Apache License 2.0. This repository does not include a copy of it.
 `scripts/fetch-upstreams.sh` clones it, and `tracks/hpke/make-ref-shim.sh` builds the work
 tree `tracks/hpke/ref-shim/` from the clone and `tracks/hpke/patches/hpke-spec.patch`. The
 patch changes the manifests and the root toolchain file, removes the 5 per-crate toolchain

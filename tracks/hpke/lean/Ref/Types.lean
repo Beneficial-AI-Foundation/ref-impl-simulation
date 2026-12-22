@@ -19,6 +19,18 @@ set_option maxRecDepth 2048
 
 namespace Ref
 
+/-- [hacspec_cryptolib::NamedGroup]
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs', lines 15:0-15:19
+    Name pattern: [hacspec_cryptolib::NamedGroup]
+    Visibility: public -/
+@[discriminant isize, rust_type "hacspec_cryptolib::NamedGroup"]
+inductive hacspec_cryptolib.NamedGroup where
+| X25519 : hacspec_cryptolib.NamedGroup
+| X448 : hacspec_cryptolib.NamedGroup
+| Secp256r1 : hacspec_cryptolib.NamedGroup
+| Secp384r1 : hacspec_cryptolib.NamedGroup
+| Secp521r1 : hacspec_cryptolib.NamedGroup
+
 /-- [hacspec_cryptolib::HashAlgorithm]
     Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs', lines 24:0-24:22
     Name pattern: [hacspec_cryptolib::HashAlgorithm]
@@ -29,8 +41,18 @@ inductive hacspec_cryptolib.HashAlgorithm where
 | SHA384 : hacspec_cryptolib.HashAlgorithm
 | SHA512 : hacspec_cryptolib.HashAlgorithm
 
+/-- [hacspec_cryptolib::AeadAlgorithm]
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs', lines 31:0-31:22
+    Name pattern: [hacspec_cryptolib::AeadAlgorithm]
+    Visibility: public -/
+@[discriminant isize, rust_type "hacspec_cryptolib::AeadAlgorithm"]
+inductive hacspec_cryptolib.AeadAlgorithm where
+| Chacha20Poly1305 : hacspec_cryptolib.AeadAlgorithm
+| Aes128Gcm : hacspec_cryptolib.AeadAlgorithm
+| Aes256Gcm : hacspec_cryptolib.AeadAlgorithm
+
 /-- [hacspec_lib::Seq]
-    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 24:0-24:17
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 39:0-39:17
     Name pattern: [hacspec_lib::Seq]
     Visibility: public -/
 @[rust_type "hacspec_lib::Seq"]
@@ -38,7 +60,7 @@ structure hacspec_lib.Seq (T : Type) where
   b : alloc.vec.Vec T
 
 /-- [hpke_aead::AEAD]
-    Source: 'aead/src/aead.rs', lines 75:0-75:13
+    Source: 'aead/src/aead.rs', lines 83:0-83:13
     Name pattern: [hpke_aead::AEAD]
     Visibility: public -/
 @[discriminant isize, rust_type "hpke_aead::AEAD"]
@@ -104,5 +126,10 @@ inductive Mode where
     Source: 'hpke/src/hpke.rs', lines 39:0-39:60
     Visibility: public -/
 def HPKEConfig := Mode × hpke_kem.KEM × hpke_kdf.KDF × hpke_aead.AEAD
+
+/-- [hpke::HPKECiphertext]
+    Source: 'hpke/src/hpke.rs', lines 44:0-44:57
+    Visibility: public -/
+def HPKECiphertext := hacspec_lib.Seq Std.U8 × hacspec_lib.Seq Std.U8
 
 end Ref

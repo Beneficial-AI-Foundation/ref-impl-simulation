@@ -273,7 +273,7 @@ The proofs contain no `sorry`. No hand-written proof raises the heartbeat limit.
   * full: `x25519`, the three `diffie_hellman` methods, `was_contributory` after
     `diffie_hellman`
 * * [RFC 9180](https://www.rfc-editor.org/rfc/rfc9180) (HPKE)
-  * [hacspec](https://github.com/cryspen/hpke-spec/tree/85429a9ab519ca6eb5b286294203cefe75399223), behind a shim
+  * [hacspec](https://github.com/Beneficial-AI-Foundation/hpke-spec/tree/50f1ca614fbf54f9625633ea2bad2c44c841548b), behind a shim
   * [hpke-rs 0.6.1](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82)
   * unit, with premises: the key schedule, base mode, HKDF-SHA256
 * * [RFC 9496](https://www.rfc-editor.org/rfc/rfc9496) (ristretto255)

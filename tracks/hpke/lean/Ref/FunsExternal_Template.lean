@@ -20,6 +20,44 @@ set_option maxHeartbeats 200000
 set_option maxRecDepth 2048
 open Ref
 
+/-- [hacspec_cryptolib::secret_to_public]:
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs', lines 37:0-37:74
+    Name pattern: [hacspec_cryptolib::secret_to_public]
+    Visibility: public -/
+@[rust_fun "hacspec_cryptolib::secret_to_public"]
+axiom hacspec_cryptolib.secret_to_public
+  :
+  hacspec_cryptolib.NamedGroup → hacspec_lib.Seq Std.U8 → Result
+    (core.result.Result (hacspec_lib.Seq Std.U8) Std.U8)
+
+/-- [hacspec_cryptolib::ecdh]:
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs', lines 40:0-40:73
+    Name pattern: [hacspec_cryptolib::ecdh]
+    Visibility: public -/
+@[rust_fun "hacspec_cryptolib::ecdh"]
+axiom hacspec_cryptolib.ecdh
+  :
+  hacspec_cryptolib.NamedGroup → hacspec_lib.Seq Std.U8 → hacspec_lib.Seq
+    Std.U8 → Result (core.result.Result (hacspec_lib.Seq Std.U8) Std.U8)
+
+/-- [hacspec_cryptolib::valid_private_key]:
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs', lines 43:0-43:64
+    Name pattern: [hacspec_cryptolib::valid_private_key]
+    Visibility: public -/
+@[rust_fun "hacspec_cryptolib::valid_private_key"]
+axiom hacspec_cryptolib.valid_private_key
+  : hacspec_cryptolib.NamedGroup → hacspec_lib.Seq Std.U8 → Result Bool
+
+/-- [hacspec_cryptolib::parse_public_key]:
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs', lines 46:0-46:84
+    Name pattern: [hacspec_cryptolib::parse_public_key]
+    Visibility: public -/
+@[rust_fun "hacspec_cryptolib::parse_public_key"]
+axiom hacspec_cryptolib.parse_public_key
+  :
+  hacspec_cryptolib.NamedGroup → hacspec_lib.Seq Std.U8 → Result
+    (core.result.Result (hacspec_lib.Seq Std.U8) Std.U8)
+
 /-- [hacspec_cryptolib::hkdf_extract]:
     Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs', lines 49:0-49:85
     Name pattern: [hacspec_cryptolib::hkdf_extract]
@@ -41,4 +79,26 @@ axiom hacspec_cryptolib.hkdf_expand
   hacspec_cryptolib.HashAlgorithm → hacspec_lib.Seq Std.U8 →
     hacspec_lib.Seq Std.U8 → Std.Usize → Result (core.result.Result
     (hacspec_lib.Seq Std.U8) Std.U8)
+
+/-- [hacspec_cryptolib::aead_encrypt]:
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs', lines 55:0-55:122
+    Name pattern: [hacspec_cryptolib::aead_encrypt]
+    Visibility: public -/
+@[rust_fun "hacspec_cryptolib::aead_encrypt"]
+axiom hacspec_cryptolib.aead_encrypt
+  :
+  hacspec_cryptolib.AeadAlgorithm → hacspec_lib.Seq Std.U8 →
+    hacspec_lib.Seq Std.U8 → hacspec_lib.Seq Std.U8 → hacspec_lib.Seq
+    Std.U8 → Result (core.result.Result (hacspec_lib.Seq Std.U8) Std.U8)
+
+/-- [hacspec_cryptolib::aead_decrypt]:
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs', lines 58:0-58:122
+    Name pattern: [hacspec_cryptolib::aead_decrypt]
+    Visibility: public -/
+@[rust_fun "hacspec_cryptolib::aead_decrypt"]
+axiom hacspec_cryptolib.aead_decrypt
+  :
+  hacspec_cryptolib.AeadAlgorithm → hacspec_lib.Seq Std.U8 →
+    hacspec_lib.Seq Std.U8 → hacspec_lib.Seq Std.U8 → hacspec_lib.Seq
+    Std.U8 → Result (core.result.Result (hacspec_lib.Seq Std.U8) Std.U8)
 

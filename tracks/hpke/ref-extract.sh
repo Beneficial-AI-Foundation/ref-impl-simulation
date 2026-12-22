@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Charon + Aeneas on the hacspec HPKE spec (shimmed), starting from KeySchedule.
+# Charon + Aeneas on the hacspec HPKE spec (shimmed), starting from KeySchedule, HpkeSeal and
+# HpkeOpen. EXTRA_START can add more `--start-from` roots.
 set -euo pipefail
 T=$(cd "$(dirname "$0")" && pwd)
 AE=$T/../../.aeneas
@@ -12,7 +13,7 @@ cd $T/ref-shim/hpke
 touch src/hpke.rs
 RUSTFLAGS="-Zalways-encode-mir -Zmir-opt-level=0" $AE/charon cargo --preset=aeneas --hide-marker-traits \
   $OPQ --include hpke_kdf --include hpke_aead --include hpke_kem --include hacspec_lib --include hacspec_cryptolib \
-  --start-from hpke::KeySchedule ${EXTRA_START:-} \
+  --start-from hpke::KeySchedule --start-from hpke::HpkeSeal --start-from hpke::HpkeOpen ${EXTRA_START:-} \
   --dest-file $T/logs/ref.llbc > $T/logs/charon-ref.log 2>&1
 rm -rf $T/lean/Ref
 $AE/aeneas -backend lean -split-files -max-heartbeats 200000 -dest $T/lean -subdir Ref -namespace Ref -no-progress-bar $T/logs/ref.llbc > $T/logs/aeneas-ref.log 2>&1
