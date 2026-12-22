@@ -8,104 +8,12 @@ theorems apply to the suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-128-GCM
 module
 public import Sim.KeyScheduleSpec
 public import Sim.Provider
+public import Sim.WitnessDefs
 @[expose] public section
 open Aeneas Aeneas.Std Result
 
 namespace Sim.Witness
 open Real.hpke_rs_crypto
-
-def errInst : core.error.Error Unit := ⟨⟨fun _ _ => fail .panic⟩, ⟨fun _ _ => fail .panic⟩⟩
-
-/-- The generator: it writes `rand` into the buffer. -/
-def tryRng0 (rand : List U8) : Real.rand_core.TryRng Unit Never :=
-  { coreerrorErrorInst := ⟨⟨fun _ _ => fail .panic⟩, ⟨fun _ _ => fail .panic⟩⟩,
-    try_next_u32 := fun _ => fail .panic, try_next_u64 := fun _ => fail .panic,
-    try_fill_bytes := fun p _ =>
-      if h : rand.length ≤ Usize.max then ok (.Ok (), p, Slice.from rand h) else fail .panic }
-
-def tryRng : Real.rand_core.TryRng Unit Unit :=
-  { coreerrorErrorInst := errInst, try_next_u32 := fun _ => fail .panic,
-    try_next_u64 := fun _ => fail .panic, try_fill_bytes := fun _ _ => fail .panic }
-
-/-- A 32-byte string as a vector. -/
-def vec32 (z : Shared.B32) : alloc.vec.Vec U8 :=
-  alloc.vec.Vec.from z.val (by rw [z.property]; scalar_tac)
-
-/-- X25519 with the shared model. It rejects keys that do not have 32 bytes and the all-zero
-output. -/
-def dhModel (pk sk : Slice U8) : core.result.Result (alloc.vec.Vec U8) error.Error :=
-  if hp : pk.val.length = 32 then
-    if hs : sk.val.length = 32 then
-      if Shared.allZero (Shared.x25519 ⟨sk.val, hs⟩ ⟨pk.val, hp⟩) then .Err .KemInvalidPublicKey
-      else .Ok (vec32 (Shared.x25519 ⟨sk.val, hs⟩ ⟨pk.val, hp⟩))
-    else .Err .KemInvalidSecretKey
-  else .Err .KemInvalidPublicKey
-
-/-- The public key of a 32-byte private key with the shared model. -/
-def pkModel (sk : Slice U8) : core.result.Result (alloc.vec.Vec U8) error.Error :=
-  if hs : sk.val.length = 32 then .Ok (vec32 (Shared.x25519 ⟨sk.val, hs⟩ Shared.x25519Base))
-  else .Err .KemInvalidSecretKey
-
-/-- AES-128-GCM seal with the shared model. The other algorithms fail. -/
-def sealModel (a : types.AeadAlgorithm) (key nonce aad pt : Slice U8) :
-    core.result.Result (alloc.vec.Vec U8) error.Error :=
-  match a with
-  | .Aes128Gcm =>
-    match Shared.aeadSeal .aes128gcm key.val nonce.val aad.val pt.val with
-    | some c => if h : c.val.length ≤ Usize.max then .Ok (alloc.vec.Vec.from c.val h)
-                else .Err .AeadInvalidCiphertext
-    | none => .Err .AeadInvalidNonce
-  | _ => .Err .UnknownAeadAlgorithm
-
-/-- AES-128-GCM open with the shared model. The other algorithms fail. -/
-def openModel (a : types.AeadAlgorithm) (key nonce aad ct : Slice U8) :
-    core.result.Result (alloc.vec.Vec U8) error.Error :=
-  match a with
-  | .Aes128Gcm =>
-    match Shared.aeadOpen .aes128gcm key.val nonce.val aad.val ct.val with
-    | some p => if h : p.val.length ≤ Usize.max then .Ok (alloc.vec.Vec.from p.val h)
-                else .Err .AeadOpenError
-    | none => .Err .AeadOpenError
-  | _ => .Err .UnknownAeadAlgorithm
-
-/-- A provider whose HKDF, X25519 and AES-128-GCM are the shared models, and whose PRNG
-yields `rand`. -/
-def instR (rand : List U8) : HpkeCrypto Unit Unit Unit Unit where
-  corefmtDebugInst := ⟨fun _ _ => fail .panic⟩
-  rand_coreCryptoRngInst :=
-    ⟨⟨tryRng0 rand, fun _ => fail .panic, fun _ => fail .panic, fun _ _ => fail .panic⟩, ⟨tryRng⟩⟩
-  HpkeTestRngInst :=
-    ⟨⟨fun _ _ => fail .panic⟩, ⟨fun _ _ => fail .panic⟩, fun _ _ => fail .panic, fun _ _ => fail .panic⟩
-  zeroizeZeroizeInst := ⟨fun _ => fail .panic⟩
-  «name» := fail .panic
-  supports_kdf := fun _ => fail .panic
-  supports_kem := fun _ => fail .panic
-  supports_aead := fun _ => fail .panic
-  prng := ok ()
-  kdf_digest_length := fun d => ok (stdNh d)
-  kdf_extract := fun alg salt ikm => ok (.Ok (Shared.extract (kdfHash alg) salt.val ikm.val))
-  kdf_expand := fun alg prk info len =>
-    ok (match Shared.expand (kdfHash alg) prk.val info.val len.val with
-        | some v => .Ok v
-        | none => .Err .HpkeInvalidOutputLength)
-  dh := fun alg pk sk => match alg with
-    | .DhKem25519 => ok (dhModel pk sk)
-    | _ => fail .panic
-  secret_to_public := fun alg sk => match alg with
-    | .DhKem25519 => ok (pkModel sk)
-    | _ => fail .panic
-  kem_key_gen := fun _ _ => fail .panic
-  kem_key_gen_derand := fun _ _ => fail .panic
-  kem_encaps := fun _ _ _ => fail .panic
-  kem_decaps := fun _ _ _ => fail .panic
-  dh_validate_sk := fun _ _ => fail .panic
-  aead_seal := fun a key nonce aad pt => ok (sealModel a key nonce aad pt)
-  aead_open := fun a key nonce aad ct => ok (openModel a key nonce aad ct)
-  aead_key_length := fun a => ok (stdNk a)
-  aead_nonce_length := fun a => ok (stdNn a)
-
-/-- The provider with an all-zero PRNG output. -/
-abbrev inst : HpkeCrypto Unit Unit Unit Unit := instR (List.replicate 32 0#u8)
 
 theorem hX : ExtractIsShared inst .HkdfSha256 := fun _ _ => rfl
 
@@ -143,7 +51,7 @@ theorem providerSpec (rand : List U8) (D : AeadDomain) :
     rcases h : Shared.aeadSeal .aes128gcm key.val nonce.val aad.val pt.val with _ | c
     · simp
     · have : c.val.length ≤ Usize.max := by rw [c.property]; exact hpt
-      simp [hpt, alloc.vec.Vec.from_val]
+      simp [this, alloc.vec.Vec.from_val]
   aeadOpen := by
     intro key nonce aad ct _ _ _
     refine ⟨_, rfl, ?_⟩
@@ -159,11 +67,6 @@ theorem rngYields (rand : List U8) (h : rand.length = 32) : RngYields (instR ran
   have : rand.length ≤ Usize.max := by rw [h]; scalar_tac
   exact ⟨(), Slice.from rand this, by simp [instR, tryRng0, this], by simp⟩
 
-def self0 : Real.Hpke Unit Unit Unit Unit :=
-  { mode := .Base, kem_id := .DhKem25519, kdf_id := .HkdfSha256, aead_id := .Aes128Gcm, prng := () }
-
-def emptyS : Slice U8 := (Std.Array.empty U8).to_slice
-def emptyR : Ref.hacspec_lib.Seq U8 := ⟨alloc.vec.Vec.new U8⟩
 theorem eS : emptyS.val = [] := Sim.empty_to_slice_val
 theorem eR : emptyR.b.val = [] := by
   simp [emptyR, alloc.vec.Vec.new, alloc.vec.Vec.val, alloc.vec.Vec.from]

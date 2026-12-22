@@ -2,6 +2,7 @@
 .aeneas/
 .aeneas-main/
 .aeneas-fork/
+.aeneas-2026.12.17/
 target/
 .lake/
 *.llbc

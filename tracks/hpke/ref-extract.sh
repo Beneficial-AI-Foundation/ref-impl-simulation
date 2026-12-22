@@ -3,7 +3,7 @@
 # HpkeOpen. EXTRA_START can add more `--start-from` roots.
 set -euo pipefail
 T=$(cd "$(dirname "$0")" && pwd)
-AE=$T/../../.aeneas
+AE=$T/../../.aeneas-2026.12.17
 mkdir -p "$T/logs"
 OPQ=""
 for f in hkdf_extract hkdf_expand ecdh secret_to_public valid_private_key parse_public_key aead_encrypt aead_decrypt; do

@@ -4,6 +4,7 @@ Reference `Ref.KeySchedule` against real `Real.Hpke.key_schedule`.
 -/
 module
 public import Sim.Kdf
+public import Sim.KeyScheduleDefs
 public import Sim.Rel
 import all Aeneas.Std.String
 @[expose] public section
@@ -54,7 +55,6 @@ theorem ref_empty_bytes : Ref.empty_bytes ⦃ s => s.b.val = [] ⦄ := by
   apply spec_bind (alloc.vec.from_elem_spec _ _ _ (cloneU8_ok _))
   intro v hv
   simp [hv.1]
-
 
 def refKemU16 : Ref.hpke_kem.KEM → U16
   | .DHKEM_P256_HKDF_SHA256 => 16#u16
@@ -119,25 +119,7 @@ theorem ref_verify_base (k : Ref.hpke_kem.KEM) (d : Ref.hpke_kdf.KDF) (a : Ref.h
   unfold Ref.VerifyPSKInputs
   simp [Ref.hacspec_lib.Seq.len, alloc.vec.Vec.len, h1, h2, Ref.Mode.Insts.CoreCmpPartialEqMode.eq, Ref.Mode.read_discriminant]
 
-/-! ### Configuration relation -/
-
-inductive KemRel : Ref.hpke_kem.KEM → Real.hpke_rs_crypto.types.KemAlgorithm → Prop
-  | p256 : KemRel .DHKEM_P256_HKDF_SHA256 .DhKemP256
-  | p384 : KemRel .DHKEM_P384_HKDF_SHA384 .DhKemP384
-  | p521 : KemRel .DHKEM_P521_HKDF_SHA512 .DhKemP521
-  | x25519 : KemRel .DHKEM_X25519_HKDF_SHA256 .DhKem25519
-  | x448 : KemRel .DHKEM_X448_HKDF_SHA512 .DhKem448
-
-inductive KdfIdRel : Ref.hpke_kdf.KDF → Real.hpke_rs_crypto.types.KdfAlgorithm → Prop
-  | sha256 : KdfIdRel .HKDF_SHA256 .HkdfSha256
-  | sha384 : KdfIdRel .HKDF_SHA384 .HkdfSha384
-  | sha512 : KdfIdRel .HKDF_SHA512 .HkdfSha512
-
-inductive AeadRel : Ref.hpke_aead.AEAD → Real.hpke_rs_crypto.types.AeadAlgorithm → Prop
-  | aes128 : AeadRel .AES_128_GCM .Aes128Gcm
-  | aes256 : AeadRel .AES_256_GCM .Aes256Gcm
-  | chacha : AeadRel .ChaCha20Poly1305 .ChaCha20Poly1305
-  | export : AeadRel .Export_only .HpkeExport
+/-! ### Configuration relation (definitions in `Sim/KeyScheduleDefs.lean`) -/
 
 theorem KdfIdRel.kdfRel {d rd} (h : KdfIdRel d rd) : KdfRel d rd := by
   cases h <;> rfl
@@ -177,22 +159,15 @@ theorem real_verify_base {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCryp
   simp [core.slice.Slice.is_empty, h1, h2, hm, Real.Mode.Insts.CoreCmpPartialEqMode.eq,
     Real.Mode.read_discriminant]
 
-/-! ### Labels. The real side holds `&str` literals as `toStr "..."`, whose bytes the kernel
-cannot compute (`String.toByteArray`); we evaluate them with `native_decide`. -/
+/-! ### Labels. The real side holds `&str` literals as `toStr "..."`. `decide +kernel`
+computes their bytes in the kernel, with no extra axiom. -/
 
-def lPskIdHash : List U8 := [112#u8, 115#u8, 107#u8, 95#u8, 105#u8, 100#u8, 95#u8, 104#u8, 97#u8, 115#u8, 104#u8]
-def lInfoHash : List U8 := [105#u8, 110#u8, 102#u8, 111#u8, 95#u8, 104#u8, 97#u8, 115#u8, 104#u8]
-def lSecret : List U8 := [115#u8, 101#u8, 99#u8, 114#u8, 101#u8, 116#u8]
-def lKey : List U8 := [107#u8, 101#u8, 121#u8]
-def lBaseNonce : List U8 := [98#u8, 97#u8, 115#u8, 101#u8, 95#u8, 110#u8, 111#u8, 110#u8, 99#u8, 101#u8]
-def lExp : List U8 := [101#u8, 120#u8, 112#u8]
-
-theorem str_psk_id_hash : (toStr "psk_id_hash").val = lPskIdHash := by simp [toStr]; native_decide
-theorem str_info_hash : (toStr "info_hash").val = lInfoHash := by simp [toStr]; native_decide
-theorem str_secret : (toStr "secret").val = lSecret := by simp [toStr]; native_decide
-theorem str_key : (toStr "key").val = lKey := by simp [toStr]; native_decide
-theorem str_base_nonce : (toStr "base_nonce").val = lBaseNonce := by simp [toStr]; native_decide
-theorem str_exp : (toStr "exp").val = lExp := by simp [toStr]; native_decide
+theorem str_psk_id_hash : (toStr "psk_id_hash").val = lPskIdHash := by decide +kernel
+theorem str_info_hash : (toStr "info_hash").val = lInfoHash := by decide +kernel
+theorem str_secret : (toStr "secret").val = lSecret := by decide +kernel
+theorem str_key : (toStr "key").val = lKey := by decide +kernel
+theorem str_base_nonce : (toStr "base_nonce").val = lBaseNonce := by decide +kernel
+theorem str_exp : (toStr "exp").val = lExp := by decide +kernel
 
 theorem ref_psk_id_hash_label : Ref.psk_id_hash_label ⦃ s => s.b.val = lPskIdHash ⦄ := ref_lit _ _ _
 theorem ref_info_hash_label : Ref.info_hash_label ⦃ s => s.b.val = lInfoHash ⦄ := ref_lit _ _ _
@@ -244,27 +219,6 @@ theorem real_ksc {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E
 
 /-! ### Lengths -/
 
-def stdNk : Real.hpke_rs_crypto.types.AeadAlgorithm → Usize
-  | .Aes128Gcm => 16#usize
-  | .Aes256Gcm => 32#usize
-  | .ChaCha20Poly1305 => 32#usize
-  | .HpkeExport => 0#usize
-
-def stdNn : Real.hpke_rs_crypto.types.AeadAlgorithm → Usize
-  | .HpkeExport => 0#usize
-  | _ => 12#usize
-
-def stdNh : Real.hpke_rs_crypto.types.KdfAlgorithm → Usize
-  | .HkdfSha256 => 32#usize
-  | .HkdfSha384 => 48#usize
-  | .HkdfSha512 => 64#usize
-
-/-- The provider uses the RFC 9180 lengths (the trait's default methods). -/
-def LengthsStd {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2) : Prop :=
-  (∀ a, inst.aead_key_length a = ok (stdNk a)) ∧
-  (∀ a, inst.aead_nonce_length a = ok (stdNn a)) ∧
-  (∀ d, inst.kdf_digest_length d = ok (stdNh d))
-
 theorem ref_Nk (a : Ref.hpke_aead.AEAD) (ra) (h : AeadRel a ra) :
     Ref.hpke_aead.Nk a ⦃ n => n = stdNk ra ⦄ := by
   cases h <;> simp [Ref.hpke_aead.Nk, stdNk]
@@ -284,21 +238,7 @@ theorem stdNn_le (d : Ref.hpke_kdf.KDF) (ra) : (stdNn ra).val ≤ 255 * nhRef d 
 theorem stdNh_le (d : Ref.hpke_kdf.KDF) (rd) (h : KdfIdRel d rd) : (stdNh rd).val ≤ 255 * nhRef d := by
   cases h <;> simp [stdNh, nhRef]
 
-/-! ### The key schedule -/
-
-/-- Output relation on the encryption context. The real context also carries a fresh
-`Hpke` value (with a new PRNG); the reference context has none. -/
-def CtxRel {C P E1 E2 : Type} (c : Real.Context C P E1 E2)
-    (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8) : Prop :=
-  c.key.val = t.1.b.val ∧ c.nonce.val = t.2.1.b.val ∧
-  c.sequence_number.val = t.2.2.1.val ∧ c.exporter_secret.val = t.2.2.2.b.val
-
-/-- Output relation of the key schedule: both succeed, and the contexts agree. -/
-def KsRel {C P E1 E2 : Type}
-    (r : core.result.Result (Real.Context C P E1 E2) Real.HpkeError)
-    (s : core.result.Result (Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8)
-      Ref.hpke_errors.HpkeError) : Prop :=
-  ∃ c t, r = .Ok c ∧ s = .Ok t ∧ CtxRel c t
+/-! ### The key schedule (`CtxRel` and `KsRel` are in `Sim/KeyScheduleDefs.lean`) -/
 
 @[simp] theorem monad_bind_ok {α β : Type} (x : α) (f : α → Result β) : (ok x >>= f) = f x := bind_ok x f
 

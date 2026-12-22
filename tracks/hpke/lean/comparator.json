@@ -1,0 +1,26 @@
+{
+  "challenge_module": "ComparatorChallenge",
+  "solution_module": "ComparatorSolution",
+  "theorem_names": [
+    "Sim.labeled_extract_refines",
+    "Sim.labeled_extract_refines_zero_salt",
+    "Sim.labeled_expand_refines",
+    "Sim.ref_key_schedule_base_spec",
+    "Sim.real_key_schedule_base_spec_on",
+    "Sim.real_key_schedule_base_spec",
+    "Sim.key_schedule_base_refines_on",
+    "Sim.key_schedule_base_refines",
+    "Sim.key_schedule_base_refines_base",
+    "Sim.Witness.providerSpec",
+    "Sim.Witness.rngYields",
+    "Sim.Witness.key_schedule_instance",
+    "Sim.Witness.real_key_schedule_instance"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice",
+    "Str.Insts.CoreFmtDisplay.fmt",
+    "hpke_rs_crypto.error.Error.Insts.CoreFmtDisplay.fmt"
+  ]
+}

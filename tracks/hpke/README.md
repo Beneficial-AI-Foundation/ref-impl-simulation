@@ -60,6 +60,29 @@ and the other two key schedule theorems are its instances.
 `lean/Sim/Witness.lean` shows that the premises can hold together. [Appendix section
 4](appendix.md#4-statements) gives the other statements.
 
+`lake comparator`, the Lean audit tool, checks the 13 theorems of the track: the
+relational theorems of the table above, the two key schedule halves with
+`key_schedule_base_refines_on`, and the 4 witness theorems.
+`lean/comparator/ComparatorChallenge.lean` states them with `sorry` and imports only
+modules that prove none of them: the translations, `Sim/Rel.lean`, `Sim/RefPure.lean` and
+the definition modules `Sim/KdfDefs.lean`, `Sim/KeyScheduleDefs.lean`,
+`Sim/KeyScheduleSpecDefs.lean` and `Sim/WitnessDefs.lean`. Comparator makes sure that the
+proofs have these statements and use only the axioms that `lean/comparator.json` permits.
+The statements of the relational theorems do not mention the pure reference `Sim.RefPure`,
+so they do not depend on it. The statements of the halves do. The tool runs in a `bwrap`
+sandbox, on Linux only. In `tracks/hpke/lean`, after `lake build`, run:
+
+```bash
+lake build ComparatorChallenge ComparatorSolution
+```
+
+```bash
+lake comparator --config comparator.json
+```
+
+The output ends with `Your solution is okay!`. If you change one of these statements,
+change the challenge too.
+
 ## How the proof goes
 
 Full refinement relates the public API of the two programs. The table lists the layers of
@@ -125,12 +148,9 @@ argument close the proved layers:
    (appendix, section 5, item 11). `ComputeNonce`, their only caller, never reaches them.
 5. Models of 11 functions on the real side, written by hand in Lean: 10 `std` functions
    and `util::xor_bytes`.
-6. 26 non-standard axioms. 3 are formatting declarations: the type
-   `Aeneas.Std.core.fmt.Formatter` of the Aeneas library and the two `Display` functions
-   `Str.Insts.CoreFmtDisplay.fmt` and `hpke_rs_crypto.error.Error.Insts.CoreFmtDisplay.fmt`
-   of the real extraction. They occur only on error paths. 23 are
-   `native_decide` auxiliary axioms, 11 from `toStr` in the generated `Real` code and 12
-   from the label lemmas `Sim.str_*`. They trust the Lean compiler as well as the kernel.
+6. 2 non-standard axioms, the `Display` functions `Str.Insts.CoreFmtDisplay.fmt` and
+   `hpke_rs_crypto.error.Error.Insts.CoreFmtDisplay.fmt` of the real extraction. They
+   occur only on error paths. No proof uses `native_decide`.
    [Appendix section 5](appendix.md#5-trusted-base) lists them.
 7. The hacspec spec is a correct reading of RFC 9180. This project does not check it.
 

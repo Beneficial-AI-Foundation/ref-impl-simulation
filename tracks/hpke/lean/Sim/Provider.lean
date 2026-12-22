@@ -4,7 +4,7 @@ section 4). Each premise says that one method of the provider computes one share
 If the model has no value, the method returns an error, and only then.
 -/
 module
-public import Sim.KeySchedule
+public import Sim.KeyScheduleDefs
 public import Shared.X25519
 public import Shared.Aead
 @[expose] public section

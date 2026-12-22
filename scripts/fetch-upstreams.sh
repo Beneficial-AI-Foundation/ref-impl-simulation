@@ -32,6 +32,8 @@ tracks/hpke/make-ref-shim.sh
 
 # Each Lean project requires the Aeneas Lean library from lean/aeneas-backend. Tracks B and D
 # get it, with PrimeCert and Mathlib, from the shared library.
-for d in tracks/chacha20poly1305/lean tracks/hpke/lean shared/dalek/lean; do
+# Track C uses the Aeneas release nightly-2026.12.17-ab0f217 in .aeneas-2026.12.17/.
+for d in tracks/chacha20poly1305/lean shared/dalek/lean; do
   [ -d "$d/aeneas-backend" ] || cp -r .aeneas/backends/lean "$d/aeneas-backend"
 done
+[ -d tracks/hpke/lean/aeneas-backend ] || cp -r .aeneas-2026.12.17/backends/lean tracks/hpke/lean/aeneas-backend

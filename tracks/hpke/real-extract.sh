@@ -2,7 +2,7 @@
 # Charon + Aeneas on hpke-rs (generic over HpkeCrypto), all pub items.
 set -euo pipefail
 T=$(cd "$(dirname "$0")" && pwd)
-AE=$T/../../.aeneas
+AE=$T/../../.aeneas-2026.12.17
 mkdir -p "$T/logs"
 export CARGO_TARGET_DIR=$T/target
 cd $T/real-work

@@ -1,0 +1,8 @@
+/-
+Solution for `lake comparator`: the modules that prove the theorems of
+`ComparatorChallenge.lean`.
+-/
+module
+public import Sim.Kdf
+public import Sim.KeyScheduleSpec
+public import Sim.Witness
