@@ -398,11 +398,15 @@ provider, and `DhIsShared` states the same check. The real `Hpke::random` fills 
 `DeriveKeyPair` directly. The reference half showed that `Sim.RefPure.encap` and
 `Sim.RefPure.decap` compute what hpke-spec computes, with no change to `Sim.RefPure`.
 
-The KEM proof found two differences outside the 32-byte domain of the theorems. hpke-spec
-`Decap` returns `DeserializeError` for an `enc` that does not have 32 bytes. hpke-rs
-`decaps` passes `enc` to the provider without a length check. hpke-rs `encaps` asserts that
-the randomness has the private key length and panics otherwise. `Hpke::random` always
-passes 32 bytes for X25519.
+The KEM theorems assume 32-byte keys, but a caller can pass keys of another length. No
+theorem covers that case. hpke-spec `Decap` returns `DeserializeError` for an `enc` that
+does not have 32 bytes. hpke-spec `DH` returns `ValidationError` for a `pkR` or an `skR`
+that does not have 32 bytes. hpke-rs `encaps` and `decaps` pass `pkR`, `enc` and `skR` to
+the provider without a length check. The RustCrypto provider at `e1a4b12d` and the
+libsignal provider at `fc90b90f` return an error for such a key, so in these cases both
+sides return an error. `DhIsShared` and `PkIsShared` say nothing about these inputs.
+hpke-rs `encaps` also checks with `debug_assert_eq!` that the randomness has the private
+key length. A debug build panics otherwise. `Hpke::random` always passes 32 bytes for X25519.
 
 The proof also found two differences between hpke-rs and the reference outside the
 premises. In the PSK modes, hpke-rs rejects a PSK shorter than 32 bytes and the reference
@@ -447,7 +451,7 @@ signatures, and Aeneas makes each one an axiom in `lean/Ref/FunsExternal_Templat
 `lean/patch-externals.py` replaces `hkdf_extract` and `hkdf_expand` with the shared HKDF
 model, and `ecdh`, `secret_to_public`, `aead_encrypt` and `aead_decrypt` with the shared
 X25519 and AEAD models (section 5, item 10). `valid_private_key` and `parse_public_key`
-stay axioms. This section
+become `opaque` declarations, not axioms. This section
 gives the contract that each replacement must meet. The source is
 `hacspec_cryptolib/src/cryptolib.rs` of the fork at `50f1ca61`, and the hacspec primitives
 at `hacspec/hacspec` `476eed67`, the revision that the fork pins.
