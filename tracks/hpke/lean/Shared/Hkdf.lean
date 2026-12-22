@@ -93,4 +93,31 @@ theorem extract_salt_zero (h : Hash) (ikm : List U8) :
     extract h [0#u8] ikm = extract h [] ikm := by
   cases h <;> simp [extract, normKey, blockLen, List.replicate_succ]
 
+/-- Each call of `expandBlocks` adds one block of `hashLen h` bytes. -/
+theorem expandBlocks_length (h : Hash) (key info : List U8) (n i : Nat) (prev : List U8) :
+    (expandBlocks h key info n i prev).length = n * hashLen h := by
+  induction n generalizing i prev with
+  | zero => simp [expandBlocks]
+  | succ n ih =>
+    simp only [expandBlocks, List.length_append, ih, (hmacBlock _ _ _).property]
+    rw [Nat.succ_mul, Nat.add_comm]
+
+/-- The `⌈L / HashLen⌉` blocks of HKDF-Expand give at least `L` bytes. -/
+theorem le_expandBlocks_length (h : Hash) (key info : List U8) (L : Nat) (prev : List U8) :
+    L ≤ (expandBlocks h key info ((L + hashLen h - 1) / hashLen h) 1 prev).length := by
+  rw [expandBlocks_length]
+  cases h <;> simp only [hashLen] <;> omega
+
+/-- HKDF-Expand (RFC 5869 §2.3) with the length bound in the type, so it cannot fail.
+It is the value of `expand` (see `expand_eq_expandL`). -/
+def expandL (h : Hash) (prk info : List U8) (L : Nat) (_hL : L ≤ 255 * hashLen h) :
+    {l : List U8 // l.length = L} :=
+  ⟨(expandBlocks h (normKey h prk) info ((L + hashLen h - 1) / hashLen h) 1 []).take L, by
+    rw [List.length_take]; exact Nat.min_eq_left (le_expandBlocks_length h _ _ L [])⟩
+
+/-- `expand` returns the bytes of `expandL` when the length is in range. -/
+theorem expand_eq_expandL (h : Hash) (prk info : List U8) (L : Nat) (hL : L ≤ 255 * hashLen h) :
+    (expand h prk info L).map (·.val) = some (expandL h prk info L hL).val := by
+  simp [expand, expandL, hL, alloc.vec.Vec.from_val]
+
 end Shared

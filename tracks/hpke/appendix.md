@@ -12,13 +12,14 @@ repository root.
 6. [Proof structure](#6-proof-structure)
 7. [Checks](#7-checks)
 8. [Reproduce](#8-reproduce)
+9. [Contracts of the replaced crypto functions](#9-contracts-of-the-replaced-crypto-functions)
 
 ## 1. Sources
 
 | Role | Code | Commit |
 |---|---|---|
-| Reference | [`cryspen/hpke-spec`](https://github.com/cryspen/hpke-spec/tree/85429a9ab519ca6eb5b286294203cefe75399223), old hacspec | `85429a9a` (2022-09-15) |
-| Reference library | [`hacspec/hacspec` `lib/`](https://github.com/hacspec/hacspec/tree/4ecc847fc944fe996e19423aa41f002f2039dab0/lib) | `4ecc847f` |
+| Reference | [`Beneficial-AI-Foundation/hpke-spec`](https://github.com/Beneficial-AI-Foundation/hpke-spec/tree/50f1ca614fbf54f9625633ea2bad2c44c841548b), old hacspec, a fork of [`cryspen/hpke-spec`](https://github.com/cryspen/hpke-spec/tree/85429a9ab519ca6eb5b286294203cefe75399223) (`85429a9a`) | `50f1ca61` |
+| Reference library | [`hacspec/hacspec` `lib/`](https://github.com/hacspec/hacspec/tree/476eed67) as the fork pins it, replaced by the shim of section 3. `scripts/fetch-upstreams.sh` clones the later `4ecc847f` for reading | `476eed67` |
 | Real | [`cryspen/hpke-rs` 0.6.1](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82) | `e1a4b12d` (2026-07-16) |
 
 The unit is the key schedule of RFC 9180 section 5.1 in base mode: `KeySchedule`,
@@ -29,33 +30,45 @@ libsignal `fc90b90f` (2026-10-23) locks hpke-rs and hpke-rs-crypto 0.7.0 in its
 `Cargo.lock`. `rust/crypto/src/hpke.rs` uses one suite, `Base_X25519_HkdfSha256_Aes256Gcm`:
 base mode, DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and AES-256-GCM. It calls `seal` and
 `open` of hpke-rs with its own provider `CryptoProvider` (`rust/crypto/src/hpke/provider.rs`),
-which implements `HpkeCrypto`. This track proves 0.6.1 and does not compare it with 0.7.0.
+which implements `HpkeCrypto`. This track proves 0.6.1. `compare-hpke-rs-0.7.0.sh` takes the
+0.7.0 crate files whose checksums libsignal's `Cargo.lock` records and compares them with
+`e1a4b12d`. They differ in a `test_util` helper and in formatting in hpke-rs-crypto.
 
-hpke-spec has no license, so this repository does not include it. `make-ref-shim.sh`
-builds the work tree `ref-shim/` from a clone and `patches/hpke-spec.patch`.
+The fork fixes RFC 9180 deviations of the original: a 64-bit sequence counter, length and
+all-zero checks in `DH`, a length check in `DeserializePublicKey` and in `AeadOpen`, and no
+panic on a missing PSK. It is under the Apache License 2.0. The original has no license.
+This repository does not include either. `make-ref-shim.sh` builds the work tree
+`ref-shim/` from a clone of the fork and `patches/hpke-spec.patch`.
+
+The `Ref/` tree comes from the fork. Its sequence counter is a `U64`, and `CtxRel` and
+`KsRel` in `Sim/KeySchedule.lean` use `U64` as well.
 
 ## 2. Full refinement: what is missing
 
 Full refinement for HPKE is a theorem about the public API. For single-shot encryption,
 it relates the real `Hpke::seal` and `Hpke::open` to the reference `HpkeSeal` and
-`HpkeOpen`. The layer table in the [README](README.md#how-the-proof-goes) follows the call
-path from this pair down to the unit. A full proof relates each pair of functions in the
-table.
+`HpkeOpen`. The layer table in the [README](README.md#how-the-proof-goes) lists the layers of the
+API. Single-shot encryption uses the setup, KEM, key schedule and labeled KDF rows. The
+real `Hpke::seal` and `Hpke::open` then call `Context::seal` and `Context::open`, but
+`HpkeSeal` and `HpkeOpen` call `AeadSeal` and `AeadOpen` directly. A single-shot proof
+relates the real context call to the reference AEAD call. Secret export is not on this
+path.
 
-The reference extraction starts from `KeySchedule` (`ref-extract.sh`), so the reference
-functions above it are not in Lean. The real extraction covers the whole public surface
-(section 3).
+The reference extraction starts from `KeySchedule`, `HpkeSeal` and `HpkeOpen`
+(`ref-extract.sh`), so the single-shot API is in Lean. The real extraction covers the whole
+public surface (section 3).
 
-Full refinement of base-mode HPKE needs five more results:
+Full refinement of base-mode HPKE needs these results:
 
-1. Extraction of the reference API. The reference extraction must start from the
-   functions above `KeySchedule`. This project did not try it.
+1. Extraction of the reference API. Done for `HpkeSeal` and `HpkeOpen`. No theorem
+   uses it yet.
 2. The KEM. On the reference side, the Diffie-Hellman functions of the crypto library are
    opaque. On the real side, they are methods of the provider. A shared model of X25519,
    with premises on the provider, can play the same role as the shared HKDF model. DHKEM
    derives the shared secret with `LabeledExtract` and `LabeledExpand`, so the KDF
    theorems apply there.
-3. The context. `seal`, `open` and `export` change the sequence number, so they need a
+3. The context. `seal` and `open` change the sequence number, and `export` reads the
+   exporter secret. They need a
    forward simulation: a relation between the two contexts that holds at the start and
    that every call keeps. `KsRel`, the relation of the key schedule theorem, gives the
    start.
@@ -75,25 +88,33 @@ namespaces `Ref` and `Real`.
 
 Reference. Aeneas fails on the original `hacspec_lib`, because of the supertraits of
 `SeqTrait` (Aeneas issue #1164). A plain-Rust shim with the same names replaces it
-(`shim/hacspec-lib`, 119 lines). A second shim gives the signatures of the crypto library
+(`shim/hacspec-lib`, 147 lines). A second shim gives the signatures of the crypto library
 (`shim/hacspec_cryptolib`, 60 lines). Charon treats its 8 functions as opaque. The spec
 source files are unchanged. The patch changes the manifests and the root toolchain file,
 removes the 5 per-crate toolchain files and adds a lockfile.
-`ref-extract.sh` runs the extraction, starting from `KeySchedule`.
+`ref-extract.sh` runs the extraction, starting from `KeySchedule`, `HpkeSeal` and
+`HpkeOpen`.
 
 Real. hpke-rs is generic over the trait `HpkeCrypto`, which supplies the primitives. Aeneas
-turns the trait into a structure, so every function takes an instance as a parameter. One
-source line changed: `label: &'static str` became `label: &str` (`real-work/src/kdf.rs`).
-`util::xor_bytes` is opaque. `real-extract.sh` extracts the whole public surface. The
+turns the trait into a structure, so every function takes an instance as a parameter. Two
+source edits keep the behavior. `label: &'static str` became `label: &str`
+(`real-work/src/kdf.rs`). In `dh_kem::derive_key_pair`, the P-curve loop now leaves with
+`break Ok(..)` and `break Err(..)`, followed by `?`, in place of a `return` inside the loop,
+which Aeneas rejects (`real-work/src/dh_kem.rs`). `util::xor_bytes` is opaque.
+`real-extract.sh` extracts the whole public surface and the types of the trait crate
+(`--include hpke_rs_crypto::types`), so the key lengths, the KDF conversion and the AEAD
+equality are translated code. The
 RustCrypto provider does not extract (Charon issue #1519, then Aeneas issue #1112).
 
 Hand-written Lean. `lean/patch-externals.py` turns the generated templates into the
-`FunsExternal.lean` files. On the reference side, it defines `hkdf_extract` and
-`hkdf_expand` from the shared model (section 5). On the real side, it replaces 6 of the 50
-function axioms with models of `std` functions. 44 function axioms remain. Section 5 lists
+`FunsExternal.lean` files. On the reference side, it defines `hkdf_extract`,
+`hkdf_expand`, `ecdh`, `secret_to_public`, `aead_encrypt` and `aead_decrypt` from the
+shared models (section 5). 4 axioms remain there, and base mode with X25519 reaches none
+of them. On the real side, it replaces 11 of the 36 function axioms with models. 25
+function axioms remain. Section 5 lists
 the ones that the theorem uses. One `sed` line in `ref-extract.sh` removes a `discriminant` attribute that clashes
-with an instance name on the real side. No reference code reads that discriminant. The
-script also copies `Real/TypesExternal_Template.lean` to `Real/TypesExternal.lean`, which
+with an instance name on the real side. No reference code reads that discriminant.
+`lean/patch-externals.py` copies `Real/TypesExternal_Template.lean` to `Real/TypesExternal.lean`, which
 keeps 2 type axioms (`core.fmt.builders.DebugStruct`, `subtle.Choice`).
 
 ## 4. Statements
@@ -109,35 +130,97 @@ def rel (m₁ : Result α) (m₂ : Result β) (R : α → β → Prop) : Prop :=
 `m₁` returns `ok a`, the reference `m₂` returns `ok b`, and `R a b` holds. A panic, an overflow
 or divergence on either side makes it false.
 
-The main theorem is `Sim.key_schedule_base_refines` (`lean/Sim/KeySchedule.lean`). The
+The main theorem is `Sim.key_schedule_base_refines` (`lean/Sim/KeyScheduleSpec.lean`). The
 README gives its statement.
 
 `KsRel r s` states that both sides return `Ok` and that the two contexts have equal key,
 base nonce, sequence number and exporter secret. The relation does not compare the `Hpke`
 value with a fresh PRNG that the real context also carries.
 
+The relational key schedule theorems are corollaries of two unary theorems against
+`Sim.RefPure.keyScheduleBase s ss info` (`lean/Sim/RefPure.lean`). This function is a pure
+Lean form of the hpke-spec `KeySchedule`, not a second reading of RFC 9180. The reference
+theorem proves that hpke-spec computes it, so the relational theorems do not trust it.
+`realCtx` and `refCtx` read the key, the base nonce, the sequence number and the exporter
+secret of a context as a spec `Ctx`. The suite `s` comes from the configuration, through
+`realKem` and `realAead` on the real side and `refKem` and `refAead` on the reference side.
+`realKem` is `none` for the KEMs that RFC 9180 does not list.
+
+1. `ref_key_schedule_base_spec`: for HKDF-SHA256, an empty PSK and PSK identifier and
+   `200 + |info| ≤ Usize.max`, `KeySchedule` returns `Ok t` with
+   `refCtx t = keyScheduleBase ⟨refKem k, refAead a⟩ ss info`. It takes no premise on the
+   provider.
+2. `real_key_schedule_base_spec_on`: for HKDF-SHA256, `realKem self.kem_id = some kem`,
+   base mode with an empty PSK and PSK identifier, and `200 + |info| ≤ Usize.max`,
+   `Hpke::key_schedule` returns `Ok c` with
+   `realCtx c = keyScheduleBase ⟨kem, realAead self.aead_id⟩ ss info`. The context is well
+   formed for the suite (`Ctx.Wf`), and its `Hpke` value keeps the mode and the three
+   algorithms of `self`. It takes the HKDF premises on domains `DX` and `DE`, as
+   `key_schedule_base_refines_on` does, with `LengthsStd` and the PRNG premise.
+3. `real_key_schedule_base_spec`: item 2 with the premises on `baseExtractDom` and
+   `baseExpandDom`, for `|ss| ≤ 64` and `|info| ≤ maxInfoLen`.
+
+`rel_of_specs` (`lean/Sim/Rel.lean`) turns two unary triples and a pointwise implication
+into a relational triple. `key_schedule_base_refines_on` follows from items 1 and 2 with
+it. `key_schedule_base_refines` and `key_schedule_base_refines_base` are its instances, as
+before. The statements of the three theorems did not change.
+
 Three lemma-level theorems in `lean/Sim/Kdf.lean` have the same form:
 `labeled_extract_refines`, `labeled_extract_refines_zero_salt` (real salt `[0x00]` against
 reference salt empty) and `labeled_expand_refines`. Their relation `OkRel` states that both
 sides return `Ok` with equal bytes.
 
+`lean/Sim/Provider.lean` states the premises on the provider for base-mode seal and
+open. No main theorem uses them yet. Only the witness theorem
+`Sim.Witness.real_key_schedule_instance` uses them, through the HKDF, length and PRNG
+fields of `ProviderSpec`.
+
+1. `DhIsShared`: `dh` of X25519 on two 32-byte keys returns the shared `x25519`, and an
+   error for the all-zero output, and only then.
+2. `PkIsShared`: `secret_to_public` of X25519 on a 32-byte key returns the scalar
+   multiplication of the base point.
+3. `SealIsShared inst a m D` and `OpenIsShared inst a m D`: the AEAD `a` of the provider
+   returns the shared `aeadSeal m` and `aeadOpen m`, for a key of length `Nk`, a 12-byte
+   nonce and lengths in the AEAD domain `D`. Seal also needs `pt.length + 16 ≤ Usize.max`.
+   It returns an error when the model has no value, and only then.
+4. `RngYields inst p rand`: `rand` has 32 bytes, and from the state `p`, the PRNG fills
+   the zeroed 32-byte buffer of `Hpke::random` with `rand`.
+5. `SetupSpec inst` groups the HKDF premises on the base-mode domains, `LengthsStd`, the
+   premise that the PRNG constructor succeeds, `DhIsShared` and `PkIsShared`. `ProviderSpec inst a m D` adds the two AEAD
+   premises.
+
 `lean/Sim/Witness.lean` shows that the premises can hold together. It defines a provider
-`inst` that computes HKDF with the shared model and fails on every other operation. It
-then applies the theorem to the suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256,
-AES-128-GCM, with empty shared secret, `info`, PSK and PSK identifier
-(`Sim.Witness.key_schedule_instance`).
+`instR rand` that computes HKDF, X25519 and AES-128-GCM with the shared models, has the RFC
+lengths, and has a PRNG that yields `rand`. It fails on the other operations.
+`Sim.Witness.providerSpec` proves `ProviderSpec (instR rand) .Aes128Gcm .aes128gcm D` for
+every domain `D`, and `Sim.Witness.rngYields` proves `RngYields` for every 32-byte `rand`.
+`Sim.Witness.key_schedule_instance` applies the relational theorem to `inst`, the provider
+with an all-zero PRNG output, for the suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256,
+AES-128-GCM, with empty shared secret, `info`, PSK and PSK identifier.
+`Sim.Witness.real_key_schedule_instance` applies the real half to `instR rand`, with the
+premises taken from `providerSpec`.
 
 ## 5. Trusted base
 
 Premises. They appear in the statement.
 
 1. `ExtractIsShared inst alg`: for the KDF of the suite, the provider's `kdf_extract`
-   returns the shared model's HKDF-Extract.
+   returns the shared model's HKDF-Extract. `key_schedule_base_refines_base` takes the
+   weaker `ExtractIsSharedOn inst .HkdfSha256 baseExtractDom` in its place: only for a
+   salt of at most 64 bytes and an input of at most `2^61 - 65` bytes. It then also needs
+   `|ss| ≤ 64` and `|info| ≤ 2^61 - 91`, the limit of RFC 9180, 7.2.1.
 2. `ExpandIsShared inst alg`: for the KDF of the suite and a PRK of hash length, the
    provider's `kdf_expand` returns the shared model's HKDF-Expand. If the model fails, the
    provider returns some error. RFC 5869 requires a PRK of at least the hash length, and
-   the key schedule passes exactly that length.
-3. `LengthsStd inst`: the provider's `Nk`, `Nn` and `Nh` are the RFC 9180 values.
+   the key schedule passes exactly that length. `key_schedule_base_refines_base` takes
+   `ExpandIsSharedOn inst .HkdfSha256 baseExpandDom`: only for an output of at most
+   `255 * 32` bytes and a labeled info of at most `2^61 - 98` bytes. All three key
+   schedule theorems are instances of `key_schedule_base_refines_on`. It takes the
+   premises on any domains `DX` and `DE` that contain the three extract inputs of the key
+   schedule, and, for expansion, every labeled info of at most 200 bytes with every
+   output of at most 64 bytes.
+3. `LengthsStd inst`: the provider's `Nk`, `Nn` and `Nh` are the RFC 9180 values. For the
+   export-only AEAD, where RFC 9180 Table 5 gives N/A, `Nk` and `Nn` are 0, as in hpke-rs.
 4. The provider's PRNG call succeeds.
 5. The KDF is HKDF-SHA256 (`hS`). The original hacspec cryptolib supports only SHA-256 for
    HKDF. For SHA-384 and SHA-512 the reference fails, and the theorem does not apply.
@@ -146,8 +229,12 @@ Premises. They appear in the statement.
 8. The inputs correspond: equal shared secret and `info` bytes, and matching KEM, KDF and
    AEAD identifiers.
 
-The premises are stated so that a real provider can meet them: they cover only the suite's
-KDF, only PRKs of hash length, and any error value. hpke-rs is generic, so the theorem holds
+The HKDF premises cover only the suite's KDF, only PRKs of hash length, and any error
+value. Their unrestricted form still asks for every input length, which no real provider
+meets. The `On` form of `key_schedule_base_refines_base` asks only for a length domain that
+contains the base-mode inputs. A correct HKDF meets it.
+`LengthsStd` fixes the lengths for every AEAD and KDF, and the PRNG premise asks the PRNG
+call to succeed. hpke-rs is generic, so the theorem holds
 for every provider that satisfies them. No extracted provider discharges premises 1 to 4,
 because the RustCrypto provider does not extract. The witness of section 4 is a model, not
 a real provider. For an extracted provider, premise 3 also needs models of the three trait
@@ -158,45 +245,89 @@ Trusted definitions. `#print axioms` does not show them.
 9. The shared HKDF model (`lean/Shared/Hkdf.lean`). `hmacBlock` (HMAC on a normalized key)
    and `longKey` (the hashed form of a key longer than the block) are opaque. The RFC 2104
    key padding (`normKey`), HKDF-Extract and HKDF-Expand (RFC 5869) are defined from them.
-   Both sides use this one model. The theorem says nothing about HMAC or SHA-2.
+   Both sides use this one model. The theorem says nothing about HMAC or SHA-2. The model
+   has no SHA-256 message limit. hacspec's SHA-256 computes `msg.len() * 8` as a `usize`.
+   On a 64-bit target, a debug build panics on a message of `2^61` bytes or more, and a
+   release build wraps. So the unrestricted theorems also cover inputs of that size, where
+   hacspec does not compute SHA-256. `key_schedule_base_refines_base` excludes them through
+   `baseExtractDom` and `baseExpandDom`. On a 32-bit target the limit is `2^29` bytes, and
+   these domains do not exclude it.
 10. The reference model of the crypto library (`lean/Ref/FunsExternal.lean`). It defines
     `hkdf_extract` and `hkdf_expand` from the shared model for SHA-256. For SHA-384 and
-    SHA-512 it returns `UNSUPPORTED_ALGORITHM`, as the original cryptolib does.
-11. The `hacspec_lib` shim computes the same as the original library. Nothing checks this.
+    SHA-512 it returns `UNSUPPORTED_ALGORITHM`, as the original cryptolib does. It defines
+    `ecdh` and `secret_to_public` for X25519 from the opaque shared X25519
+    (`lean/Shared/X25519.lean`), and `aead_encrypt` and `aead_decrypt` for all three AEADs
+    from the opaque shared AEAD (`lean/Shared/Aead.lean`). A key or a nonce of the wrong
+    length panics, as a debug build does. The models ignore the internal length and
+    allocation limits of hacspec's primitives, for example an AES-GCM buffer of `2^63`
+    bytes. hacspec panics there, and the models do not. A theorem for seal and open will
+    need a length domain that excludes them. A release build pads a short key with zeros, but
+    every caller in base mode passes the right lengths. A ciphertext shorter than 16 bytes
+    panics in `aead_decrypt`, as `ciphertext.len() - 16` does. The model differs from
+    hacspec in two ways. hacspec returns `UNSUPPORTED_ALGORITHM` for AES-256-GCM, and the
+    model uses the shared AEAD. A failure of the shared seal is `CRYPTO_ERROR`, but hacspec
+    never fails there. No theorem covers the AEAD yet. The real side calls the provider.
+    `SealIsShared` and `OpenIsShared` (section 4) tie the provider's AEAD to the same
+    shared model for a later theorem. The
+    other groups stay axioms (`Ref.ecdhOther`,
+    `Ref.secretToPublicOther`, `valid_private_key`, `parse_public_key`).
+11. The `hacspec_lib` shim computes the same as the original library, with two known
+    differences. If the right operand of XOR on `Seq<u8>` is shorter than the left, the
+    shim panics, and the original fills the rest of the result with zeros. If `update_slice`
+    copies 0 bytes to a start past the end, the shim panics, and the release build of the
+    original does nothing. The reference calls each of them once, in `ComputeNonce`: XOR on
+    two operands of `Nn` bytes, and `update_slice` of 8 bytes at `Nn - 8` with `Nn ≥ 8`.
+    Nothing checks the rest.
     The spec's known-answer tests do not compile against the shim, so the shimmed reference
     never ran the RFC test vectors.
-12. The models of 6 `std` functions on the real side: `Borrow::borrow`, `str::as_bytes`,
-    `<[T]>::join` and its `Join` impl, `hint::must_use` and `fmt::format`. `format` is
-    modeled as total and returns the opaque string `Real.fmtString`. If a `Display` impl
-    fails, Rust's `format!` panics. The helper `Real.vecOfList` builds a `Vec` and panics
-    if the length exceeds `Usize.max`.
+12. The models of 11 functions on the real side: `Borrow::borrow`, `str::as_bytes`,
+    `<[T]>::join` and its `Join` impl, `hint::must_use`, `fmt::format`,
+    `Option::unwrap_or_default`, `Default` for slices, `Vec::as_slice`, `to_string` and
+    `util::xor_bytes`. `format` and `to_string` are modeled as total and return the opaque
+    string `Real.fmtString`. Every formatted string is the same in Lean: error messages and
+    also the `Display` output of `Hpke`, where Rust gives distinct names such as `Base`.
+    No theorem reads these strings. If a `Display` impl fails, Rust panics. `xor_bytes` panics
+    when the lengths differ, as its `assert_eq!` does. The helper `Real.vecOfList` builds a `Vec` and panics
+    if the length exceeds `Usize.max`. Rust caps an allocation at `isize::MAX` bytes, so
+    the model accepts lengths between the two bounds where Rust panics.
 13. The hacspec spec is a correct reading of RFC 9180. This project does not check it.
 
 Axioms. `lake env lean Sim/Axioms.lean` gives, for `key_schedule_base_refines`:
 
 - `propext`, `Classical.choice`, `Quot.sound`.
-- 4 formatting axioms. `Aeneas.Std.core.fmt.Formatter` comes from the Aeneas library.
-  `Str.Insts.CoreFmtDisplay.fmt`, `hpke_rs_crypto.error.Error.Insts.CoreFmtDisplay.fmt` and
-  `alloc.string.ToString.Blanket.to_string` come from the real extraction
+- 3 formatting axioms. `Aeneas.Std.core.fmt.Formatter` comes from the Aeneas library.
+  `Str.Insts.CoreFmtDisplay.fmt` and `hpke_rs_crypto.error.Error.Insts.CoreFmtDisplay.fmt`
+  come from the real extraction
   (`lean/Real/FunsExternal.lean`). They occur only on error paths. Each is a type or a
   function into an inhabited type, so they are consistent.
-- 24 `native_decide` auxiliary axioms. 11 come from `toStr` in the generated `Real` code.
-  13 come from the proofs: the 6 label lemmas `Sim.str_*` give 12, and the theorem itself
-  gives 1. They trust the Lean compiler as well as the kernel. The kernel cannot evaluate
-  `String.toByteArray`, so `decide` does not replace them.
+- 23 `native_decide` auxiliary axioms. 11 come from `toStr` in the generated `Real` code.
+  12 come from the 6 label lemmas `Sim.str_*`. They trust the Lean compiler as well as the
+  kernel. The kernel cannot evaluate `String.toByteArray`, so `decide` does not replace
+  them.
 
-The three KDF theorems depend on the three standard axioms and on the library axiom
-`Aeneas.Std.core.fmt.Formatter`.
+`key_schedule_base_refines_on`, `key_schedule_base_refines_base`,
+`real_key_schedule_base_spec_on`, `real_key_schedule_base_spec`,
+`Sim.Witness.key_schedule_instance` and `Sim.Witness.real_key_schedule_instance` have the
+same list. `ref_key_schedule_base_spec` depends on the three standard axioms only. The
+three KDF theorems, `Sim.Witness.providerSpec` and `Sim.Witness.rngYields` depend on the
+three standard axioms and on the library axiom `Aeneas.Std.core.fmt.Formatter`.
 
 ## 6. Proof structure
 
-The proof uses three rules: `rel_bind_left` takes a step on the real side, `rel_bind_right`
-on the reference side, and `rel_bind` a matched pair of steps. The two control flows do not
-match call for call, so `rel_bind` is never used. hpke-rs groups calls into helper
+The two control flows do not match call for call. hpke-rs groups calls into helper
 functions, maps errors after each primitive call and joins several slices in one
-`concat`. The reference uses label functions and binary `concat`. The two sides meet only
-at the calls of the shared HKDF functions. The proof is manual. Each side needs closed
-forms of its small functions, and no lockstep tactic exists yet.
+`concat`. The reference uses label functions and binary `concat`. So the key schedule
+proof never pairs a real step with a reference step. Each half steps one program with
+`spec_bind` against `Sim.RefPure.keyScheduleBase`, and `rel_of_specs` joins the halves. The
+three KDF theorems use `spec_mono` on the two sides in the same way. The rules
+`rel_bind_left`, `rel_bind_right` and `rel_bind` of `lean/Sim/Rel.lean` stay for later
+proofs. The proof is manual. Each side needs closed forms of its small functions, and no
+lockstep tactic exists yet.
+
+In each half, the closed forms of `Sim/Kdf.lean` and `Sim/KeySchedule.lean` give the bytes
+of the program. Lemmas in `Sim/KeyScheduleSpec.lean` turn them into the `Sim.RefPure` terms:
+`be16_cast` (big-endian `u16` to `i2osp`), `suiteBytes_eq` (the suite id bytes),
+`labeledExtract_eq`, `labeledExpand_of_expand`, and one lemma per label.
 
 Five representation gaps need a lemma or a relation:
 
@@ -220,10 +351,11 @@ only `L > 65535` and leaves the rest to the provider.
 
 1. `lake build` in `lean/` passes. No file in `lean/Sim/` or `lean/Shared/` has a `sorry`
    or sets `maxHeartbeats`.
-2. `lake env lean Sim/Axioms.lean` prints the axiom lists of section 5.
+2. `lake env lean Sim/Axioms.lean` checks the axiom lists of section 5 with
+   `#guard_msgs`. It fails if a list changes.
 3. Running `make-ref-shim.sh`, `ref-extract.sh`, `real-extract.sh` and
    `patch-externals.py` again gives files in `lean/Ref` and `lean/Real` that are identical
-   to the committed ones (2026-11-02).
+   to the committed ones (2026-12-22).
 4. `scripts/check-short-names.py` finds no name in `lean/Ref` and `lean/Real` that Lean
    binds to a different declaration from the crate-level one
    (Aeneas issue #1458). The script reads text and does not elaborate.
@@ -241,3 +373,59 @@ for d in Ref Real; do ../../../scripts/check-short-names.py $(ls $d/*.lean | gre
 
 The extraction scripts overwrite `lean/Ref` and `lean/Real`. The committed files are their
 output.
+
+## 9. Contracts of the replaced crypto functions
+
+The reference calls 8 functions of `hacspec_cryptolib`. The shim gives only their
+signatures, and Aeneas makes each one an axiom in `lean/Ref/FunsExternal_Template.lean`.
+`lean/patch-externals.py` replaces `hkdf_extract` and `hkdf_expand` with the shared HKDF
+model, and `ecdh`, `secret_to_public`, `aead_encrypt` and `aead_decrypt` with the shared
+X25519 and AEAD models (section 5, item 10). `valid_private_key` and `parse_public_key`
+stay axioms. This section
+gives the contract that each replacement must meet. The source is
+`hacspec_cryptolib/src/cryptolib.rs` of the fork at `50f1ca61`, and the hacspec primitives
+at `hacspec/hacspec` `476eed67`, the revision that the fork pins.
+
+All byte strings are `Seq U8`. In Lean, each function returns
+`Result (core.result.Result (Seq U8) U8)`, except `valid_private_key`, which returns
+`Result Bool`. The `U8` error codes are `CRYPTO_ERROR` = 1, `HKDF_ERROR` = 2,
+`MAC_FAILED` = 5 and `UNSUPPORTED_ALGORITHM` = 6. Each caller in hpke-spec maps every error
+code to one `HpkeError`, so the reference never reads the code itself.
+
+The crypto library converts a key or a nonce to a fixed-length array with `from_seq`. That
+function has only a `debug_assert` on the length. A longer input panics on an index. A
+shorter input panics in a debug build and is padded with zero bytes in a release build. The
+"Lengths" column gives the length that the function requires. In base mode with
+DHKEM(X25519, HKDF-SHA256), every caller meets these lengths, because `DH` checks the
+lengths of its arguments and the key schedule makes keys of `Nk` bytes and nonces of `Nn`
+bytes.
+
+| Function | Arguments, in order | Lengths | Result | Error values | Caller maps an error to |
+|---|---|---|---|---|---|
+| `hkdf_extract` | `ha`, `k` (the input key material), `salt` | Any | SHA-256: `Ok` of `HKDF-Extract(salt, k)`, 32 bytes. An empty salt is 32 zero bytes (RFC 5869) | SHA-384, SHA-512: `6` | `LabeledExtract`: `CryptoError` |
+| `hkdf_expand` | `ha`, `k` (the PRK), `info`, `len` | Any `k` and `info` | SHA-256: `Ok` of `HKDF-Expand(k, info, len)`, `len` bytes | SHA-256 with `ceil(len / 32) > 255`: `2`. SHA-384, SHA-512: `6` | `LabeledExpand`: `CryptoError` |
+| `ecdh` | `g`, `x` (private key), `y` (public key) | X25519: `x` and `y` 32 bytes. P-256: `x` at most 32 bytes, left-padded with zeros | X25519: `Ok` of `X25519(x, y)` of RFC 7748, 32 bytes, also when it is all zero. P-256: `Ok` of the point `x * y`, as `X || Y`, 64 bytes | X25519: none. P-256: `1` if `y` is not 64 bytes or the point multiplication fails. X448, P-384, P-521: `6` | `DH`: `ValidationError` |
+| `secret_to_public` | `g`, `x` (private key) | X25519: `x` 32 bytes. P-256: `x` at most 32 bytes, left-padded with zeros | X25519: `Ok` of `X25519(x, 9)`, 32 bytes. P-256: `Ok` of `x * G` as `X || Y`, 64 bytes | X25519: none. P-256: `1` if the multiplication fails. X448, P-384, P-521: `6` | `pk` (in `Decap`): `ValidationError`. `DeriveKeyPair`, `DeriveKeyPairX`: `CryptoError` |
+| `valid_private_key` | `g`, `bytes` | P-256: at most 32 bytes, else `from_be_bytes` panics. Others: any | X25519: `bytes` is 32 bytes. X448: `bytes` is 56 bytes. P-256: `bytes` is 32 bytes and encodes, big-endian, a scalar in `[1, n - 1]`, with `n` the group order. P-384, P-521: `false` | None (returns `Bool`) | Not an error: `DeriveKeyPair` tries the next candidate |
+| `parse_public_key` | `g`, `bytes` | P-256: at least 1 byte | X25519, X448: `Ok` of `bytes`. P-256: `Ok` of `bytes` without its first byte. It does not check that the first byte is `0x04` or that the point is on the curve | P-384, P-521: `6` | `DeserializePublicKey` (P-256, P-384, P-521 only): `DeserializeError` |
+| `aead_encrypt` | `a`, `k`, `iv`, `msg`, `aad` | AES-128-GCM: `k` 16 bytes. ChaCha20Poly1305: `k` 32 bytes. Both: `iv` 12 bytes | `Ok` of `c || tag`, with `c` as long as `msg` and a 16-byte tag | AES-256-GCM: `6` | `AeadSeal`: `CryptoError` |
+| `aead_decrypt` | `a`, `k`, `iv`, `ct`, `aad` | As `aead_encrypt`, and `ct` at least 16 bytes | `Ok` of the plaintext, 16 bytes shorter than `ct`, if the tag (the last 16 bytes of `ct`) verifies | Tag does not verify: `5`. AES-256-GCM: `6` | `AeadOpen`: `CryptoError` |
+
+Notes on the table:
+
+1. The argument order of `hkdf_extract` is the reverse of RFC 5869 `Extract(salt, IKM)`.
+   The shared model takes the salt first, so the adapter swaps the arguments. The model in
+   `lean/patch-externals.py` does this.
+2. `LabeledExpand` returns `InvalidParameters` for `L > 255 * Nh` before it calls
+   `hkdf_expand`. For SHA-256 with `Nh` = 32, `hkdf_expand` therefore never returns `2` on a
+   call from hpke-spec.
+3. `AeadSeal` and `AeadOpen` take `aad` before the text, and `aead_encrypt` and
+   `aead_decrypt` take it after. `AeadOpen` returns `OpenError` for a `ct` shorter than
+   `Nt` = 16 bytes, so `aead_decrypt` always gets at least 16 bytes. A tag that does not
+   verify gives `CryptoError` in hpke-spec, not `OpenError`.
+4. In base mode with DHKEM(X25519, HKDF-SHA256), `HpkeSeal` and `HpkeOpen` reach
+   `hkdf_extract`, `hkdf_expand`, `ecdh`, `secret_to_public`, `aead_encrypt` and
+   `aead_decrypt`. `valid_private_key` and `parse_public_key` are on the P-256, P-384 and
+   P-521 paths only.
+5. `DH` rejects an all-zero X25519 output with `ValidationError`, so `ecdh` itself does not
+   need to.

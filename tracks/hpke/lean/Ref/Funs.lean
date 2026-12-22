@@ -24,16 +24,46 @@ noncomputable section
 
 namespace Ref
 
+/-- [hacspec_lib::U8]:
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 14:0-14:22
+    Name pattern: [hacspec_lib::U8]
+    Visibility: public -/
+@[rust_fun "hacspec_lib::U8"]
+def hacspec_lib.U8 (x : Std.U8) : Result Std.U8 := do
+  ok x
+
 /-- [hacspec_lib::U16]:
-    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 16:0-16:25
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 17:0-17:25
     Name pattern: [hacspec_lib::U16]
     Visibility: public -/
 @[rust_fun "hacspec_lib::U16"]
 def hacspec_lib.U16 (x : Std.U16) : Result Std.U16 := do
   ok x
 
+/-- [hacspec_lib::{impl hacspec_lib::Equal for u8}::equal]:
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 33:4-33:37
+    Name pattern: [hacspec_lib::{hacspec_lib::Equal<u8>}::equal]
+    Visibility: public -/
+@[rust_fun "hacspec_lib::{hacspec_lib::Equal<u8>}::equal"]
+def U8.Insts.Hacspec_libEqual.equal
+  (self : Std.U8) (other : Std.U8) : Result Bool := do
+  ok (self = other)
+
+/-- [hacspec_lib::{impl core::clone::Clone for hacspec_lib::Seq<T>}::clone]:
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 38:9-38:14
+    Name pattern: [hacspec_lib::{core::clone::Clone<hacspec_lib::Seq<@T>>}::clone]
+    Visibility: public -/
+@[rust_fun "hacspec_lib::{core::clone::Clone<hacspec_lib::Seq<@T>>}::clone"]
+def hacspec_lib.Seq.Insts.CoreCloneClone.clone
+  {T : Type} (corecloneCloneInst : core.clone.Clone T)
+  (self : hacspec_lib.Seq T) :
+  Result (hacspec_lib.Seq T)
+  := do
+  let v ← alloc.vec.CloneVec.clone corecloneCloneInst self.b
+  ok { b := v }
+
 /-- [hacspec_lib::{hacspec_lib::Seq<T>}::from_vec]:
-    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 31:4-31:40
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 46:4-46:40
     Name pattern: [hacspec_lib::{hacspec_lib::Seq<@T>}::from_vec]
     Visibility: public -/
 @[rust_fun "hacspec_lib::{hacspec_lib::Seq<@T>}::from_vec"]
@@ -44,7 +74,7 @@ def hacspec_lib.Seq.from_vec
   ok { b }
 
 /-- [hacspec_lib::{hacspec_lib::Seq<T>}::len]:
-    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 34:4-34:30
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 49:4-49:30
     Name pattern: [hacspec_lib::{hacspec_lib::Seq<@T>}::len]
     Visibility: public -/
 @[rust_fun "hacspec_lib::{hacspec_lib::Seq<@T>}::len"]
@@ -55,8 +85,20 @@ def hacspec_lib.Seq.len
   := do
   ok (alloc.vec.Vec.len self.b)
 
+/-- [hacspec_lib::{hacspec_lib::Seq<T>}::from_seq]:
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 52:4-52:41
+    Name pattern: [hacspec_lib::{hacspec_lib::Seq<@T>}::from_seq]
+    Visibility: public -/
+@[rust_fun "hacspec_lib::{hacspec_lib::Seq<@T>}::from_seq"]
+def hacspec_lib.Seq.from_seq
+  {T : Type} (corecloneCloneInst : core.clone.Clone T) (s : hacspec_lib.Seq T)
+  :
+  Result (hacspec_lib.Seq T)
+  := do
+  hacspec_lib.Seq.Insts.CoreCloneClone.clone corecloneCloneInst s
+
 /-- [hacspec_lib::{hacspec_lib::Seq<T>}::concat]:
-    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 40:4-40:49
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 55:4-55:49
     Name pattern: [hacspec_lib::{hacspec_lib::Seq<@T>}::concat]
     Visibility: public -/
 @[rust_fun "hacspec_lib::{hacspec_lib::Seq<@T>}::concat"]
@@ -71,7 +113,7 @@ def hacspec_lib.Seq.concat
   ok { b := out1 }
 
 /-- [hacspec_lib::{hacspec_lib::Seq<T>}::concat_owned]:
-    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 45:4-45:53
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 60:4-60:53
     Name pattern: [hacspec_lib::{hacspec_lib::Seq<@T>}::concat_owned]
     Visibility: public -/
 @[rust_fun "hacspec_lib::{hacspec_lib::Seq<@T>}::concat_owned"]
@@ -84,8 +126,25 @@ def hacspec_lib.Seq.concat_owned
   let out ← alloc.vec.Vec.extend_from_slice corecloneCloneInst self.b s
   ok { b := out }
 
+/-- [hacspec_lib::{hacspec_lib::Seq<T>}::into_slice]:
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 65:4-65:63
+    Name pattern: [hacspec_lib::{hacspec_lib::Seq<@T>}::into_slice]
+    Visibility: public -/
+@[rust_fun "hacspec_lib::{hacspec_lib::Seq<@T>}::into_slice"]
+def hacspec_lib.Seq.into_slice
+  {T : Type} (corecloneCloneInst : core.clone.Clone T)
+  (self : hacspec_lib.Seq T) (start : Std.Usize) (len : Std.Usize) :
+  Result (hacspec_lib.Seq T)
+  := do
+  let i ← start + len
+  let s ←
+    alloc.vec.Vec.index (core.slice.index.SliceIndexRangeUsizeSlice T) 
+      self.b { start, «end» := i }
+  let v ← alloc.slice.Slice.to_vec corecloneCloneInst s
+  ok { b := v }
+
 /-- [hacspec_lib::{hacspec_lib::Seq<T>}::new]:
-    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 56:4-56:36
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 71:4-71:36
     Name pattern: [hacspec_lib::{hacspec_lib::Seq<@T>}::new]
     Visibility: public -/
 @[rust_fun "hacspec_lib::{hacspec_lib::Seq<@T>}::new"]
@@ -98,8 +157,35 @@ def hacspec_lib.Seq.new
   let v ← alloc.vec.from_elem corecloneCloneInst t len
   ok { b := v }
 
+/-- [hacspec_lib::{impl core::ops::index::Index<usize, T> for hacspec_lib::Seq<T>}::index]:
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 85:4-85:35
+    Name pattern: [hacspec_lib::{core::ops::index::Index<hacspec_lib::Seq<@T>, usize, @T>}::index]
+    Visibility: public -/
+@[rust_fun
+  "hacspec_lib::{core::ops::index::Index<hacspec_lib::Seq<@T>, usize, @T>}::index"]
+def hacspec_lib.Seq.Insts.CoreOpsIndexIndexUsizeT.index
+  {T : Type} (self : hacspec_lib.Seq T) (i : Std.Usize) : Result T := do
+  alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice T) self.b i
+
+/-- [hacspec_lib::{impl core::ops::index::IndexMut<usize, T> for hacspec_lib::Seq<T>}::index_mut]:
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 91:4-91:47
+    Name pattern: [hacspec_lib::{core::ops::index::IndexMut<hacspec_lib::Seq<@T>, usize, @T>}::index_mut]
+    Visibility: public -/
+@[rust_fun
+  "hacspec_lib::{core::ops::index::IndexMut<hacspec_lib::Seq<@T>, usize, @T>}::index_mut"]
+def hacspec_lib.Seq.Insts.CoreOpsIndexIndexMutUsizeT.index_mut
+  {T : Type} (self : hacspec_lib.Seq T) (i : Std.Usize) :
+  Result (T × (T → hacspec_lib.Seq T))
+  := do
+  let (t, index_mut_back) ←
+    alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice T) self.b i
+  let back :=
+    fun t1 => let v := index_mut_back t1
+              ({ b := v } : hacspec_lib.Seq T)
+  ok (t, back)
+
 /-- [hacspec_lib::U16_to_be_bytes]:
-    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 94:0-94:41
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 109:0-109:41
     Name pattern: [hacspec_lib::U16_to_be_bytes]
     Visibility: public -/
 @[rust_fun "hacspec_lib::U16_to_be_bytes"]
@@ -113,7 +199,7 @@ def hacspec_lib.U16_to_be_bytes
   ok { b := b1 }
 
 /-- [hacspec_lib::byte_vec]:
-    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 117:0-117:37
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 145:0-145:37
     Name pattern: [hacspec_lib::byte_vec]
     Visibility: public -/
 @[rust_fun "hacspec_lib::byte_vec"]
@@ -122,7 +208,7 @@ def hacspec_lib.byte_vec
   alloc.slice.Slice.to_vec core.clone.CloneU8 xs
 
 /-- [hpke_aead::Nk]:
-    Source: 'aead/src/aead.rs', lines 89:0-89:33
+    Source: 'aead/src/aead.rs', lines 97:0-97:33
     Name pattern: [hpke_aead::Nk]
     Visibility: public -/
 @[rust_fun "hpke_aead::Nk"]
@@ -133,8 +219,20 @@ def hpke_aead.Nk (aead_id : hpke_aead.AEAD) : Result Std.Usize := do
   | hpke_aead.AEAD.ChaCha20Poly1305 => ok 32#usize
   | hpke_aead.AEAD.Export_only => ok 0#usize
 
+/-- [hpke_aead::Nt]:
+    Source: 'aead/src/aead.rs', lines 109:0-109:33
+    Name pattern: [hpke_aead::Nt]
+    Visibility: public -/
+@[rust_fun "hpke_aead::Nt"]
+def hpke_aead.Nt (aead_id : hpke_aead.AEAD) : Result Std.Usize := do
+  match aead_id with
+  | hpke_aead.AEAD.AES_128_GCM => ok 16#usize
+  | hpke_aead.AEAD.AES_256_GCM => ok 16#usize
+  | hpke_aead.AEAD.ChaCha20Poly1305 => ok 16#usize
+  | hpke_aead.AEAD.Export_only => ok 0#usize
+
 /-- [hpke_aead::Nn]:
-    Source: 'aead/src/aead.rs', lines 113:0-113:33
+    Source: 'aead/src/aead.rs', lines 121:0-121:33
     Name pattern: [hpke_aead::Nn]
     Visibility: public -/
 @[rust_fun "hpke_aead::Nn"]
@@ -144,6 +242,80 @@ def hpke_aead.Nn (aead_id : hpke_aead.AEAD) : Result Std.Usize := do
   | hpke_aead.AEAD.AES_256_GCM => ok 12#usize
   | hpke_aead.AEAD.ChaCha20Poly1305 => ok 12#usize
   | hpke_aead.AEAD.Export_only => ok 0#usize
+
+/-- [hpke_aead::alg_for_aead]:
+    Source: 'aead/src/aead.rs', lines 136:0-136:47
+    Name pattern: [hpke_aead::alg_for_aead] -/
+@[rust_fun "hpke_aead::alg_for_aead"]
+def hpke_aead.alg_for_aead
+  (aead_id : hpke_aead.AEAD) :
+  Result (core.result.Result hacspec_cryptolib.AeadAlgorithm
+    hpke_errors.HpkeError)
+  := do
+  match aead_id with
+  | hpke_aead.AEAD.AES_128_GCM =>
+    ok (core.result.Result.Ok hacspec_cryptolib.AeadAlgorithm.Aes128Gcm)
+  | hpke_aead.AEAD.AES_256_GCM =>
+    ok (core.result.Result.Ok hacspec_cryptolib.AeadAlgorithm.Aes256Gcm)
+  | hpke_aead.AEAD.ChaCha20Poly1305 =>
+    ok (core.result.Result.Ok hacspec_cryptolib.AeadAlgorithm.Chacha20Poly1305)
+  | hpke_aead.AEAD.Export_only =>
+    ok (core.result.Result.Err hpke_errors.HpkeError.UnsupportedAlgorithm)
+
+/-- [hpke_aead::AeadSeal]:
+    Source: 'aead/src/aead.rs', lines 153:0-159:22
+    Name pattern: [hpke_aead::AeadSeal]
+    Visibility: public -/
+@[rust_fun "hpke_aead::AeadSeal"]
+def hpke_aead.AeadSeal
+  (aead_id : hpke_aead.AEAD) (key : hacspec_lib.Seq Std.U8)
+  (nonce : hacspec_lib.Seq Std.U8) (aad : hacspec_lib.Seq Std.U8)
+  (pt : hacspec_lib.Seq Std.U8) :
+  Result (core.result.Result (hacspec_lib.Seq Std.U8) hpke_errors.HpkeError)
+  := do
+  let r ← hpke_aead.alg_for_aead aead_id
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let r1 ← hacspec_cryptolib.aead_encrypt val key nonce pt aad
+    match r1 with
+    | core.result.Result.Ok ct => ok (core.result.Result.Ok ct)
+    | core.result.Result.Err _ =>
+      ok (core.result.Result.Err hpke_errors.HpkeError.CryptoError)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      (hacspec_lib.Seq Std.U8) (core.convert.FromSame hpke_errors.HpkeError)
+      residual
+
+/-- [hpke_aead::AeadOpen]:
+    Source: 'aead/src/aead.rs', lines 177:0-183:22
+    Name pattern: [hpke_aead::AeadOpen]
+    Visibility: public -/
+@[rust_fun "hpke_aead::AeadOpen"]
+def hpke_aead.AeadOpen
+  (aead_id : hpke_aead.AEAD) (key : hacspec_lib.Seq Std.U8)
+  (nonce : hacspec_lib.Seq Std.U8) (aad : hacspec_lib.Seq Std.U8)
+  (ct : hacspec_lib.Seq Std.U8) :
+  Result (core.result.Result (hacspec_lib.Seq Std.U8) hpke_errors.HpkeError)
+  := do
+  let r ← hpke_aead.alg_for_aead aead_id
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let i ← hacspec_lib.Seq.len core.clone.CloneU8 ct
+    let i1 ← hpke_aead.Nt aead_id
+    if i < i1
+    then ok (core.result.Result.Err hpke_errors.HpkeError.OpenError)
+    else
+      let r1 ← hacspec_cryptolib.aead_decrypt val key nonce ct aad
+      match r1 with
+      | core.result.Result.Ok pt => ok (core.result.Result.Ok pt)
+      | core.result.Result.Err _ =>
+        ok (core.result.Result.Err hpke_errors.HpkeError.CryptoError)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      (hacspec_lib.Seq Std.U8) (core.convert.FromSame hpke_errors.HpkeError)
+      residual
 
 /-- [hpke_kdf::kdf_value]:
     Source: 'kdf/src/kdf.rs', lines 58:0-58:36
@@ -242,6 +414,18 @@ def hpke_kdf.LabeledExpand
     | core.result.Result.Err _ =>
       ok (core.result.Result.Err hpke_errors.HpkeError.CryptoError)
 
+/-- [hpke_kem::{impl core::cmp::PartialEq<hpke_kem::KEM> for hpke_kem::KEM}::eq]:
+    Source: 'kem/src/kem.rs', lines 52:22-52:31
+    Name pattern: [hpke_kem::{core::cmp::PartialEq<hpke_kem::KEM, hpke_kem::KEM>}::eq]
+    Visibility: public -/
+@[rust_fun
+  "hpke_kem::{core::cmp::PartialEq<hpke_kem::KEM, hpke_kem::KEM>}::eq"]
+def hpke_kem.KEM.Insts.CoreCmpPartialEqKEM.eq
+  (self : hpke_kem.KEM) (other : hpke_kem.KEM) : Result Bool := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
 /-- [hpke_kem::kem_value]:
     Source: 'kem/src/kem.rs', lines 69:0-69:36
     Name pattern: [hpke_kem::kem_value]
@@ -254,6 +438,845 @@ def hpke_kem.kem_value (kem_id : hpke_kem.KEM) : Result Std.U16 := do
   | hpke_kem.KEM.DHKEM_P521_HKDF_SHA512 => hacspec_lib.U16 18#u16
   | hpke_kem.KEM.DHKEM_X25519_HKDF_SHA256 => hacspec_lib.U16 32#u16
   | hpke_kem.KEM.DHKEM_X448_HKDF_SHA512 => hacspec_lib.U16 33#u16
+
+/-- [hpke_kem::kdf_for_kem]:
+    Source: 'kem/src/kem.rs', lines 82:0-82:34
+    Name pattern: [hpke_kem::kdf_for_kem] -/
+@[rust_fun "hpke_kem::kdf_for_kem"]
+def hpke_kem.kdf_for_kem (kem_id : hpke_kem.KEM) : Result hpke_kdf.KDF := do
+  match kem_id with
+  | hpke_kem.KEM.DHKEM_P256_HKDF_SHA256 => ok hpke_kdf.KDF.HKDF_SHA256
+  | hpke_kem.KEM.DHKEM_P384_HKDF_SHA384 => ok hpke_kdf.KDF.HKDF_SHA384
+  | hpke_kem.KEM.DHKEM_P521_HKDF_SHA512 => ok hpke_kdf.KDF.HKDF_SHA512
+  | hpke_kem.KEM.DHKEM_X25519_HKDF_SHA256 => ok hpke_kdf.KDF.HKDF_SHA256
+  | hpke_kem.KEM.DHKEM_X448_HKDF_SHA512 => ok hpke_kdf.KDF.HKDF_SHA512
+
+/-- [hpke_kem::kem_to_named_group]:
+    Source: 'kem/src/kem.rs', lines 93:0-93:45
+    Name pattern: [hpke_kem::kem_to_named_group] -/
+@[rust_fun "hpke_kem::kem_to_named_group"]
+def hpke_kem.kem_to_named_group
+  (alg : hpke_kem.KEM) : Result hacspec_cryptolib.NamedGroup := do
+  match alg with
+  | hpke_kem.KEM.DHKEM_P256_HKDF_SHA256 =>
+    ok hacspec_cryptolib.NamedGroup.Secp256r1
+  | hpke_kem.KEM.DHKEM_P384_HKDF_SHA384 =>
+    ok hacspec_cryptolib.NamedGroup.Secp384r1
+  | hpke_kem.KEM.DHKEM_P521_HKDF_SHA512 =>
+    ok hacspec_cryptolib.NamedGroup.Secp521r1
+  | hpke_kem.KEM.DHKEM_X25519_HKDF_SHA256 =>
+    ok hacspec_cryptolib.NamedGroup.X25519
+  | hpke_kem.KEM.DHKEM_X448_HKDF_SHA512 => ok hacspec_cryptolib.NamedGroup.X448
+
+/-- [hpke_kem::Nsecret]:
+    Source: 'kem/src/kem.rs', lines 106:0-106:36
+    Name pattern: [hpke_kem::Nsecret]
+    Visibility: public -/
+@[rust_fun "hpke_kem::Nsecret"]
+def hpke_kem.Nsecret (kem_id : hpke_kem.KEM) : Result Std.Usize := do
+  match kem_id with
+  | hpke_kem.KEM.DHKEM_P256_HKDF_SHA256 => ok 32#usize
+  | hpke_kem.KEM.DHKEM_P384_HKDF_SHA384 => ok 48#usize
+  | hpke_kem.KEM.DHKEM_P521_HKDF_SHA512 => ok 64#usize
+  | hpke_kem.KEM.DHKEM_X25519_HKDF_SHA256 => ok 32#usize
+  | hpke_kem.KEM.DHKEM_X448_HKDF_SHA512 => ok 64#usize
+
+/-- [hpke_kem::Nsk]:
+    Source: 'kem/src/kem.rs', lines 132:0-132:32
+    Name pattern: [hpke_kem::Nsk]
+    Visibility: public -/
+@[rust_fun "hpke_kem::Nsk"]
+def hpke_kem.Nsk (kem_id : hpke_kem.KEM) : Result Std.Usize := do
+  match kem_id with
+  | hpke_kem.KEM.DHKEM_P256_HKDF_SHA256 => ok 32#usize
+  | hpke_kem.KEM.DHKEM_P384_HKDF_SHA384 => ok 48#usize
+  | hpke_kem.KEM.DHKEM_P521_HKDF_SHA512 => ok 66#usize
+  | hpke_kem.KEM.DHKEM_X25519_HKDF_SHA256 => ok 32#usize
+  | hpke_kem.KEM.DHKEM_X448_HKDF_SHA512 => ok 56#usize
+
+/-- [hpke_kem::Npk]:
+    Source: 'kem/src/kem.rs', lines 145:0-145:32
+    Name pattern: [hpke_kem::Npk]
+    Visibility: public -/
+@[rust_fun "hpke_kem::Npk"]
+def hpke_kem.Npk (kem_id : hpke_kem.KEM) : Result Std.Usize := do
+  match kem_id with
+  | hpke_kem.KEM.DHKEM_P256_HKDF_SHA256 => ok 65#usize
+  | hpke_kem.KEM.DHKEM_P384_HKDF_SHA384 => ok 97#usize
+  | hpke_kem.KEM.DHKEM_P521_HKDF_SHA512 => ok 133#usize
+  | hpke_kem.KEM.DHKEM_X25519_HKDF_SHA256 => ok 32#usize
+  | hpke_kem.KEM.DHKEM_X448_HKDF_SHA512 => ok 56#usize
+
+/-- [hpke_kem::Ndh]:
+    Source: 'kem/src/kem.rs', lines 164:0-164:32
+    Name pattern: [hpke_kem::Ndh]
+    Visibility: public -/
+@[rust_fun "hpke_kem::Ndh"]
+def hpke_kem.Ndh (kem_id : hpke_kem.KEM) : Result Std.Usize := do
+  match kem_id with
+  | hpke_kem.KEM.DHKEM_P256_HKDF_SHA256 => ok 32#usize
+  | hpke_kem.KEM.DHKEM_P384_HKDF_SHA384 => ok 48#usize
+  | hpke_kem.KEM.DHKEM_P521_HKDF_SHA512 => ok 66#usize
+  | hpke_kem.KEM.DHKEM_X25519_HKDF_SHA256 => ok 32#usize
+  | hpke_kem.KEM.DHKEM_X448_HKDF_SHA512 => ok 56#usize
+
+/-- [hpke_kem::dkp_prk_label]:
+    Source: 'kem/src/kem.rs', lines 186:0-186:29
+    Name pattern: [hpke_kem::dkp_prk_label] -/
+@[rust_fun "hpke_kem::dkp_prk_label"]
+def hpke_kem.dkp_prk_label : Result (hacspec_lib.Seq Std.U8) := do
+  let s ←
+    lift (Array.to_slice
+      (Array.make 7#usize [
+        100#u8, 107#u8, 112#u8, 95#u8, 112#u8, 114#u8, 107#u8
+        ]))
+  let v ← hacspec_lib.byte_vec s
+  hacspec_lib.Seq.from_vec core.clone.CloneU8 v
+
+/-- [hpke_kem::eae_prk_label]:
+    Source: 'kem/src/kem.rs', lines 191:0-191:29
+    Name pattern: [hpke_kem::eae_prk_label] -/
+@[rust_fun "hpke_kem::eae_prk_label"]
+def hpke_kem.eae_prk_label : Result (hacspec_lib.Seq Std.U8) := do
+  let s ←
+    lift (Array.to_slice
+      (Array.make 7#usize [
+        101#u8, 97#u8, 101#u8, 95#u8, 112#u8, 114#u8, 107#u8
+        ]))
+  let v ← hacspec_lib.byte_vec s
+  hacspec_lib.Seq.from_vec core.clone.CloneU8 v
+
+/-- [hpke_kem::sk_label]:
+    Source: 'kem/src/kem.rs', lines 196:0-196:24
+    Name pattern: [hpke_kem::sk_label] -/
+@[rust_fun "hpke_kem::sk_label"]
+def hpke_kem.sk_label : Result (hacspec_lib.Seq Std.U8) := do
+  let s ← lift (Array.to_slice (Array.make 2#usize [ 115#u8, 107#u8 ]))
+  let v ← hacspec_lib.byte_vec s
+  hacspec_lib.Seq.from_vec core.clone.CloneU8 v
+
+/-- [hpke_kem::candidate_label]:
+    Source: 'kem/src/kem.rs', lines 201:0-201:31
+    Name pattern: [hpke_kem::candidate_label] -/
+@[rust_fun "hpke_kem::candidate_label"]
+def hpke_kem.candidate_label : Result (hacspec_lib.Seq Std.U8) := do
+  let s ←
+    lift (Array.to_slice
+      (Array.make 9#usize [
+        99#u8, 97#u8, 110#u8, 100#u8, 105#u8, 100#u8, 97#u8, 116#u8, 101#u8
+        ]))
+  let v ← hacspec_lib.byte_vec s
+  hacspec_lib.Seq.from_vec core.clone.CloneU8 v
+
+/-- [hpke_kem::shared_secret_label]:
+    Source: 'kem/src/kem.rs', lines 206:0-206:35
+    Name pattern: [hpke_kem::shared_secret_label] -/
+@[rust_fun "hpke_kem::shared_secret_label"]
+def hpke_kem.shared_secret_label : Result (hacspec_lib.Seq Std.U8) := do
+  let s ←
+    lift (Array.to_slice
+      (Array.make 13#usize [
+        115#u8, 104#u8, 97#u8, 114#u8, 101#u8, 100#u8, 95#u8, 115#u8, 101#u8,
+        99#u8, 114#u8, 101#u8, 116#u8
+        ]))
+  let v ← hacspec_lib.byte_vec s
+  hacspec_lib.Seq.from_vec core.clone.CloneU8 v
+
+/-- [hpke_kem::empty]:
+    Source: 'kem/src/kem.rs', lines 214:0-214:21
+    Name pattern: [hpke_kem::empty] -/
+@[rust_fun "hpke_kem::empty"]
+def hpke_kem.empty : Result (hacspec_lib.Seq Std.U8) := do
+  hacspec_lib.Seq.new core.clone.CloneU8 core.default.DefaultU8 0#usize
+
+/-- [hpke_kem::suite_id]:
+    Source: 'kem/src/kem.rs', lines 220:0-220:32
+    Name pattern: [hpke_kem::suite_id] -/
+@[rust_fun "hpke_kem::suite_id"]
+def hpke_kem.suite_id
+  (alg : hpke_kem.KEM) : Result (hacspec_lib.Seq Std.U8) := do
+  let s ← lift (Array.to_slice (Array.make 3#usize [ 75#u8, 69#u8, 77#u8 ]))
+  let v ← hacspec_lib.byte_vec s
+  let s1 ← hacspec_lib.Seq.from_vec core.clone.CloneU8 v
+  let i ← hpke_kem.kem_value alg
+  let s2 ← hacspec_lib.U16_to_be_bytes i
+  hacspec_lib.Seq.concat core.clone.CloneU8 s1 s2
+
+/-- [hpke_kem::shared_secret_from_dh]:
+    Source: 'kem/src/kem.rs', lines 230:0-230:62
+    Name pattern: [hpke_kem::shared_secret_from_dh] -/
+@[rust_fun "hpke_kem::shared_secret_from_dh"]
+def hpke_kem.shared_secret_from_dh
+  (alg : hpke_kem.KEM) (secret : hacspec_lib.Seq Std.U8) :
+  Result (hacspec_lib.Seq Std.U8)
+  := do
+  match alg with
+  | hpke_kem.KEM.DHKEM_P256_HKDF_SHA256 =>
+    let i ← hpke_kem.Ndh hpke_kem.KEM.DHKEM_P256_HKDF_SHA256
+    hacspec_lib.Seq.into_slice core.clone.CloneU8 secret 0#usize i
+  | hpke_kem.KEM.DHKEM_P384_HKDF_SHA384 =>
+    let i ← hpke_kem.Ndh hpke_kem.KEM.DHKEM_P384_HKDF_SHA384
+    hacspec_lib.Seq.into_slice core.clone.CloneU8 secret 0#usize i
+  | hpke_kem.KEM.DHKEM_P521_HKDF_SHA512 =>
+    let i ← hpke_kem.Ndh hpke_kem.KEM.DHKEM_P521_HKDF_SHA512
+    hacspec_lib.Seq.into_slice core.clone.CloneU8 secret 0#usize i
+  | hpke_kem.KEM.DHKEM_X25519_HKDF_SHA256 => ok secret
+  | hpke_kem.KEM.DHKEM_X448_HKDF_SHA512 => ok secret
+
+/-- [hpke_kem::is_x_curve]:
+    Source: 'kem/src/kem.rs', lines 241:0-241:31
+    Name pattern: [hpke_kem::is_x_curve] -/
+@[rust_fun "hpke_kem::is_x_curve"]
+def hpke_kem.is_x_curve (alg : hpke_kem.KEM) : Result Bool := do
+  match alg with
+  | hpke_kem.KEM.DHKEM_P256_HKDF_SHA256 => ok false
+  | hpke_kem.KEM.DHKEM_P384_HKDF_SHA384 => ok false
+  | hpke_kem.KEM.DHKEM_P521_HKDF_SHA512 => ok false
+  | hpke_kem.KEM.DHKEM_X25519_HKDF_SHA256 => ok true
+  | hpke_kem.KEM.DHKEM_X448_HKDF_SHA512 => ok true
+
+/-- [hpke_kem::all_zero]: loop body 0:
+    Source: 'kem/src/kem.rs', lines 254:4-258:5
+    Name pattern: [hpke_kem::all_zero] -/
+@[rust_loop_body, rust_fun "hpke_kem::all_zero"]
+def hpke_kem.all_zero_loop.body
+  (x : hacspec_lib.Seq Std.U8) (iter : core.ops.range.Range Std.Usize)
+  (zero : Bool) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × Bool) Bool)
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
+  match o with
+  | none => ok (done zero)
+  | some i =>
+    let i1 ← hacspec_lib.Seq.Insts.CoreOpsIndexIndexUsizeT.index x i
+    let i2 ← hacspec_lib.U8 0#u8
+    let b ← U8.Insts.Hacspec_libEqual.equal i1 i2
+    if b
+    then ok (cont (iter1, zero))
+    else ok (cont (iter1, false))
+
+/-- [hpke_kem::all_zero]: loop 0:
+    Source: 'kem/src/kem.rs', lines 254:4-258:5
+    Name pattern: [hpke_kem::all_zero] -/
+@[rust_loop, rust_fun "hpke_kem::all_zero"]
+def hpke_kem.all_zero_loop
+  (iter : core.ops.range.Range Std.Usize) (x : hacspec_lib.Seq Std.U8)
+  (zero : Bool) :
+  Result Bool
+  := do
+  loop
+    (fun (iter1, zero1) => hpke_kem.all_zero_loop.body x iter1 zero1)
+    (iter, zero)
+
+/-- [hpke_kem::all_zero]:
+    Source: 'kem/src/kem.rs', lines 252:0-252:32
+    Name pattern: [hpke_kem::all_zero] -/
+@[rust_fun "hpke_kem::all_zero"]
+def hpke_kem.all_zero (x : hacspec_lib.Seq Std.U8) : Result Bool := do
+  let i ← hacspec_lib.Seq.len core.clone.CloneU8 x
+  hpke_kem.all_zero_loop { start := 0#usize, «end» := i } x true
+
+/-- [hpke_kem::DH]:
+    Source: 'kem/src/kem.rs', lines 279:0-279:87
+    Name pattern: [hpke_kem::DH]
+    Visibility: public -/
+@[rust_fun "hpke_kem::DH"]
+def hpke_kem.DH
+  (alg : hpke_kem.KEM) (sk : hacspec_lib.Seq Std.U8)
+  (pk : hacspec_lib.Seq Std.U8) :
+  Result (core.result.Result (hacspec_lib.Seq Std.U8) hpke_errors.HpkeError)
+  := do
+  let i ← hacspec_lib.Seq.len core.clone.CloneU8 sk
+  let i1 ← hpke_kem.Nsk alg
+  if i != i1
+  then ok (core.result.Result.Err hpke_errors.HpkeError.ValidationError)
+  else
+    let b ← hpke_kem.is_x_curve alg
+    if b
+    then
+      let i2 ← hacspec_lib.Seq.len core.clone.CloneU8 pk
+      let i3 ← hpke_kem.Npk alg
+      if i2 != i3
+      then ok (core.result.Result.Err hpke_errors.HpkeError.ValidationError)
+      else
+        let ng ← hpke_kem.kem_to_named_group alg
+        let r ← hacspec_cryptolib.ecdh ng sk pk
+        match r with
+        | core.result.Result.Ok secret =>
+          let (r1, b1) ←
+            if b
+            then
+              do
+              let b2 ← hpke_kem.all_zero secret
+              let r2 ←
+                if b2
+                then
+                  ok (core.result.Result.Err
+                    hpke_errors.HpkeError.ValidationError)
+                else
+                  do
+                  let s ← hpke_kem.shared_secret_from_dh alg secret
+                  ok (core.result.Result.Ok s)
+              ok (r2, b2)
+            else
+              do
+              let s ← hpke_kem.shared_secret_from_dh alg secret
+              ok (core.result.Result.Ok s, false)
+          if b1
+          then ok r1
+          else ok r1
+        | core.result.Result.Err _ =>
+          ok (core.result.Result.Err hpke_errors.HpkeError.ValidationError)
+    else
+      let ng ← hpke_kem.kem_to_named_group alg
+      let r ← hacspec_cryptolib.ecdh ng sk pk
+      match r with
+      | core.result.Result.Ok secret =>
+        let (r1, b1) ←
+          if b
+          then
+            do
+            let b2 ← hpke_kem.all_zero secret
+            let r2 ←
+              if b2
+              then
+                ok (core.result.Result.Err
+                  hpke_errors.HpkeError.ValidationError)
+              else
+                do
+                let s ← hpke_kem.shared_secret_from_dh alg secret
+                ok (core.result.Result.Ok s)
+            ok (r2, b2)
+          else
+            do
+            let s ← hpke_kem.shared_secret_from_dh alg secret
+            ok (core.result.Result.Ok s, false)
+        if b1
+        then ok r1
+        else ok r1
+      | core.result.Result.Err _ =>
+        ok (core.result.Result.Err hpke_errors.HpkeError.ValidationError)
+
+/-- [hpke_kem::pk]:
+    Source: 'kem/src/kem.rs', lines 301:0-301:64
+    Name pattern: [hpke_kem::pk] -/
+@[rust_fun "hpke_kem::pk"]
+def hpke_kem.pk
+  (alg : hpke_kem.KEM) (sk : hacspec_lib.Seq Std.U8) :
+  Result (core.result.Result (hacspec_lib.Seq Std.U8) hpke_errors.HpkeError)
+  := do
+  let ng ← hpke_kem.kem_to_named_group alg
+  let r ← hacspec_cryptolib.secret_to_public ng sk
+  match r with
+  | core.result.Result.Ok pk => ok (core.result.Result.Ok pk)
+  | core.result.Result.Err _ =>
+    ok (core.result.Result.Err hpke_errors.HpkeError.ValidationError)
+
+/-- [hpke_kem::nist_curve_to_uncompressed]:
+    Source: 'kem/src/kem.rs', lines 309:0-309:58
+    Name pattern: [hpke_kem::nist_curve_to_uncompressed] -/
+@[rust_fun "hpke_kem::nist_curve_to_uncompressed"]
+def hpke_kem.nist_curve_to_uncompressed
+  (pk : hacspec_lib.Seq Std.U8) : Result (hacspec_lib.Seq Std.U8) := do
+  let out ←
+    hacspec_lib.Seq.new core.clone.CloneU8 core.default.DefaultU8 1#usize
+  let i ← hacspec_lib.U8 4#u8
+  let (_, index_mut_back) ←
+    hacspec_lib.Seq.Insts.CoreOpsIndexIndexMutUsizeT.index_mut out 0#usize
+  let out1 := index_mut_back i
+  hacspec_lib.Seq.concat core.clone.CloneU8 out1 pk
+
+/-- [hpke_kem::SerializePublicKey]:
+    Source: 'kem/src/kem.rs', lines 329:0-329:64
+    Name pattern: [hpke_kem::SerializePublicKey]
+    Visibility: public -/
+@[rust_fun "hpke_kem::SerializePublicKey"]
+def hpke_kem.SerializePublicKey
+  (alg : hpke_kem.KEM) (pk : hacspec_lib.Seq Std.U8) :
+  Result (hacspec_lib.Seq Std.U8)
+  := do
+  match alg with
+  | hpke_kem.KEM.DHKEM_P256_HKDF_SHA256 =>
+    hpke_kem.nist_curve_to_uncompressed pk
+  | hpke_kem.KEM.DHKEM_P384_HKDF_SHA384 =>
+    hpke_kem.nist_curve_to_uncompressed pk
+  | hpke_kem.KEM.DHKEM_P521_HKDF_SHA512 =>
+    hpke_kem.nist_curve_to_uncompressed pk
+  | hpke_kem.KEM.DHKEM_X25519_HKDF_SHA256 =>
+    hacspec_lib.Seq.Insts.CoreCloneClone.clone core.clone.CloneU8 pk
+  | hpke_kem.KEM.DHKEM_X448_HKDF_SHA512 =>
+    hacspec_lib.Seq.Insts.CoreCloneClone.clone core.clone.CloneU8 pk
+
+/-- [hpke_kem::nist_curve_from_uncompressed]:
+    Source: 'kem/src/kem.rs', lines 340:0-340:78
+    Name pattern: [hpke_kem::nist_curve_from_uncompressed] -/
+@[rust_fun "hpke_kem::nist_curve_from_uncompressed"]
+def hpke_kem.nist_curve_from_uncompressed
+  (alg : hpke_kem.KEM) (pk : hacspec_lib.Seq Std.U8) :
+  Result (core.result.Result (hacspec_lib.Seq Std.U8) hpke_errors.HpkeError)
+  := do
+  let ng ← hpke_kem.kem_to_named_group alg
+  let r ← hacspec_cryptolib.parse_public_key ng pk
+  match r with
+  | core.result.Result.Ok pk1 => ok (core.result.Result.Ok pk1)
+  | core.result.Result.Err _ =>
+    ok (core.result.Result.Err hpke_errors.HpkeError.DeserializeError)
+
+/-- [hpke_kem::x_curve_from_bytes]:
+    Source: 'kem/src/kem.rs', lines 349:0-349:67
+    Name pattern: [hpke_kem::x_curve_from_bytes] -/
+@[rust_fun "hpke_kem::x_curve_from_bytes"]
+def hpke_kem.x_curve_from_bytes
+  (alg : hpke_kem.KEM) (enc : hacspec_lib.Seq Std.U8) :
+  Result (core.result.Result (hacspec_lib.Seq Std.U8) hpke_errors.HpkeError)
+  := do
+  let i ← hacspec_lib.Seq.len core.clone.CloneU8 enc
+  let i1 ← hpke_kem.Npk alg
+  if i = i1
+  then
+    let s ← hacspec_lib.Seq.Insts.CoreCloneClone.clone core.clone.CloneU8 enc
+    ok (core.result.Result.Ok s)
+  else ok (core.result.Result.Err hpke_errors.HpkeError.DeserializeError)
+
+/-- [hpke_kem::DeserializePublicKey]:
+    Source: 'kem/src/kem.rs', lines 360:0-360:73
+    Name pattern: [hpke_kem::DeserializePublicKey]
+    Visibility: public -/
+@[rust_fun "hpke_kem::DeserializePublicKey"]
+def hpke_kem.DeserializePublicKey
+  (alg : hpke_kem.KEM) (enc : hacspec_lib.Seq Std.U8) :
+  Result (core.result.Result (hacspec_lib.Seq Std.U8) hpke_errors.HpkeError)
+  := do
+  match alg with
+  | hpke_kem.KEM.DHKEM_P256_HKDF_SHA256 =>
+    hpke_kem.nist_curve_from_uncompressed hpke_kem.KEM.DHKEM_P256_HKDF_SHA256
+      enc
+  | hpke_kem.KEM.DHKEM_P384_HKDF_SHA384 =>
+    hpke_kem.nist_curve_from_uncompressed hpke_kem.KEM.DHKEM_P384_HKDF_SHA384
+      enc
+  | hpke_kem.KEM.DHKEM_P521_HKDF_SHA512 =>
+    hpke_kem.nist_curve_from_uncompressed hpke_kem.KEM.DHKEM_P521_HKDF_SHA512
+      enc
+  | hpke_kem.KEM.DHKEM_X25519_HKDF_SHA256 =>
+    hpke_kem.x_curve_from_bytes hpke_kem.KEM.DHKEM_X25519_HKDF_SHA256 enc
+  | hpke_kem.KEM.DHKEM_X448_HKDF_SHA512 =>
+    hpke_kem.x_curve_from_bytes hpke_kem.KEM.DHKEM_X448_HKDF_SHA512 enc
+
+/-- [hpke_kem::ExtractAndExpand]:
+    Source: 'kem/src/kem.rs', lines 377:0-382:22
+    Name pattern: [hpke_kem::ExtractAndExpand] -/
+@[rust_fun "hpke_kem::ExtractAndExpand"]
+def hpke_kem.ExtractAndExpand
+  (alg : hpke_kem.KEM) (suite_id1 : hacspec_lib.Seq Std.U8)
+  (dh : hacspec_lib.Seq Std.U8) (kem_context : hacspec_lib.Seq Std.U8) :
+  Result (core.result.Result (hacspec_lib.Seq Std.U8) hpke_errors.HpkeError)
+  := do
+  let kdf ← hpke_kem.kdf_for_kem alg
+  let s ← hpke_kem.empty
+  let s1 ← hpke_kem.eae_prk_label
+  let r ← hpke_kdf.LabeledExtract kdf suite_id1 s s1 dh
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let s2 ← hpke_kem.shared_secret_label
+    let i ← hpke_kem.Nsecret alg
+    hpke_kdf.LabeledExpand kdf suite_id1 val s2 kem_context i
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      (hacspec_lib.Seq Std.U8) (core.convert.FromSame hpke_errors.HpkeError)
+      residual
+
+/-- [hpke_kem::I2OSP]:
+    Source: 'kem/src/kem.rs', lines 395:0-395:35
+    Name pattern: [hpke_kem::I2OSP] -/
+@[rust_fun "hpke_kem::I2OSP"]
+def hpke_kem.I2OSP
+  (counter : Std.Usize) : Result (hacspec_lib.Seq Std.U8) := do
+  let bytes ←
+    hacspec_lib.Seq.new core.clone.CloneU8 core.default.DefaultU8 1#usize
+  let i ← lift (UScalar.cast .U8 counter)
+  let i1 ← hacspec_lib.U8 i
+  let (_, index_mut_back) ←
+    hacspec_lib.Seq.Insts.CoreOpsIndexIndexMutUsizeT.index_mut bytes 0#usize
+  ok (index_mut_back i1)
+
+/-- [hpke_kem::DeriveKeyPair]: loop body 0:
+    Source: 'kem/src/kem.rs', lines 496:8-525:1
+    Name pattern: [hpke_kem::DeriveKeyPair]
+    Visibility: public -/
+@[rust_loop_body, rust_fun "hpke_kem::DeriveKeyPair"]
+def hpke_kem.DeriveKeyPair_loop.body
+  (suite_id1 : hacspec_lib.Seq Std.U8) (kdf : hpke_kdf.KDF)
+  (dkp_prk : hacspec_lib.Seq Std.U8)
+  (named_group : hacspec_cryptolib.NamedGroup) (bitmask : Std.U8)
+  (iter : core.ops.range.Range Std.Usize) (sk : hacspec_lib.Seq Std.U8) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × (hacspec_lib.Seq
+    Std.U8)) (core.result.Result ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq
+    Std.U8)) hpke_errors.HpkeError))
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
+  match o with
+  | none =>
+    let i ← hacspec_lib.Seq.len core.clone.CloneU8 sk
+    if i = 0#usize
+    then
+      ok (done (core.result.Result.Err
+        hpke_errors.HpkeError.DeriveKeyPairError))
+    else
+      let r ← hacspec_cryptolib.secret_to_public named_group sk
+      match r with
+      | core.result.Result.Ok pk =>
+        let s ← hacspec_lib.Seq.from_seq core.clone.CloneU8 pk
+        ok (done (core.result.Result.Ok (sk, s)))
+      | core.result.Result.Err _ =>
+        ok (done (core.result.Result.Err hpke_errors.HpkeError.CryptoError))
+  | some counter =>
+    let i ← hacspec_lib.Seq.len core.clone.CloneU8 sk
+    if i = 0#usize
+    then
+      let s ← hpke_kem.candidate_label
+      let s1 ← hpke_kem.I2OSP counter
+      let r ← hpke_kdf.LabeledExpand kdf suite_id1 dkp_prk s s1 32#usize
+      let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+      match cf with
+      | core.ops.control_flow.ControlFlow.Continue val =>
+        let i1 ←
+          hacspec_lib.Seq.Insts.CoreOpsIndexIndexUsizeT.index val 0#usize
+        let (_, index_mut_back) ←
+          hacspec_lib.Seq.Insts.CoreOpsIndexIndexMutUsizeT.index_mut val
+            0#usize
+        let i2 ← lift (i1 &&& bitmask)
+        let val1 := index_mut_back i2
+        let b ← hacspec_cryptolib.valid_private_key named_group val1
+        let (sk1, b1) ← if b
+                          then ok (val1, false)
+                          else ok (sk, true)
+        if b1
+        then ok (cont (iter1, sk1))
+        else ok (cont (iter1, sk1))
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        let r1 ←
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8))
+            (core.convert.FromSame hpke_errors.HpkeError) residual
+        ok (done r1)
+    else ok (cont (iter1, sk))
+
+/-- [hpke_kem::DeriveKeyPair]: loop 0:
+    Source: 'kem/src/kem.rs', lines 496:8-525:1
+    Name pattern: [hpke_kem::DeriveKeyPair]
+    Visibility: public -/
+@[rust_loop, rust_fun "hpke_kem::DeriveKeyPair"]
+def hpke_kem.DeriveKeyPair_loop
+  (iter : core.ops.range.Range Std.Usize) (suite_id1 : hacspec_lib.Seq Std.U8)
+  (kdf : hpke_kdf.KDF) (dkp_prk : hacspec_lib.Seq Std.U8)
+  (named_group : hacspec_cryptolib.NamedGroup) (sk : hacspec_lib.Seq Std.U8)
+  (bitmask : Std.U8) :
+  Result (core.result.Result ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq
+    Std.U8)) hpke_errors.HpkeError)
+  := do
+  loop
+    (fun (iter1, sk1) => hpke_kem.DeriveKeyPair_loop.body suite_id1 kdf dkp_prk
+      named_group bitmask iter1 sk1)
+    (iter, sk)
+
+/-- [hpke_kem::DeriveKeyPair]:
+    Source: 'kem/src/kem.rs', lines 482:0-482:84
+    Name pattern: [hpke_kem::DeriveKeyPair]
+    Visibility: public -/
+@[rust_fun "hpke_kem::DeriveKeyPair"]
+def hpke_kem.DeriveKeyPair
+  (alg : hpke_kem.KEM) (ikm : hacspec_lib.Seq Std.U8) :
+  Result (core.result.Result ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq
+    Std.U8)) hpke_errors.HpkeError)
+  := do
+  let suite_id1 ← hpke_kem.suite_id alg
+  let kdf ← hpke_kem.kdf_for_kem alg
+  let s ← hpke_kem.empty
+  let s1 ← hpke_kem.dkp_prk_label
+  let r ← hpke_kdf.LabeledExtract kdf suite_id1 s s1 ikm
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let named_group ← hpke_kem.kem_to_named_group alg
+    let sk ←
+      hacspec_lib.Seq.new core.clone.CloneU8 core.default.DefaultU8 0#usize
+    let b ←
+      hpke_kem.KEM.Insts.CoreCmpPartialEqKEM.eq alg
+        hpke_kem.KEM.DHKEM_X25519_HKDF_SHA256
+    if b
+    then
+      let s2 ← hpke_kem.sk_label
+      let r1 ← hpke_kdf.LabeledExpand kdf suite_id1 val s2 s 32#usize
+      let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+      match cf1 with
+      | core.ops.control_flow.ControlFlow.Continue val1 =>
+        let i ← hacspec_lib.Seq.len core.clone.CloneU8 val1
+        if i = 0#usize
+        then
+          ok (core.result.Result.Err hpke_errors.HpkeError.DeriveKeyPairError)
+        else
+          let r2 ← hacspec_cryptolib.secret_to_public named_group val1
+          match r2 with
+          | core.result.Result.Ok pk =>
+            let s3 ← hacspec_lib.Seq.from_seq core.clone.CloneU8 pk
+            ok (core.result.Result.Ok (val1, s3))
+          | core.result.Result.Err _ =>
+            ok (core.result.Result.Err hpke_errors.HpkeError.CryptoError)
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8))
+          (core.convert.FromSame hpke_errors.HpkeError) residual
+    else
+      let b1 ←
+        hpke_kem.KEM.Insts.CoreCmpPartialEqKEM.eq alg
+          hpke_kem.KEM.DHKEM_X448_HKDF_SHA512
+      if b1
+      then
+        let s2 ← hpke_kem.sk_label
+        let r1 ← hpke_kdf.LabeledExpand kdf suite_id1 val s2 s 32#usize
+        let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+        match cf1 with
+        | core.ops.control_flow.ControlFlow.Continue val1 =>
+          let i ← hacspec_lib.Seq.len core.clone.CloneU8 val1
+          if i = 0#usize
+          then
+            ok (core.result.Result.Err
+              hpke_errors.HpkeError.DeriveKeyPairError)
+          else
+            let r2 ← hacspec_cryptolib.secret_to_public named_group val1
+            match r2 with
+            | core.result.Result.Ok pk =>
+              let s3 ← hacspec_lib.Seq.from_seq core.clone.CloneU8 pk
+              ok (core.result.Result.Ok (val1, s3))
+            | core.result.Result.Err _ =>
+              ok (core.result.Result.Err hpke_errors.HpkeError.CryptoError)
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8))
+            (core.convert.FromSame hpke_errors.HpkeError) residual
+      else
+        let bitmask ← hacspec_lib.U8 255#u8
+        let b2 ←
+          hpke_kem.KEM.Insts.CoreCmpPartialEqKEM.eq alg
+            hpke_kem.KEM.DHKEM_P521_HKDF_SHA512
+        let bitmask1 ← if b2
+                         then hacspec_lib.U8 1#u8
+                         else ok bitmask
+        hpke_kem.DeriveKeyPair_loop { start := 0#usize, «end» := 256#usize }
+          suite_id1 kdf val named_group sk bitmask1
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8))
+      (core.convert.FromSame hpke_errors.HpkeError) residual
+
+/-- [hpke_kem::GenerateKeyPair]:
+    Source: 'kem/src/kem.rs', lines 528:0-528:86
+    Name pattern: [hpke_kem::GenerateKeyPair]
+    Visibility: public -/
+@[rust_fun "hpke_kem::GenerateKeyPair"]
+def hpke_kem.GenerateKeyPair
+  (alg : hpke_kem.KEM) (randomness : hacspec_lib.Seq Std.U8) :
+  Result (core.result.Result ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq
+    Std.U8)) hpke_errors.HpkeError)
+  := do
+  hpke_kem.DeriveKeyPair alg randomness
+
+/-- [hpke_kem::Encap]:
+    Source: 'kem/src/kem.rs', lines 543:0-543:78
+    Name pattern: [hpke_kem::Encap]
+    Visibility: public -/
+@[rust_fun "hpke_kem::Encap"]
+def hpke_kem.Encap
+  (alg : hpke_kem.KEM) (pkR : hacspec_lib.Seq Std.U8)
+  (randomness : hacspec_lib.Seq Std.U8) :
+  Result (core.result.Result ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq
+    Std.U8)) hpke_errors.HpkeError)
+  := do
+  let r ← hpke_kem.GenerateKeyPair alg randomness
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (skE, pkE) := val
+    let r1 ← hpke_kem.DH alg skE pkR
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      let enc ← hpke_kem.SerializePublicKey alg pkE
+      let pkRm ← hpke_kem.SerializePublicKey alg pkR
+      let kem_context ← hacspec_lib.Seq.concat core.clone.CloneU8 enc pkRm
+      let s ← hpke_kem.suite_id alg
+      let r2 ← hpke_kem.ExtractAndExpand alg s val1 kem_context
+      let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+      match cf2 with
+      | core.ops.control_flow.ControlFlow.Continue val2 =>
+        ok (core.result.Result.Ok (val2, enc))
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8))
+          (core.convert.FromSame hpke_errors.HpkeError) residual
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8))
+        (core.convert.FromSame hpke_errors.HpkeError) residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8))
+      (core.convert.FromSame hpke_errors.HpkeError) residual
+
+/-- [hpke_kem::Decap]:
+    Source: 'kem/src/kem.rs', lines 566:0-566:90
+    Name pattern: [hpke_kem::Decap]
+    Visibility: public -/
+@[rust_fun "hpke_kem::Decap"]
+def hpke_kem.Decap
+  (alg : hpke_kem.KEM) (enc : hacspec_lib.Seq Std.U8)
+  (skR : hacspec_lib.Seq Std.U8) :
+  Result (core.result.Result (hacspec_lib.Seq Std.U8) hpke_errors.HpkeError)
+  := do
+  let r ← hpke_kem.DeserializePublicKey alg enc
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let r1 ← hpke_kem.DH alg skR val
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      let r2 ← hpke_kem.pk alg skR
+      let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+      match cf2 with
+      | core.ops.control_flow.ControlFlow.Continue val2 =>
+        let pkRm ← hpke_kem.SerializePublicKey alg val2
+        let kem_context ← hacspec_lib.Seq.concat core.clone.CloneU8 enc pkRm
+        let s ← hpke_kem.suite_id alg
+        hpke_kem.ExtractAndExpand alg s val1 kem_context
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          (hacspec_lib.Seq Std.U8) (core.convert.FromSame
+          hpke_errors.HpkeError) residual
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        (hacspec_lib.Seq Std.U8) (core.convert.FromSame hpke_errors.HpkeError)
+        residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      (hacspec_lib.Seq Std.U8) (core.convert.FromSame hpke_errors.HpkeError)
+      residual
+
+/-- [hpke_kem::AuthEncap]:
+    Source: 'kem/src/kem.rs', lines 590:0-595:16
+    Name pattern: [hpke_kem::AuthEncap]
+    Visibility: public -/
+@[rust_fun "hpke_kem::AuthEncap"]
+def hpke_kem.AuthEncap
+  (alg : hpke_kem.KEM) (pkR : hacspec_lib.Seq Std.U8)
+  (skS : hacspec_lib.Seq Std.U8) (randomness : hacspec_lib.Seq Std.U8) :
+  Result (core.result.Result ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq
+    Std.U8)) hpke_errors.HpkeError)
+  := do
+  let r ← hpke_kem.GenerateKeyPair alg randomness
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (skE, pkE) := val
+    let r1 ← hpke_kem.DH alg skE pkR
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      let r2 ← hpke_kem.DH alg skS pkR
+      let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+      match cf2 with
+      | core.ops.control_flow.ControlFlow.Continue val2 =>
+        let dh ← hacspec_lib.Seq.concat_owned core.clone.CloneU8 val1 val2
+        let enc ← hpke_kem.SerializePublicKey alg pkE
+        let pkRm ← hpke_kem.SerializePublicKey alg pkR
+        let r3 ← hpke_kem.pk alg skS
+        let cf3 ← core.result.Result.Insts.CoreOpsTry.branch r3
+        match cf3 with
+        | core.ops.control_flow.ControlFlow.Continue val3 =>
+          let pkSm ← hpke_kem.SerializePublicKey alg val3
+          let s ← hacspec_lib.Seq.concat core.clone.CloneU8 enc pkRm
+          let kem_context ←
+            hacspec_lib.Seq.concat_owned core.clone.CloneU8 s pkSm
+          let s1 ← hpke_kem.suite_id alg
+          let r4 ← hpke_kem.ExtractAndExpand alg s1 dh kem_context
+          let cf4 ← core.result.Result.Insts.CoreOpsTry.branch r4
+          match cf4 with
+          | core.ops.control_flow.ControlFlow.Continue val4 =>
+            ok (core.result.Result.Ok (val4, enc))
+          | core.ops.control_flow.ControlFlow.Break residual =>
+            core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+              ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8))
+              (core.convert.FromSame hpke_errors.HpkeError) residual
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8))
+            (core.convert.FromSame hpke_errors.HpkeError) residual
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8))
+          (core.convert.FromSame hpke_errors.HpkeError) residual
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8))
+        (core.convert.FromSame hpke_errors.HpkeError) residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8))
+      (core.convert.FromSame hpke_errors.HpkeError) residual
+
+/-- [hpke_kem::AuthDecap]:
+    Source: 'kem/src/kem.rs', lines 623:0-628:36
+    Name pattern: [hpke_kem::AuthDecap]
+    Visibility: public -/
+@[rust_fun "hpke_kem::AuthDecap"]
+def hpke_kem.AuthDecap
+  (alg : hpke_kem.KEM) (enc : hacspec_lib.Seq Std.U8)
+  (skR : hacspec_lib.Seq Std.U8) (pkS : hacspec_lib.Seq Std.U8) :
+  Result (core.result.Result (hacspec_lib.Seq Std.U8) hpke_errors.HpkeError)
+  := do
+  let r ← hpke_kem.DeserializePublicKey alg enc
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let r1 ← hpke_kem.DH alg skR val
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      let r2 ← hpke_kem.DH alg skR pkS
+      let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+      match cf2 with
+      | core.ops.control_flow.ControlFlow.Continue val2 =>
+        let dh ← hacspec_lib.Seq.concat_owned core.clone.CloneU8 val1 val2
+        let r3 ← hpke_kem.pk alg skR
+        let cf3 ← core.result.Result.Insts.CoreOpsTry.branch r3
+        match cf3 with
+        | core.ops.control_flow.ControlFlow.Continue val3 =>
+          let pkRm ← hpke_kem.SerializePublicKey alg val3
+          let pkSm ← hpke_kem.SerializePublicKey alg pkS
+          let s ← hacspec_lib.Seq.concat core.clone.CloneU8 enc pkRm
+          let kem_context ←
+            hacspec_lib.Seq.concat_owned core.clone.CloneU8 s pkSm
+          let s1 ← hpke_kem.suite_id alg
+          hpke_kem.ExtractAndExpand alg s1 dh kem_context
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            (hacspec_lib.Seq Std.U8) (core.convert.FromSame
+            hpke_errors.HpkeError) residual
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          (hacspec_lib.Seq Std.U8) (core.convert.FromSame
+          hpke_errors.HpkeError) residual
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        (hacspec_lib.Seq Std.U8) (core.convert.FromSame hpke_errors.HpkeError)
+        residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      (hacspec_lib.Seq Std.U8) (core.convert.FromSame hpke_errors.HpkeError)
+      residual
 
 /-- [hpke::{impl core::cmp::PartialEq<hpke::Mode> for hpke::Mode}::eq]:
     Source: 'hpke/src/hpke.rs', lines 24:22-24:31
@@ -354,15 +1377,21 @@ def hpke_aead_value (aead_id : hpke_aead.AEAD) : Result Std.U16 := do
   | hpke_aead.AEAD.ChaCha20Poly1305 => hacspec_lib.U16 3#u16
   | hpke_aead.AEAD.Export_only => hacspec_lib.U16 65535#u16
 
+/-- [hpke::kem]:
+    Source: 'hpke/src/hpke.rs', lines 132:0-135:1 -/
+def kem (config : HPKEConfig) : Result hpke_kem.KEM := do
+  let (_, kem1, _, _) := config
+  ok kem1
+
 /-- [hpke::suite_id]:
     Source: 'hpke/src/hpke.rs', lines 164:0-170:1 -/
 def suite_id (config : HPKEConfig) : Result (hacspec_lib.Seq Std.U8) := do
-  let (_, kem, kdf, aead) := config
+  let (_, kem1, kdf, aead) := config
   let s ←
     lift (Array.to_slice (Array.make 4#usize [ 72#u8, 80#u8, 75#u8, 69#u8 ]))
   let v ← hacspec_lib.byte_vec s
   let s1 ← hacspec_lib.Seq.from_vec core.clone.CloneU8 v
-  let i ← hpke_kem.kem_value kem
+  let i ← hpke_kem.kem_value kem1
   let s2 ← hacspec_lib.U16_to_be_bytes i
   let s3 ← hacspec_lib.Seq.concat core.clone.CloneU8 s1 s2
   let i1 ← hpke_kdf.kdf_value kdf
@@ -371,6 +1400,16 @@ def suite_id (config : HPKEConfig) : Result (hacspec_lib.Seq Std.U8) := do
   let i2 ← hpke_aead_value aead
   let s6 ← hacspec_lib.U16_to_be_bytes i2
   hacspec_lib.Seq.concat core.clone.CloneU8 s5 s6
+
+/-- [hpke::default_psk]:
+    Source: 'hpke/src/hpke.rs', lines 179:0-181:1 -/
+def default_psk : Result (hacspec_lib.Seq Std.U8) := do
+  hacspec_lib.Seq.new core.clone.CloneU8 core.default.DefaultU8 0#usize
+
+/-- [hpke::default_psk_id]:
+    Source: 'hpke/src/hpke.rs', lines 190:0-192:1 -/
+def default_psk_id : Result (hacspec_lib.Seq Std.U8) := do
+  hacspec_lib.Seq.new core.clone.CloneU8 core.default.DefaultU8 0#usize
 
 /-- [hpke::empty_bytes]:
     Source: 'hpke/src/hpke.rs', lines 194:0-196:1 -/
@@ -434,7 +1473,7 @@ def KeySchedule
   (info : hacspec_lib.Seq Std.U8) (psk : hacspec_lib.Seq Std.U8)
   (psk_id : hacspec_lib.Seq Std.U8) :
   Result (core.result.Result ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq
-    Std.U8) × Std.U32 × (hacspec_lib.Seq Std.U8)) hpke_errors.HpkeError)
+    Std.U8) × Std.U64 × (hacspec_lib.Seq Std.U8)) hpke_errors.HpkeError)
   := do
   let r ← VerifyPSKInputs config psk psk_id
   let cf ← core.result.Result.Insts.CoreOpsTry.branch r
@@ -483,41 +1522,410 @@ def KeySchedule
               let cf6 ← core.result.Result.Insts.CoreOpsTry.branch r6
               match cf6 with
               | core.ops.control_flow.ControlFlow.Continue val5 =>
-                ok (core.result.Result.Ok (val3, val4, 0#u32, val5))
+                ok (core.result.Result.Ok (val3, val4, 0#u64, val5))
               | core.ops.control_flow.ControlFlow.Break residual =>
                 core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
                   ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8) ×
-                  Std.U32 × (hacspec_lib.Seq Std.U8)) (core.convert.FromSame
+                  Std.U64 × (hacspec_lib.Seq Std.U8)) (core.convert.FromSame
                   hpke_errors.HpkeError) residual
             | core.ops.control_flow.ControlFlow.Break residual =>
               core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
                 ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8) ×
-                Std.U32 × (hacspec_lib.Seq Std.U8)) (core.convert.FromSame
+                Std.U64 × (hacspec_lib.Seq Std.U8)) (core.convert.FromSame
                 hpke_errors.HpkeError) residual
           | core.ops.control_flow.ControlFlow.Break residual =>
             core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-              ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U32
+              ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U64
               × (hacspec_lib.Seq Std.U8)) (core.convert.FromSame
               hpke_errors.HpkeError) residual
         | core.ops.control_flow.ControlFlow.Break residual =>
           core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-            ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U32 ×
+            ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U64 ×
             (hacspec_lib.Seq Std.U8)) (core.convert.FromSame
             hpke_errors.HpkeError) residual
       | core.ops.control_flow.ControlFlow.Break residual =>
         core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-          ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U32 ×
+          ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U64 ×
           (hacspec_lib.Seq Std.U8)) (core.convert.FromSame
           hpke_errors.HpkeError) residual
     | core.ops.control_flow.ControlFlow.Break residual =>
       core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-        ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U32 ×
+        ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U64 ×
         (hacspec_lib.Seq Std.U8)) (core.convert.FromSame hpke_errors.HpkeError)
         residual
   | core.ops.control_flow.ControlFlow.Break residual =>
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-      ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U32 ×
+      ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U64 ×
       (hacspec_lib.Seq Std.U8)) (core.convert.FromSame hpke_errors.HpkeError)
+      residual
+
+/-- [hpke::SetupBaseS]:
+    Source: 'hpke/src/hpke.rs', lines 391:0-406:1
+    Visibility: public -/
+def SetupBaseS
+  (config : HPKEConfig) (pkR : hacspec_lib.Seq Std.U8)
+  (info : hacspec_lib.Seq Std.U8) (randomness : hacspec_lib.Seq Std.U8) :
+  Result (core.result.Result ((hacspec_lib.Seq Std.U8) × ((hacspec_lib.Seq
+    Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U64 × (hacspec_lib.Seq
+    Std.U8))) hpke_errors.HpkeError)
+  := do
+  let k ← kem config
+  let r ← hpke_kem.Encap k pkR randomness
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (shared_secret, enc) := val
+    let s ← default_psk
+    let s1 ← default_psk_id
+    let r1 ← KeySchedule config shared_secret info s s1
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      ok (core.result.Result.Ok (enc, val1))
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ((hacspec_lib.Seq Std.U8) × ((hacspec_lib.Seq Std.U8) ×
+        (hacspec_lib.Seq Std.U8) × Std.U64 × (hacspec_lib.Seq Std.U8)))
+        (core.convert.FromSame hpke_errors.HpkeError) residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      ((hacspec_lib.Seq Std.U8) × ((hacspec_lib.Seq Std.U8) ×
+      (hacspec_lib.Seq Std.U8) × Std.U64 × (hacspec_lib.Seq Std.U8)))
+      (core.convert.FromSame hpke_errors.HpkeError) residual
+
+/-- [hpke::SetupBaseR]:
+    Source: 'hpke/src/hpke.rs', lines 418:0-433:1
+    Visibility: public -/
+def SetupBaseR
+  (config : HPKEConfig) (enc : hacspec_lib.Seq Std.U8)
+  (skR : hacspec_lib.Seq Std.U8) (info : hacspec_lib.Seq Std.U8) :
+  Result (core.result.Result ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq
+    Std.U8) × Std.U64 × (hacspec_lib.Seq Std.U8)) hpke_errors.HpkeError)
+  := do
+  let k ← kem config
+  let r ← hpke_kem.Decap k enc skR
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let s ← default_psk
+    let s1 ← default_psk_id
+    let r1 ← KeySchedule config val info s s1
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      ok (core.result.Result.Ok val1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U64 ×
+        (hacspec_lib.Seq Std.U8)) (core.convert.FromSame hpke_errors.HpkeError)
+        residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U64 ×
+      (hacspec_lib.Seq Std.U8)) (core.convert.FromSame hpke_errors.HpkeError)
+      residual
+
+/-- [hpke::SetupPSKS]:
+    Source: 'hpke/src/hpke.rs', lines 453:0-464:1
+    Visibility: public -/
+def SetupPSKS
+  (config : HPKEConfig) (pkR : hacspec_lib.Seq Std.U8)
+  (info : hacspec_lib.Seq Std.U8) (psk : hacspec_lib.Seq Std.U8)
+  (psk_id : hacspec_lib.Seq Std.U8) (randomness : hacspec_lib.Seq Std.U8) :
+  Result (core.result.Result ((hacspec_lib.Seq Std.U8) × ((hacspec_lib.Seq
+    Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U64 × (hacspec_lib.Seq
+    Std.U8))) hpke_errors.HpkeError)
+  := do
+  let k ← kem config
+  let r ← hpke_kem.Encap k pkR randomness
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (shared_secret, enc) := val
+    let r1 ← KeySchedule config shared_secret info psk psk_id
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      ok (core.result.Result.Ok (enc, val1))
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ((hacspec_lib.Seq Std.U8) × ((hacspec_lib.Seq Std.U8) ×
+        (hacspec_lib.Seq Std.U8) × Std.U64 × (hacspec_lib.Seq Std.U8)))
+        (core.convert.FromSame hpke_errors.HpkeError) residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      ((hacspec_lib.Seq Std.U8) × ((hacspec_lib.Seq Std.U8) ×
+      (hacspec_lib.Seq Std.U8) × Std.U64 × (hacspec_lib.Seq Std.U8)))
+      (core.convert.FromSame hpke_errors.HpkeError) residual
+
+/-- [hpke::SetupPSKR]:
+    Source: 'hpke/src/hpke.rs', lines 475:0-486:1
+    Visibility: public -/
+def SetupPSKR
+  (config : HPKEConfig) (enc : hacspec_lib.Seq Std.U8)
+  (skR : hacspec_lib.Seq Std.U8) (info : hacspec_lib.Seq Std.U8)
+  (psk : hacspec_lib.Seq Std.U8) (psk_id : hacspec_lib.Seq Std.U8) :
+  Result (core.result.Result ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq
+    Std.U8) × Std.U64 × (hacspec_lib.Seq Std.U8)) hpke_errors.HpkeError)
+  := do
+  let k ← kem config
+  let r ← hpke_kem.Decap k enc skR
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let r1 ← KeySchedule config val info psk psk_id
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      ok (core.result.Result.Ok val1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U64 ×
+        (hacspec_lib.Seq Std.U8)) (core.convert.FromSame hpke_errors.HpkeError)
+        residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U64 ×
+      (hacspec_lib.Seq Std.U8)) (core.convert.FromSame hpke_errors.HpkeError)
+      residual
+
+/-- [hpke::SetupAuthS]:
+    Source: 'hpke/src/hpke.rs', lines 522:0-538:1
+    Visibility: public -/
+def SetupAuthS
+  (config : HPKEConfig) (pkR : hacspec_lib.Seq Std.U8)
+  (info : hacspec_lib.Seq Std.U8) (skS : hacspec_lib.Seq Std.U8)
+  (randomness : hacspec_lib.Seq Std.U8) :
+  Result (core.result.Result ((hacspec_lib.Seq Std.U8) × ((hacspec_lib.Seq
+    Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U64 × (hacspec_lib.Seq
+    Std.U8))) hpke_errors.HpkeError)
+  := do
+  let k ← kem config
+  let r ← hpke_kem.AuthEncap k pkR skS randomness
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (shared_secret, enc) := val
+    let s ← default_psk
+    let s1 ← default_psk_id
+    let r1 ← KeySchedule config shared_secret info s s1
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      ok (core.result.Result.Ok (enc, val1))
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ((hacspec_lib.Seq Std.U8) × ((hacspec_lib.Seq Std.U8) ×
+        (hacspec_lib.Seq Std.U8) × Std.U64 × (hacspec_lib.Seq Std.U8)))
+        (core.convert.FromSame hpke_errors.HpkeError) residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      ((hacspec_lib.Seq Std.U8) × ((hacspec_lib.Seq Std.U8) ×
+      (hacspec_lib.Seq Std.U8) × Std.U64 × (hacspec_lib.Seq Std.U8)))
+      (core.convert.FromSame hpke_errors.HpkeError) residual
+
+/-- [hpke::SetupAuthR]:
+    Source: 'hpke/src/hpke.rs', lines 550:0-566:1
+    Visibility: public -/
+def SetupAuthR
+  (config : HPKEConfig) (enc : hacspec_lib.Seq Std.U8)
+  (skR : hacspec_lib.Seq Std.U8) (info : hacspec_lib.Seq Std.U8)
+  (pkS : hacspec_lib.Seq Std.U8) :
+  Result (core.result.Result ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq
+    Std.U8) × Std.U64 × (hacspec_lib.Seq Std.U8)) hpke_errors.HpkeError)
+  := do
+  let k ← kem config
+  let r ← hpke_kem.AuthDecap k enc skR pkS
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let s ← default_psk
+    let s1 ← default_psk_id
+    let r1 ← KeySchedule config val info s s1
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      ok (core.result.Result.Ok val1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U64 ×
+        (hacspec_lib.Seq Std.U8)) (core.convert.FromSame hpke_errors.HpkeError)
+        residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U64 ×
+      (hacspec_lib.Seq Std.U8)) (core.convert.FromSame hpke_errors.HpkeError)
+      residual
+
+/-- [hpke::SetupAuthPSKS]:
+    Source: 'hpke/src/hpke.rs', lines 584:0-596:1
+    Visibility: public -/
+def SetupAuthPSKS
+  (config : HPKEConfig) (pkR : hacspec_lib.Seq Std.U8)
+  (info : hacspec_lib.Seq Std.U8) (psk : hacspec_lib.Seq Std.U8)
+  (psk_id : hacspec_lib.Seq Std.U8) (skS : hacspec_lib.Seq Std.U8)
+  (randomness : hacspec_lib.Seq Std.U8) :
+  Result (core.result.Result ((hacspec_lib.Seq Std.U8) × ((hacspec_lib.Seq
+    Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U64 × (hacspec_lib.Seq
+    Std.U8))) hpke_errors.HpkeError)
+  := do
+  let k ← kem config
+  let r ← hpke_kem.AuthEncap k pkR skS randomness
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (shared_secret, enc) := val
+    let r1 ← KeySchedule config shared_secret info psk psk_id
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      ok (core.result.Result.Ok (enc, val1))
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ((hacspec_lib.Seq Std.U8) × ((hacspec_lib.Seq Std.U8) ×
+        (hacspec_lib.Seq Std.U8) × Std.U64 × (hacspec_lib.Seq Std.U8)))
+        (core.convert.FromSame hpke_errors.HpkeError) residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      ((hacspec_lib.Seq Std.U8) × ((hacspec_lib.Seq Std.U8) ×
+      (hacspec_lib.Seq Std.U8) × Std.U64 × (hacspec_lib.Seq Std.U8)))
+      (core.convert.FromSame hpke_errors.HpkeError) residual
+
+/-- [hpke::SetupAuthPSKR]:
+    Source: 'hpke/src/hpke.rs', lines 607:0-619:1
+    Visibility: public -/
+def SetupAuthPSKR
+  (config : HPKEConfig) (enc : hacspec_lib.Seq Std.U8)
+  (skR : hacspec_lib.Seq Std.U8) (info : hacspec_lib.Seq Std.U8)
+  (psk : hacspec_lib.Seq Std.U8) (psk_id : hacspec_lib.Seq Std.U8)
+  (pkS : hacspec_lib.Seq Std.U8) :
+  Result (core.result.Result ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq
+    Std.U8) × Std.U64 × (hacspec_lib.Seq Std.U8)) hpke_errors.HpkeError)
+  := do
+  let k ← kem config
+  let r ← hpke_kem.AuthDecap k enc skR pkS
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let r1 ← KeySchedule config val info psk psk_id
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      ok (core.result.Result.Ok val1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U64 ×
+        (hacspec_lib.Seq Std.U8)) (core.convert.FromSame hpke_errors.HpkeError)
+        residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U64 ×
+      (hacspec_lib.Seq Std.U8)) (core.convert.FromSame hpke_errors.HpkeError)
+      residual
+
+/-- [hpke::or_empty]:
+    Source: 'hpke/src/hpke.rs', lines 830:0-835:1 -/
+def or_empty
+  (x : Option (hacspec_lib.Seq Std.U8)) : Result (hacspec_lib.Seq Std.U8) := do
+  match x with
+  | none =>
+    hacspec_lib.Seq.new core.clone.CloneU8 core.default.DefaultU8 0#usize
+  | some v => ok v
+
+/-- [hpke::HpkeSeal]:
+    Source: 'hpke/src/hpke.rs', lines 855:0-890:1
+    Visibility: public -/
+def HpkeSeal
+  (config : HPKEConfig) (pkR : hacspec_lib.Seq Std.U8)
+  (info : hacspec_lib.Seq Std.U8) (aad : hacspec_lib.Seq Std.U8)
+  (ptxt : hacspec_lib.Seq Std.U8) (psk : Option (hacspec_lib.Seq Std.U8))
+  (psk_id : Option (hacspec_lib.Seq Std.U8))
+  (skS : Option (hacspec_lib.Seq Std.U8)) (randomness : hacspec_lib.Seq Std.U8)
+  :
+  Result (core.result.Result HPKECiphertext hpke_errors.HpkeError)
+  := do
+  let (mode, _, _, aead) := config
+  let r ←
+    match mode with
+    | Mode.mode_base => SetupBaseS config pkR info randomness
+    | Mode.mode_psk =>
+      do
+      let s ← or_empty psk
+      let s1 ← or_empty psk_id
+      SetupPSKS config pkR info s s1 randomness
+    | Mode.mode_auth =>
+      do
+      let s ← or_empty skS
+      SetupAuthS config pkR info s randomness
+    | Mode.mode_auth_psk =>
+      do
+      let s ← or_empty psk
+      let s1 ← or_empty psk_id
+      let s2 ← or_empty skS
+      SetupAuthPSKS config pkR info s s1 s2 randomness
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (enc, (key, nonce, _, _)) := val
+    let r1 ← hpke_aead.AeadSeal aead key nonce aad ptxt
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      ok (core.result.Result.Ok (enc, val1))
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        HPKECiphertext (core.convert.FromSame hpke_errors.HpkeError) residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      HPKECiphertext (core.convert.FromSame hpke_errors.HpkeError) residual
+
+/-- [hpke::HpkeOpen]:
+    Source: 'hpke/src/hpke.rs', lines 903:0-933:1
+    Visibility: public -/
+def HpkeOpen
+  (config : HPKEConfig) (ctxt : HPKECiphertext) (skR : hacspec_lib.Seq Std.U8)
+  (info : hacspec_lib.Seq Std.U8) (aad : hacspec_lib.Seq Std.U8)
+  (psk : Option (hacspec_lib.Seq Std.U8))
+  (psk_id : Option (hacspec_lib.Seq Std.U8))
+  (pkS : Option (hacspec_lib.Seq Std.U8)) :
+  Result (core.result.Result (hacspec_lib.Seq Std.U8) hpke_errors.HpkeError)
+  := do
+  let (mode, _, _, aead) := config
+  let (enc, ct) := ctxt
+  let r ←
+    match mode with
+    | Mode.mode_base => SetupBaseR config enc skR info
+    | Mode.mode_psk =>
+      do
+      let s ← or_empty psk
+      let s1 ← or_empty psk_id
+      SetupPSKR config enc skR info s s1
+    | Mode.mode_auth =>
+      do
+      let s ← or_empty pkS
+      SetupAuthR config enc skR info s
+    | Mode.mode_auth_psk =>
+      do
+      let s ← or_empty psk
+      let s1 ← or_empty psk_id
+      let s2 ← or_empty pkS
+      SetupAuthPSKR config enc skR info s s1 s2
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (key, nonce, _, _) := val
+    let r1 ← hpke_aead.AeadOpen aead key nonce aad ct
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      ok (core.result.Result.Ok val1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        (hacspec_lib.Seq Std.U8) (core.convert.FromSame hpke_errors.HpkeError)
+        residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      (hacspec_lib.Seq Std.U8) (core.convert.FromSame hpke_errors.HpkeError)
       residual
 
 end Ref

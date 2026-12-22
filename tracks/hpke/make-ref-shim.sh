@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Build ref-shim/ from the hpke-spec clone and patches/hpke-spec.patch.
-# hpke-spec has no license, so this repository does not include a copy of it.
-# Run scripts/fetch-upstreams.sh first: it clones hpke-spec into hpke-spec/.
+# The clone is the Beneficial-AI-Foundation fork of hpke-spec (Apache-2.0). This repository
+# keeps only the patch, so that the edits to the fork stay small and visible.
+# Run scripts/fetch-upstreams.sh first: it clones the fork into hpke-spec/.
 # The patch points the spec crates at the shims in shim/ and pins the toolchain.
 set -euo pipefail
 T=$(cd "$(dirname "$0")" && pwd)

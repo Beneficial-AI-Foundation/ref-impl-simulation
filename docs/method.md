@@ -51,8 +51,10 @@ points in three ways:
    uses a contract stated over the relation. One lemma computes the reference in closed
    form, and ring identities match the results. The track B ladder step has 19 such steps:
    18 field operations and one constant.
-3. Each side separately. Track C steps through each side alone. The two sides meet only at
-   the calls of the shared HKDF functions.
+3. Each side separately. Track C proves each side alone against a pure Lean form of the
+   hpke-spec reference, over the shared HKDF model. A theorem ties this form to the
+   reference. The relational theorem is a corollary of the two
+   results.
 
 Where the control flows differ, the proof needs a hand-written lemma or invariant. The
 track B ladder needs an invariant and a scaling argument. After the first iteration, the
@@ -103,7 +105,7 @@ it, so its generated files keep 1,000,000.
 |---|---|---|---|---|
 | [A](../tracks/chacha20poly1305/README.md) | RFC 8439 (ChaCha20) | [hax-style ChaCha20 spec](https://github.com/cryspen/hax/tree/a1ddcfffd617a9f29442acb900a01df7339f3ea8/examples/chacha20) (`cryspen/hax`) | [libcrux HACL ChaCha20](https://github.com/cryspen/libcrux/tree/3ade18381ad3144d755507f97994933d8585839b/crates/algorithms/chacha20poly1305) (`cryspen/libcrux`) | block core |
 | [B](../tracks/x25519/README.md) | RFC 7748 (X25519) | [hacspec curve25519 spec](https://github.com/hacspec/specs/blob/c511110d6f4bb4628da193a2c8e44c928d9555b8/curve25519/src/curve25519.rs) (`hacspec/specs`), ported to plain Rust | [x25519-dalek 2.0.1](https://github.com/dalek-cryptography/curve25519-dalek/tree/4ac84dd0668b1d2e51654fcdffe4ae6a687bef00/x25519-dalek) on [curve25519-dalek 4.2.0](https://github.com/Beneficial-AI-Foundation/curve25519-dalek-lean-verify/tree/26d49052347e52cb3923952ea225d28faf48fe72/curve25519-dalek), as modified by `curve25519-dalek-lean-verify` | full refinement for these pairs: `x25519` and the three `diffie_hellman` methods against `x25519_scalarmult`. `x25519` on `X25519_BASEPOINT_BYTES` against `x25519_secret_to_public`. `was_contributory` after `diffie_hellman` against the negation of our all-zero check. The accessors are proved to be the identity |
-| [C](../tracks/hpke/README.md) | RFC 9180 (HPKE) | [hacspec HPKE spec](https://github.com/cryspen/hpke-spec/tree/85429a9ab519ca6eb5b286294203cefe75399223) (`cryspen/hpke-spec`) behind a library shim | [`cryspen/hpke-rs` 0.6.1](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82) | key schedule, base mode, HKDF-SHA256 |
+| [C](../tracks/hpke/README.md) | RFC 9180 (HPKE) | [hacspec HPKE spec](https://github.com/Beneficial-AI-Foundation/hpke-spec/tree/50f1ca614fbf54f9625633ea2bad2c44c841548b) (`Beneficial-AI-Foundation/hpke-spec`, a fork of `cryspen/hpke-spec`) behind a library shim | [`cryspen/hpke-rs` 0.6.1](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82) | key schedule, base mode, HKDF-SHA256 |
 | [D](../tracks/ristretto/README.md) | RFC 9496 (ristretto255) | [hacspec ristretto spec](https://github.com/hacspec/specs/blob/c511110d6f4bb4628da193a2c8e44c928d9555b8/ristretto/src/ristretto.rs) (`hacspec/specs`), ported to plain Rust | [curve25519-dalek 4.2.0](https://github.com/Beneficial-AI-Foundation/curve25519-dalek-lean-verify/tree/26d49052347e52cb3923952ea225d28faf48fe72/curve25519-dalek), as modified by `curve25519-dalek-lean-verify` (the copy of track B) | `CompressedRistretto::decompress` against `decode`, and `RistrettoPoint::compress` against `encode` (full refinement for these pairs) |
 
 ### 6.2 API pairs and missing results
@@ -117,7 +119,7 @@ proved](../tracks/x25519/appendix.md#2-how-each-layer-is-proved) in its appendix
 |---|---|---|
 | [A](../tracks/chacha20poly1305/appendix.md#2-the-unit-in-full-refinement) | `chacha20_encrypt` against `chacha20`, then the AEAD | the key setup, the message loop, and a Poly1305 reference |
 | [B](../tracks/x25519/README.md#what-is-not-covered) | `x25519_dalek::x25519` and the three `diffie_hellman` methods against `x25519_scalarmult`, and `was_contributory` after `diffie_hellman` against the negation of our all-zero check | none for these pairs. `X25519Sim.x25519_refines`, `X25519Sim.static_diffie_hellman_as_bytes_refines` and the theorems for the other secret types and for `was_contributory` are proved. The two `From<[u8; 32]>` impls that libsignal uses, at key construction and in the agreement, are linked by review, not by proof. Key generation, `PublicKey::from(&secret)`, which derives the public key through Edwards tables, the conversions and the trait impls are not covered |
-| [C](../tracks/hpke/appendix.md#2-full-refinement-what-is-missing) | `Hpke::seal` and `open` against `HpkeSeal` and `HpkeOpen` | extraction of the reference API, the KEM, and the context as a forward simulation |
+| [C](../tracks/hpke/appendix.md#2-full-refinement-what-is-missing) | `Hpke::seal` and `open` against `HpkeSeal` and `HpkeOpen` | the KEM, the context as a forward simulation, the AEAD and the composition. Both APIs are extracted |
 | [D](../tracks/ristretto/README.md#what-is-proved) | `decompress` against `decode`, `compress` against `encode` | none for these pairs. `RistrettoSim.decompress_refines` and `RistrettoSim.compress_refines` are proved. For scalar multiplication, only the reference side is proved (`RistrettoSim.point_mul_spec`). The real side is proved for curve25519-dalek 5.0.0 through the fork ([`tracks/fork/` appendix, section 7](../tracks/fork/appendix.md#7-ristretto-track-d)). The other group operations and `from_uniform_bytes` are not covered |
 
 ### 6.3 Theorems and trusted base
@@ -126,15 +128,15 @@ proved](../tracks/x25519/appendix.md#2-how-each-layer-is-proved) in its appendix
 |---|---|---|---|---|
 | Main theorem | `Sim.core_refines` | `X25519Sim.x25519_refines`, `X25519Sim.static_diffie_hellman_as_bytes_refines` and `X25519Sim.static_diffie_hellman_was_contributory_refines`, with `X25519Sim.mul_clamped_refines` and the ladder step `X25519Sim.differential_add_and_double_refines_proved` as layers | `Sim.key_schedule_base_refines` | `RistrettoSim.decompress_refines` and `RistrettoSim.compress_refines` |
 | Premises | output buffer of 16 words, `ctx` equals the reference state | none for the API theorems. The ladder step theorem needs limb bounds below `2^53` and `2^54` | the provider computes the shared HKDF model and the RFC lengths, and its PRNG call succeeds. Base mode with empty PSK and empty PSK identifiers on both sides, HKDF-SHA256, matching identifiers, equal shared secrets and `info` bytes, a bound on the length of `info` | none for decoding. For encoding, every limb of the point is below `2^53` |
-| Trusted definitions | none | the plain-Rust port, the `ZMod p` field model, 10 `subtle` and `zeroize` models, 4 of them only for `was_contributory`. For libsignal's use, the review of two `From<[u8; 32]>` impls | the shared HKDF model (HMAC opaque), the cryptolib model, the `hacspec_lib` shim, 6 `std` models | the plain-Rust port, the `ZMod p` field model, 7 `subtle` models and the type `Choice` from the shared library |
-| Axioms beyond the standard 3 | none | none | 4 formatting declarations, 24 `native_decide` auxiliary axioms | none |
-| Source edits | reference 33 lines, real 0 lines | reference port: 229 changed lines and a 32-line field module. Of the 229 lines, 166 are the port and 63 are our 9-line all-zero check and the new tests. Real: 0 lines here, 361 lines in `curve25519-dalek-lean-verify`, 0 in x25519-dalek | reference 0 lines (shim 179 lines), real 1 line | reference port: a 175-line `lib.rs`, a 50-line field module, a 52-line `edwards.rs` and a 22-line `scalar.rs`, real 0 lines here (the copy of track B) |
-| Matching steps | lockstep at the call level: all 18 calls match, 16 through the lockstep rule | in the ladder step, at the level of field operations: 19 steps (18 field operations and one constant). The ladder needs a hand-written invariant | only at the shared HKDF calls | at the level of field operations, in `sqrt_ratio_i`, `decompress` and `compress`. The rejection tests need two hand-written arguments |
+| Trusted definitions | none | the plain-Rust port, the `ZMod p` field model, 10 `subtle` and `zeroize` models, 4 of them only for `was_contributory`. For libsignal's use, the review of two `From<[u8; 32]>` impls | the shared HKDF model (HMAC opaque), the cryptolib model, the `hacspec_lib` shim, 11 hand-written models | the plain-Rust port, the `ZMod p` field model, 7 `subtle` models and the type `Choice` from the shared library |
+| Axioms beyond the standard 3 | none | none | 3 formatting declarations, 23 `native_decide` auxiliary axioms | none |
+| Source edits | reference 33 lines, real 0 lines | reference port: 229 changed lines and a 32-line field module. Of the 229 lines, 166 are the port and 63 are our 9-line all-zero check and the new tests. Real: 0 lines here, 361 lines in `curve25519-dalek-lean-verify`, 0 in x25519-dalek | reference 0 lines (shim 207 lines), real 4 lines in two files | reference port: a 175-line `lib.rs`, a 50-line field module, a 52-line `edwards.rs` and a 22-line `scalar.rs`, real 0 lines here (the copy of track B) |
+| Matching steps | lockstep at the call level: all 18 calls match, 16 through the lockstep rule | in the ladder step, at the level of field operations: 19 steps (18 field operations and one constant). The ladder needs a hand-written invariant | at the result of the pure key schedule `Sim.RefPure.keyScheduleBase`: each side is proved against it, and the relational theorem follows | at the level of field operations, in `sqrt_ratio_i`, `decompress` and `compress`. The rejection tests need two hand-written arguments |
 
 All main theorems are proved. Every relation is total. Each theorem proves that both
 programs succeed on the premise domain, with no panic or overflow, and that the results
-agree. In track C, the real side runs on models of 6 `std` functions and on an abstract
-provider. The provider premises stay assumptions because the RustCrypto provider does not
+agree. In track C, the real extraction has 11 hand-written models, and the key schedule
+theorem reaches only some of them. The real side runs on an abstract provider. The provider premises stay assumptions because the RustCrypto provider does not
 extract. HMAC and SHA-2 are opaque.
 
 ### 6.4 The fork track
@@ -189,7 +191,8 @@ salt `[0x00]` where RFC 9180 passes the empty salt, and it has its own short-PSK
 libsignal ships later versions of code that the tracks prove: dalek's X25519 agreement
 path from `StaticSecret::diffie_hellman` down (track B), the hpke-rs key schedule (track
 C), and dalek's Ristretto decoding and encoding (track D). libsignal locks hpke-rs 0.7.0,
-and track C proves 0.6.1 without a comparison of the two versions. libsignal uses later
+and track C proves 0.6.1. `tracks/hpke/compare-hpke-rs-0.7.0.sh` compares the two
+sources: they differ in a test helper and in formatting. libsignal uses later
 versions of dalek. For tracks B and D, a source comparison, not a proof, relates the
 proved code to those versions. `tracks/fork/` proves curve25519-dalek 5.0.0 and
 x25519-dalek 3.0.0, the versions in libsignal, through the fork.

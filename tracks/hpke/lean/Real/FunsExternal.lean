@@ -102,9 +102,11 @@ def core.hint.must_use {T : Type} (x : T) : Result T := ok x
     Name pattern: [core::option::{core::option::Option<@T>}::unwrap_or_default]
     Visibility: public -/
 @[rust_fun "core::option::{core::option::Option<@T>}::unwrap_or_default"]
-axiom core.option.Option.unwrap_or_default
+def core.option.Option.unwrap_or_default
   {T : Type} (defaultDefaultInst : core.default.Default T) :
   Option T → Result T
+  | some x => ok x
+  | none => defaultDefaultInst.default
 
 /-- [core::result::{core::result::Result<T, E>}::map]:
     Source: '/rustc/library/core/src/result.rs', lines 832:4-834:53
@@ -121,8 +123,8 @@ axiom core.result.Result.map
     Name pattern: [core::slice::{core::default::Default<&'0 [@T]>}::default]
     Visibility: public -/
 @[rust_fun "core::slice::{core::default::Default<&'0 [@T]>}::default"]
-axiom Shared0Slice.Insts.CoreDefaultDefault.default
-  (T : Type) : Result (Slice T)
+def Shared0Slice.Insts.CoreDefaultDefault.default
+  (T : Type) : Result (Slice T) := ok (Slice.new T)
 
 /-- [core::str::{str}::as_bytes]:
     Source: '/rustc/library/core/src/str/mod.rs', lines 514:4-514:41
@@ -221,16 +223,20 @@ axiom alloc.string.String.Insts.CoreOpsDerefDerefStr.deref
     Name pattern: [alloc::string::{alloc::string::ToString<@T>}::to_string]
     Visibility: public -/
 @[rust_fun "alloc::string::{alloc::string::ToString<@T>}::to_string"]
-axiom alloc.string.ToString.Blanket.to_string
-  {T : Type} (corefmtDisplayInst : core.fmt.Display T) : T → Result String
+-- Model: total for every `Display` instance, one unspecified string, as for `format!`.
+-- In Rust, `to_string` panics only if `Display::fmt` fails. On the seal and open path the
+-- only instance is `Str`, whose `fmt` does not fail.
+def alloc.string.ToString.Blanket.to_string
+  {T : Type} (corefmtDisplayInst : core.fmt.Display T) (_ : T) : Result String :=
+  ok Real.fmtString
 
 /-- [alloc::vec::{alloc::vec::Vec<T>}::as_slice]:
     Source: '/rustc/library/alloc/src/vec/mod.rs', lines 1856:4-1856:40
     Name pattern: [alloc::vec::{alloc::vec::Vec<@T>}::as_slice]
     Visibility: public -/
 @[rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::as_slice"]
-axiom alloc.vec.Vec.as_slice
-  {T : Type} (A : Type) : alloc.vec.Vec T → Result (Slice T)
+def alloc.vec.Vec.as_slice
+  {T : Type} (A : Type) (v : alloc.vec.Vec T) : Result (Slice T) := ok (alloc.vec.Vec.deref v)
 
 /-- [alloc::vec::{impl core::default::Default for alloc::vec::Vec<T>}::default]:
     Source: '/rustc/library/alloc/src/vec/mod.rs', lines 4417:4-4417:26
@@ -287,145 +293,6 @@ axiom hpke_rs_crypto.HpkeCrypto.aead_nonce_length.default
   (HpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Self Clause0_HpkePrng
   Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error) :
   hpke_rs_crypto.types.AeadAlgorithm → Result Std.Usize
-
-/-- [hpke_rs_crypto::types::{impl core::fmt::Debug for hpke_rs_crypto::types::KemAlgorithm}::fmt]:
-    Source: 'traits/src/types.rs', lines 13:33-13:38
-    Name pattern: [hpke_rs_crypto::types::{core::fmt::Debug<hpke_rs_crypto::types::KemAlgorithm>}::fmt]
-    Visibility: public -/
-@[rust_fun
-  "hpke_rs_crypto::types::{core::fmt::Debug<hpke_rs_crypto::types::KemAlgorithm>}::fmt"]
-axiom hpke_rs_crypto.types.KemAlgorithm.Insts.CoreFmtDebug.fmt
-  :
-  hpke_rs_crypto.types.KemAlgorithm → core.fmt.Formatter → Result
-    ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-
-/-- [hpke_rs_crypto::types::{impl zeroize::Zeroize for hpke_rs_crypto::types::KemAlgorithm}::zeroize]:
-    Source: 'traits/src/types.rs', lines 60:4-60:25
-    Name pattern: [hpke_rs_crypto::types::{zeroize::Zeroize<hpke_rs_crypto::types::KemAlgorithm>}::zeroize]
-    Visibility: public -/
-@[rust_fun
-  "hpke_rs_crypto::types::{zeroize::Zeroize<hpke_rs_crypto::types::KemAlgorithm>}::zeroize"]
-axiom hpke_rs_crypto.types.KemAlgorithm.Insts.ZeroizeZeroize.zeroize
-  :
-  hpke_rs_crypto.types.KemAlgorithm → Result
-    hpke_rs_crypto.types.KemAlgorithm
-
-/-- [hpke_rs_crypto::types::{impl core::fmt::Display for hpke_rs_crypto::types::KemAlgorithm}::fmt]:
-    Source: 'traits/src/types.rs', lines 66:4-66:68
-    Name pattern: [hpke_rs_crypto::types::{core::fmt::Display<hpke_rs_crypto::types::KemAlgorithm>}::fmt]
-    Visibility: public -/
-@[rust_fun
-  "hpke_rs_crypto::types::{core::fmt::Display<hpke_rs_crypto::types::KemAlgorithm>}::fmt"]
-axiom hpke_rs_crypto.types.KemAlgorithm.Insts.CoreFmtDisplay.fmt
-  :
-  hpke_rs_crypto.types.KemAlgorithm → core.fmt.Formatter → Result
-    ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-
-/-- [hpke_rs_crypto::types::{hpke_rs_crypto::types::KemAlgorithm}::private_key_len]:
-    Source: 'traits/src/types.rs', lines 93:4-93:48
-    Name pattern: [hpke_rs_crypto::types::{hpke_rs_crypto::types::KemAlgorithm}::private_key_len]
-    Visibility: public -/
-@[rust_fun
-  "hpke_rs_crypto::types::{hpke_rs_crypto::types::KemAlgorithm}::private_key_len"]
-axiom hpke_rs_crypto.types.KemAlgorithm.private_key_len
-  : hpke_rs_crypto.types.KemAlgorithm → Result Std.Usize
-
-/-- [hpke_rs_crypto::types::{hpke_rs_crypto::types::KemAlgorithm}::shared_secret_len]:
-    Source: 'traits/src/types.rs', lines 108:4-108:50
-    Name pattern: [hpke_rs_crypto::types::{hpke_rs_crypto::types::KemAlgorithm}::shared_secret_len]
-    Visibility: public -/
-@[rust_fun
-  "hpke_rs_crypto::types::{hpke_rs_crypto::types::KemAlgorithm}::shared_secret_len"]
-axiom hpke_rs_crypto.types.KemAlgorithm.shared_secret_len
-  : hpke_rs_crypto.types.KemAlgorithm → Result Std.Usize
-
-/-- [hpke_rs_crypto::types::{impl core::fmt::Debug for hpke_rs_crypto::types::AeadAlgorithm}::fmt]:
-    Source: 'traits/src/types.rs', lines 124:9-124:14
-    Name pattern: [hpke_rs_crypto::types::{core::fmt::Debug<hpke_rs_crypto::types::AeadAlgorithm>}::fmt]
-    Visibility: public -/
-@[rust_fun
-  "hpke_rs_crypto::types::{core::fmt::Debug<hpke_rs_crypto::types::AeadAlgorithm>}::fmt"]
-axiom hpke_rs_crypto.types.AeadAlgorithm.Insts.CoreFmtDebug.fmt
-  :
-  hpke_rs_crypto.types.AeadAlgorithm → core.fmt.Formatter → Result
-    ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-
-/-- [hpke_rs_crypto::types::{impl core::cmp::PartialEq<hpke_rs_crypto::types::AeadAlgorithm> for hpke_rs_crypto::types::AeadAlgorithm}::eq]:
-    Source: 'traits/src/types.rs', lines 124:16-124:25
-    Name pattern: [hpke_rs_crypto::types::{core::cmp::PartialEq<hpke_rs_crypto::types::AeadAlgorithm, hpke_rs_crypto::types::AeadAlgorithm>}::eq]
-    Visibility: public -/
-@[rust_fun
-  "hpke_rs_crypto::types::{core::cmp::PartialEq<hpke_rs_crypto::types::AeadAlgorithm, hpke_rs_crypto::types::AeadAlgorithm>}::eq"]
-axiom hpke_rs_crypto.types.AeadAlgorithm.Insts.CoreCmpPartialEqAeadAlgorithm.eq
-  :
-  hpke_rs_crypto.types.AeadAlgorithm → hpke_rs_crypto.types.AeadAlgorithm →
-    Result Bool
-
-/-- [hpke_rs_crypto::types::{impl zeroize::Zeroize for hpke_rs_crypto::types::AeadAlgorithm}::zeroize]:
-    Source: 'traits/src/types.rs', lines 142:4-142:25
-    Name pattern: [hpke_rs_crypto::types::{zeroize::Zeroize<hpke_rs_crypto::types::AeadAlgorithm>}::zeroize]
-    Visibility: public -/
-@[rust_fun
-  "hpke_rs_crypto::types::{zeroize::Zeroize<hpke_rs_crypto::types::AeadAlgorithm>}::zeroize"]
-axiom hpke_rs_crypto.types.AeadAlgorithm.Insts.ZeroizeZeroize.zeroize
-  :
-  hpke_rs_crypto.types.AeadAlgorithm → Result
-    hpke_rs_crypto.types.AeadAlgorithm
-
-/-- [hpke_rs_crypto::types::{impl core::fmt::Display for hpke_rs_crypto::types::AeadAlgorithm}::fmt]:
-    Source: 'traits/src/types.rs', lines 148:4-148:68
-    Name pattern: [hpke_rs_crypto::types::{core::fmt::Display<hpke_rs_crypto::types::AeadAlgorithm>}::fmt]
-    Visibility: public -/
-@[rust_fun
-  "hpke_rs_crypto::types::{core::fmt::Display<hpke_rs_crypto::types::AeadAlgorithm>}::fmt"]
-axiom hpke_rs_crypto.types.AeadAlgorithm.Insts.CoreFmtDisplay.fmt
-  :
-  hpke_rs_crypto.types.AeadAlgorithm → core.fmt.Formatter → Result
-    ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-
-/-- [hpke_rs_crypto::types::{impl core::fmt::Debug for hpke_rs_crypto::types::KdfAlgorithm}::fmt]:
-    Source: 'traits/src/types.rs', lines 211:9-211:14
-    Name pattern: [hpke_rs_crypto::types::{core::fmt::Debug<hpke_rs_crypto::types::KdfAlgorithm>}::fmt]
-    Visibility: public -/
-@[rust_fun
-  "hpke_rs_crypto::types::{core::fmt::Debug<hpke_rs_crypto::types::KdfAlgorithm>}::fmt"]
-axiom hpke_rs_crypto.types.KdfAlgorithm.Insts.CoreFmtDebug.fmt
-  :
-  hpke_rs_crypto.types.KdfAlgorithm → core.fmt.Formatter → Result
-    ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-
-/-- [hpke_rs_crypto::types::{impl zeroize::Zeroize for hpke_rs_crypto::types::KdfAlgorithm}::zeroize]:
-    Source: 'traits/src/types.rs', lines 229:4-229:25
-    Name pattern: [hpke_rs_crypto::types::{zeroize::Zeroize<hpke_rs_crypto::types::KdfAlgorithm>}::zeroize]
-    Visibility: public -/
-@[rust_fun
-  "hpke_rs_crypto::types::{zeroize::Zeroize<hpke_rs_crypto::types::KdfAlgorithm>}::zeroize"]
-axiom hpke_rs_crypto.types.KdfAlgorithm.Insts.ZeroizeZeroize.zeroize
-  :
-  hpke_rs_crypto.types.KdfAlgorithm → Result
-    hpke_rs_crypto.types.KdfAlgorithm
-
-/-- [hpke_rs_crypto::types::{impl core::fmt::Display for hpke_rs_crypto::types::KdfAlgorithm}::fmt]:
-    Source: 'traits/src/types.rs', lines 235:4-235:68
-    Name pattern: [hpke_rs_crypto::types::{core::fmt::Display<hpke_rs_crypto::types::KdfAlgorithm>}::fmt]
-    Visibility: public -/
-@[rust_fun
-  "hpke_rs_crypto::types::{core::fmt::Display<hpke_rs_crypto::types::KdfAlgorithm>}::fmt"]
-axiom hpke_rs_crypto.types.KdfAlgorithm.Insts.CoreFmtDisplay.fmt
-  :
-  hpke_rs_crypto.types.KdfAlgorithm → core.fmt.Formatter → Result
-    ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-
-/-- [hpke_rs_crypto::types::{impl core::convert::From<hpke_rs_crypto::types::KemAlgorithm> for hpke_rs_crypto::types::KdfAlgorithm}::from]:
-    Source: 'traits/src/types.rs', lines 253:4-253:38
-    Name pattern: [hpke_rs_crypto::types::{core::convert::From<hpke_rs_crypto::types::KdfAlgorithm, hpke_rs_crypto::types::KemAlgorithm>}::from]
-    Visibility: public -/
-@[rust_fun
-  "hpke_rs_crypto::types::{core::convert::From<hpke_rs_crypto::types::KdfAlgorithm, hpke_rs_crypto::types::KemAlgorithm>}::from"]
-axiom hpke_rs_crypto.types.KdfAlgorithm.Insts.CoreConvertFromKemAlgorithm.from
-  :
-  hpke_rs_crypto.types.KemAlgorithm → Result
-    hpke_rs_crypto.types.KdfAlgorithm
 
 /-- [libcrux_sha3::shake256]:
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-sha3-0.0.9/src/lib.rs', lines 231:0-231:63
@@ -485,18 +352,6 @@ axiom alloc.vec.Vec.Insts.ZeroizeZeroize.zeroize
 axiom zeroize.__internal.AssertZeroize.Blanket.zeroize_or_on_drop
   {T : Type} (ZeroizeInst : zeroize.Zeroize T) : T → Result T
 
-/-- [hpke_rs::dh_kem::derive_key_pair]:
-    Source: 'src/dh_kem.rs', lines 53:0-111:1 -/
-axiom dh_kem.derive_key_pair
-  {Crypto : Type} {Clause0_HpkePrng : Type}
-  {Clause0_Clause3_Clause1_Clause0_Error : Type} {Clause0_Clause4_Error : Type}
-  (hpke_rs_cryptoHpkeCryptoInst : hpke_rs_crypto.HpkeCrypto Crypto
-  Clause0_HpkePrng Clause0_Clause3_Clause1_Clause0_Error Clause0_Clause4_Error)
-  :
-  hpke_rs_crypto.types.KemAlgorithm → Slice Std.U8 → Slice Std.U8 →
-    Result (core.result.Result ((alloc.vec.Vec Std.U8) × kem.PrivateKey)
-    hpke_rs_crypto.error.Error)
-
 /-- [hpke_rs::{impl core::fmt::Debug for hpke_rs::HpkePrivateKey}::fmt]:
     Source: 'src/lib.rs', lines 937:4-941:5
     Visibility: public -/
@@ -507,6 +362,8 @@ axiom HpkePrivateKey.Insts.CoreFmtDebug.fmt
 
 /-- [hpke_rs::util::xor_bytes]:
     Source: 'src/util.rs', lines 9:0-12:1 -/
-axiom util.xor_bytes
-  : Slice Std.U8 → Slice Std.U8 → Result (alloc.vec.Vec Std.U8)
+-- Model: `assert_eq!(a.len(), b.len())`, then the byte-wise xor.
+def util.xor_bytes (a b : Slice Std.U8) : Result (alloc.vec.Vec Std.U8) :=
+  if a.val.length = b.val.length then Real.vecOfList (List.zipWith (· ^^^ ·) a.val b.val)
+  else fail .panic
 

@@ -5,10 +5,12 @@
 set -euo pipefail
 clone() { # dir url commit
   [ -d "$1/.git" ] || git clone -q "$2" "$1"
+  # An older clone can come from another URL. Fetch the commit if it is missing.
+  git -C "$1" cat-file -e "$3^{commit}" 2>/dev/null || git -C "$1" fetch -q "$2" "$3"
   git -C "$1" checkout -q "$3"
 }
 clone tracks/hpke/hacspec    https://github.com/hacspec/hacspec.git  4ecc847fc944fe996e19423aa41f002f2039dab0
-clone tracks/hpke/hpke-spec  https://github.com/cryspen/hpke-spec.git 85429a9ab519ca6eb5b286294203cefe75399223
+clone tracks/hpke/hpke-spec  https://github.com/Beneficial-AI-Foundation/hpke-spec.git 50f1ca614fbf54f9625633ea2bad2c44c841548b
 clone tracks/hpke/hpke-rs    https://github.com/cryspen/hpke-rs.git   e1a4b12d3e630c713a89e97a2a91e4a597f3fc82
 clone tracks/chacha20poly1305/upstream/hacspec https://github.com/hacspec/hacspec.git 4ecc847fc944fe996e19423aa41f002f2039dab0
 clone tracks/chacha20poly1305/upstream/hax     https://github.com/cryspen/hax.git     a1ddcfffd617a9f29442acb900a01df7339f3ea8
@@ -25,7 +27,7 @@ clone shared/dalek/lean/primecert  https://github.com/b-mehta/PrimeCert.git     
 # nightly-2026.10.30-de16f3c in .aeneas-fork/.
 # tracks/fork/extract-x25519.sh also needs it, and takes x25519-dalek 3.0.0 from that Lake package.
 
-# Track C: hpke-spec has no license, so the patched tree is built here, not committed.
+# Track C: the patched hpke-spec tree is built here from the clone and a patch, not committed.
 tracks/hpke/make-ref-shim.sh
 
 # Each Lean project requires the Aeneas Lean library from lean/aeneas-backend. Tracks B and D

@@ -91,17 +91,17 @@ pub(super) fn derive_key_pair<Crypto: HpkeCrypto>(
                 if let Ok(mut sk) = candidate {
                     sk[0] &= bitmask;
                     if let Ok(sk) = Crypto::dh_validate_sk(alg, &sk) {
-                        break PrivateKey(sk);
+                        break Ok(PrivateKey(sk));
                     }
                 }
                 if ctr == u8::MAX {
                     // If we get here we lost. This should never happen.
-                    return Err(Error::CryptoLibraryError(
+                    break Err(Error::CryptoLibraryError(
                         "Unable to generate a valid private key".to_string(),
                     ));
                 }
                 ctr += 1;
-            }
+            }?
         }
         _ => {
             return Err(Error::UnknownKemAlgorithm);

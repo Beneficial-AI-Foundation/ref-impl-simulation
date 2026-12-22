@@ -120,6 +120,21 @@ def ExtractIsShared {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C 
   ∀ salt ikm, inst.kdf_extract alg salt ikm =
     ok (.Ok (Shared.extract (kdfHash alg) salt.val ikm.val))
 
+/-- `ExtractIsShared` on a domain `D` of (salt length, input length). -/
+def ExtractIsSharedOn {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (alg : Real.hpke_rs_crypto.types.KdfAlgorithm) (D : Nat → Nat → Prop) : Prop :=
+  ∀ salt ikm, D salt.val.length ikm.val.length → inst.kdf_extract alg salt ikm =
+    ok (.Ok (Shared.extract (kdfHash alg) salt.val ikm.val))
+
+theorem ExtractIsShared.on {C P E1 E2 : Type} {inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2}
+    {alg} (h : ExtractIsShared inst alg) (D : Nat → Nat → Prop) : ExtractIsSharedOn inst alg D :=
+  fun salt ikm _ => h salt ikm
+
+/-- A length domain of HKDF-Extract that contains the base-mode inputs: a salt of at
+most 64 bytes, and an input that keeps the HMAC-SHA256 message, with the 64-byte key
+block, at most `2^61 - 1` bytes long. -/
+def baseExtractDom (s i : Nat) : Prop := s ≤ 64 ∧ i ≤ 2 ^ 61 - 65
+
 theorem ref_labeled_extract (alg : Ref.hpke_kdf.KDF) (hS : alg = .HKDF_SHA256)
     (suite salt label ikm : Ref.hacspec_lib.Seq U8)
     (h : hpkeV1.length + suite.b.val.length + label.b.val.length + ikm.b.val.length ≤ Usize.max) :
@@ -138,16 +153,18 @@ theorem ref_labeled_extract (alg : Ref.hpke_kdf.KDF) (hS : alg = .HKDF_SHA256)
   simp [hacspec_cryptolib.hkdf_extract, hha, hs4, hs3, hs2, hs1, refHash]
 
 theorem real_labeled_extract {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
-    (alg : Real.hpke_rs_crypto.types.KdfAlgorithm) (hX : ExtractIsShared inst alg)
+    (alg : Real.hpke_rs_crypto.types.KdfAlgorithm) {D : Nat → Nat → Prop}
+    (hX : ExtractIsSharedOn inst alg D)
     (salt suite : Slice U8) (label : Str) (ikm : Slice U8)
-    (h : hpkeV1.length + suite.val.length + label.val.length + ikm.val.length ≤ Usize.max) :
+    (h : hpkeV1.length + suite.val.length + label.val.length + ikm.val.length ≤ Usize.max)
+    (hD : D salt.val.length (hpkeV1.length + suite.val.length + label.val.length + ikm.val.length)) :
     Real.kdf.labeled_extract inst alg salt suite label ikm ⦃ r =>
       r = .Ok (Shared.extract (kdfHash alg) salt.val
                 (hpkeV1 ++ suite.val ++ label.val ++ ikm.val)) ⦄ := by
   unfold Real.kdf.labeled_extract
   simp only [core.str.Str.as_bytes, lift, bind_ok]
   apply spec_bind (real_concat _ (by simp [Array.to_slice, Real.kdf.HPKE_VERSION]; simp [hpkeV1] at h; omega)); intro v hv
-  rw [hX]
+  rw [hX _ _ (by convert hD using 2; simp [hv, Array.to_slice, Real.kdf.HPKE_VERSION, hpkeV1]; omega)]
   simp [hv, Array.to_slice, Real.kdf.HPKE_VERSION, hpkeV1]
 
 theorem ref_be16 (x : U16) :
@@ -176,6 +193,25 @@ def ExpandIsShared {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P
       match Shared.expand (kdfHash alg) prk.val info.val len.val with
       | some v => r = .Ok v
       | none => ∃ e, r = .Err e
+
+/-- `ExpandIsShared` on a domain `D` of (info length, output length). -/
+def ExpandIsSharedOn {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (alg : Real.hpke_rs_crypto.types.KdfAlgorithm) (D : Nat → Nat → Prop) : Prop :=
+  ∀ prk info len, prk.val.length = Shared.hashLen (kdfHash alg) → D info.val.length len.val →
+    ∃ r, inst.kdf_expand alg prk info len = ok r ∧
+      match Shared.expand (kdfHash alg) prk.val info.val len.val with
+      | some v => r = .Ok v
+      | none => ∃ e, r = .Err e
+
+theorem ExpandIsShared.on {C P E1 E2 : Type} {inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2}
+    {alg} (h : ExpandIsShared inst alg) (D : Nat → Nat → Prop) : ExpandIsSharedOn inst alg D :=
+  fun prk info len hp _ => h prk info len hp
+
+/-- A length domain of HKDF-Expand that contains the base-mode inputs: an output of at
+most `255 * 32` bytes, and an info that keeps the HMAC-SHA256 message, with the 64-byte
+key block, the previous 32-byte block and the counter byte, at most `2^61 - 1` bytes
+long. -/
+def baseExpandDom (n L : Nat) : Prop := n ≤ 2 ^ 61 - 98 ∧ L ≤ 255 * 32
 
 theorem ref_labeled_expand (alg : Ref.hpke_kdf.KDF) (hS : alg = .HKDF_SHA256)
     (suite prk label info : Ref.hacspec_lib.Seq U8)
@@ -215,11 +251,13 @@ theorem ref_labeled_expand (alg : Ref.hpke_kdf.KDF) (hS : alg = .HKDF_SHA256)
   cases Shared.expand .sha256 prk.b.val _ L.val <;> simp
 
 theorem real_labeled_expand {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
-    (alg : Real.hpke_rs_crypto.types.KdfAlgorithm) (hE : ExpandIsShared inst alg)
+    (alg : Real.hpke_rs_crypto.types.KdfAlgorithm) {D : Nat → Nat → Prop}
+    (hE : ExpandIsSharedOn inst alg D)
     (prk suite : Slice U8) (label : Str) (info : Slice U8) (len : Usize)
     (hprk : prk.val.length = Shared.hashLen (kdfHash alg))
     (hlen : len.val ≤ 65535)
-    (h : 2 + hpkeV1.length + suite.val.length + label.val.length + info.val.length ≤ Usize.max) :
+    (h : 2 + hpkeV1.length + suite.val.length + label.val.length + info.val.length ≤ Usize.max)
+    (hD : D (2 + hpkeV1.length + suite.val.length + label.val.length + info.val.length) len.val) :
     Real.kdf.labeled_expand inst alg prk suite label info len ⦃ r =>
       match Shared.expand (kdfHash alg) prk.val
                 (be16 (UScalar.cast .U16 len) ++ hpkeV1 ++ suite.val ++ label.val ++ info.val) len.val with
@@ -237,11 +275,12 @@ theorem real_labeled_expand {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeC
   simp only [lift, bind_ok, core.str.Str.as_bytes]
   apply spec_bind (real_concat _ (by simp [Array.to_slice, Real.kdf.HPKE_VERSION, ha]; simp [hpkeV1] at h; omega))
   intro v hv
-  obtain ⟨r, hr, hm⟩ := hE prk v.deref len hprk
-  rw [hr, spec_ok]
   have hv' : v.deref.val = be16 (UScalar.cast .U16 len) ++ hpkeV1 ++ suite.val ++ label.val ++ info.val := by
     simp only [deref_val, hv]
     simp [Array.to_slice, Real.kdf.HPKE_VERSION, ha, be16, hpkeV1]
+  obtain ⟨r, hr, hm⟩ := hE prk v.deref len hprk (by
+    convert hD using 2; rw [hv']; simp [be16, hpkeV1]; omega)
+  rw [hr, spec_ok]
   rw [hv'] at hm
   exact hm
 
@@ -264,7 +303,7 @@ theorem labeled_extract_refines {C P E1 E2 : Type}
     (h : 7 + suite.val.length + label.val.length + ikm.val.length ≤ Usize.max) :
     Real.kdf.labeled_extract inst ralg salt suite label ikm ⦃ r =>
       Ref.hpke_kdf.LabeledExtract alg rsuite rsalt rlabel rikm ⦃ s => OkRel r s ⦄ ⦄ := by
-  apply spec_mono (real_labeled_extract inst ralg hX salt suite label ikm (by simpa [hpkeV1] using h))
+  apply spec_mono (real_labeled_extract inst ralg (hX.on fun _ _ => True) salt suite label ikm (by simpa [hpkeV1] using h) trivial)
   intro r hr
   apply spec_mono (ref_labeled_extract alg hS rsuite rsalt rlabel rikm (by simp [hpkeV1, h2, h3, h4]; omega))
   intro s hs
@@ -286,7 +325,7 @@ theorem labeled_extract_refines_zero_salt {C P E1 E2 : Type}
     (h : 7 + suite.val.length + label.val.length + ikm.val.length ≤ Usize.max) :
     Real.kdf.labeled_extract inst ralg salt suite label ikm ⦃ r =>
       Ref.hpke_kdf.LabeledExtract alg rsuite rsalt rlabel rikm ⦃ s => OkRel r s ⦄ ⦄ := by
-  apply spec_mono (real_labeled_extract inst ralg hX salt suite label ikm (by simpa [hpkeV1] using h))
+  apply spec_mono (real_labeled_extract inst ralg (hX.on fun _ _ => True) salt suite label ikm (by simpa [hpkeV1] using h) trivial)
   intro r hr
   apply spec_mono (ref_labeled_extract alg hS rsuite rsalt rlabel rikm (by simp [hpkeV1, h2, h3, h4]; omega))
   intro s hs
@@ -311,8 +350,8 @@ theorem labeled_expand_refines {C P E1 E2 : Type}
   have hL' : len.val ≤ 65535 := by
     have : nhRef alg ≤ 64 := by cases alg <;> simp [nhRef]
     omega
-  apply spec_mono (real_labeled_expand inst ralg hE prk suite label info len hprk hL'
-    (by simpa [hpkeV1] using h))
+  apply spec_mono (real_labeled_expand inst ralg (hE.on fun _ _ => True) prk suite label info len hprk hL'
+    (by simpa [hpkeV1] using h) trivial)
   intro r hr
   apply spec_mono (ref_labeled_expand alg hS rsuite rprk rlabel rinfo len hL
     (by simp [hpkeV1, h2, h3, h4]; omega))

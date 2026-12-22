@@ -207,9 +207,12 @@ theorem ref_mode_label_base : Ref.hpke_mode_label .mode_base ⦃ s => s.b.val = 
 /-- Key-schedule context as the real code builds it (mode byte, then the two labeled
 extracts with salt `[0x00]`). -/
 theorem real_ksc {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
-    (self : Real.Hpke C P E1 E2) (hX : ExtractIsShared inst self.kdf_id) (hm : self.mode = .Base)
+    (self : Real.Hpke C P E1 E2) {D : Nat → Nat → Prop} (hX : ExtractIsSharedOn inst self.kdf_id D)
+    (hm : self.mode = .Base)
     (info psk_id suite : Slice U8)
-    (h : 100 + suite.val.length + info.val.length + psk_id.val.length ≤ Usize.max) :
+    (h : 100 + suite.val.length + info.val.length + psk_id.val.length ≤ Usize.max)
+    (hD1 : D 1 (hpkeV1.length + suite.val.length + lPskIdHash.length + psk_id.val.length))
+    (hD2 : D 1 (hpkeV1.length + suite.val.length + lInfoHash.length + info.val.length)) :
     Real.Hpke.key_schedule_context inst self info psk_id suite ⦃ r =>
       ∃ v, r = .Ok v ∧ v.val = [0#u8] ++
         (Shared.extract (kdfHash self.kdf_id) [0#u8] (hpkeV1 ++ suite.val ++ lPskIdHash ++ psk_id.val)).val ++
@@ -217,11 +220,13 @@ theorem real_ksc {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E
   unfold Real.Hpke.key_schedule_context
   simp only [lift, bind_ok]
   apply spec_bind (real_labeled_extract inst _ hX _ _ _ _
-    (by simp [str_psk_id_hash, lPskIdHash, hpkeV1]; omega)); intro r1 hr1
+    (by simp [str_psk_id_hash, lPskIdHash, hpkeV1]; omega)
+    (by convert hD1 using 2 <;> simp [Array.to_slice, str_psk_id_hash])); intro r1 hr1
   subst hr1
   simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
   apply spec_bind (real_labeled_extract inst _ hX _ _ _ _
-    (by simp [str_info_hash, lInfoHash, hpkeV1]; omega)); intro r2 hr2
+    (by simp [str_info_hash, lInfoHash, hpkeV1]; omega)
+    (by convert hD2 using 2 <;> simp [Array.to_slice, str_info_hash])); intro r2 hr2
   subst hr2
   simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok, hm]
   apply spec_bind (real_concat _ (by
@@ -284,14 +289,14 @@ theorem stdNh_le (d : Ref.hpke_kdf.KDF) (rd) (h : KdfIdRel d rd) : (stdNh rd).va
 /-- Output relation on the encryption context. The real context also carries a fresh
 `Hpke` value (with a new PRNG); the reference context has none. -/
 def CtxRel {C P E1 E2 : Type} (c : Real.Context C P E1 E2)
-    (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U32 × Ref.hacspec_lib.Seq U8) : Prop :=
+    (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8) : Prop :=
   c.key.val = t.1.b.val ∧ c.nonce.val = t.2.1.b.val ∧
   c.sequence_number.val = t.2.2.1.val ∧ c.exporter_secret.val = t.2.2.2.b.val
 
 /-- Output relation of the key schedule: both succeed, and the contexts agree. -/
 def KsRel {C P E1 E2 : Type}
     (r : core.result.Result (Real.Context C P E1 E2) Real.HpkeError)
-    (s : core.result.Result (Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U32 × Ref.hacspec_lib.Seq U8)
+    (s : core.result.Result (Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8)
       Ref.hpke_errors.HpkeError) : Prop :=
   ∃ c t, r = .Ok c ∧ s = .Ok t ∧ CtxRel c t
 
@@ -301,142 +306,4 @@ theorem kdf_sha256 {d rd} (hS : d = Ref.hpke_kdf.KDF.HKDF_SHA256) (h : KdfIdRel 
     rd = .HkdfSha256 := by
   subst hS; cases h; rfl
 
-theorem key_schedule_base_refines {C P E1 E2 : Type}
-    (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
-    (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base)
-    (hX : ExtractIsShared inst self.kdf_id) (hE : ExpandIsShared inst self.kdf_id)
-    (hL : LengthsStd inst) (hP : ∃ p, inst.prng = ok p)
-    (k : Ref.hpke_kem.KEM) (d : Ref.hpke_kdf.KDF) (a : Ref.hpke_aead.AEAD) (hS : d = .HKDF_SHA256)
-    (hk : KemRel k self.kem_id) (hd : KdfIdRel d self.kdf_id) (ha : AeadRel a self.aead_id)
-    (ss info psk psk_id : Slice U8) (rss rinfo rpsk rpsk_id : Ref.hacspec_lib.Seq U8)
-    (h1 : rss.b.val = ss.val) (h2 : rinfo.b.val = info.val)
-    (hpsk : psk.val = []) (hpsk_id : psk_id.val = [])
-    (hrpsk : rpsk.b.val = []) (hrpsk_id : rpsk_id.b.val = [])
-    (hinfo : 200 + info.val.length ≤ Usize.max) :
-    rel (Real.Hpke.key_schedule inst self ss info psk psk_id)
-        (Ref.KeySchedule (.mode_base, k, d, a) rss rinfo rpsk rpsk_id) KsRel := by
-  have hkdf : self.kdf_id = .HkdfSha256 := kdf_sha256 hS hd
-  have hNh : Shared.hashLen (kdfHash self.kdf_id) = 32 := by rw [hkdf]; rfl
-  unfold Real.Hpke.key_schedule Ref.KeySchedule
-  -- real: verify, ciphersuite, key-schedule context
-  apply rel_bind_left (real_verify_base inst self hm psk psk_id hpsk hpsk_id); intro r hr; subst hr
-  simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
-  apply rel_bind_left (real_ciphersuite inst self k d a hk hd ha); intro suite hsuite
-  have hsl : suite.val.length = 10 := by simp [hsuite, suiteBytes, hpkeStr, be16_length]
-  apply rel_bind_left (real_ksc inst self hX hm info psk_id (alloc.vec.Vec.deref suite)
-    (by simp [hsl, hpsk_id]; omega))
-  rintro r1 ⟨ksc, hr1, hksc⟩; subst hr1
-  simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
-  -- reference: verify, suite_id, labels, two extracts, context
-  apply rel_bind_right (ref_verify_base k d a rpsk rpsk_id hrpsk hrpsk_id); intro r hr; subst hr
-  simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
-  apply rel_bind_right (ref_suite_id .mode_base k d a); intro rs hrs
-  apply rel_bind_right ref_empty_bytes; intro re hre
-  apply rel_bind_right ref_psk_id_hash_label; intro l1 hl1
-  apply rel_bind_right (ref_labeled_extract d hS rs re l1 rpsk_id
-    (by simp [hrs, hl1, hrpsk_id, suiteBytes, hpkeStr, be16_length, lPskIdHash, hpkeV1]; scalar_tac))
-  intro x1 hx1; subst hx1
-  simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
-  apply rel_bind_right ref_info_hash_label; intro l2 hl2
-  apply rel_bind_right (ref_labeled_extract d hS rs re l2 rinfo
-    (by simp [hrs, hl2, h2, suiteBytes, hpkeStr, be16_length, lInfoHash, hpkeV1]; omega))
-  intro x2 hx2; subst hx2
-  simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
-  apply rel_bind_right ref_mode_label_base; intro ml hml
-  have hextR : ∀ (salt ikm : List U8), (Shared.extract (refHash d) salt ikm).val.length ≤ 64 := by
-    intro salt ikm; rw [Shared.extract_length]; cases d <;> simp [refHash, Shared.hashLen]
-  have hmax : (200 : Nat) ≤ Usize.max := by scalar_tac
-  apply rel_bind_right (ref_concat_owned _ _ (by
-    have := hextR re.b.val (hpkeV1 ++ rs.b.val ++ l1.b.val ++ rpsk_id.b.val)
-    simp only [hml, List.length_singleton]; omega)); intro c1 hc1
-  apply rel_bind_right (ref_concat_owned _ _ (by
-    have := hextR re.b.val (hpkeV1 ++ rs.b.val ++ l1.b.val ++ rpsk_id.b.val)
-    have := hextR re.b.val (hpkeV1 ++ rs.b.val ++ l2.b.val ++ rinfo.b.val)
-    simp only [hc1, hml, List.length_append, List.length_singleton]; omega)); intro c2 hc2
-  apply rel_bind_right ref_secret_label; intro l3 hl3
-  -- lockstep: the secret
-  apply rel_bind_left (real_labeled_extract inst _ hX ss _ _ psk
-    (by simp [hsl, str_secret, lSecret, hpsk, hpkeV1]; omega)); intro r2 hr2; subst hr2
-  simp only [core.result.Result.map_err, core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
-  apply rel_bind_right (ref_labeled_extract d hS rs rss l3 rpsk
-    (by simp [hrs, hl3, hrpsk, suiteBytes, hpkeStr, be16_length, lSecret, hpkeV1]; omega))
-  intro x3 hx3; subst hx3
-  simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
-  -- the facts that relate the two states at this point
-  have hk1 : refHash d = kdfHash self.kdf_id := hd.kdfRel
-  have hctx : c2.b.val = ksc.val := by
-    rw [hksc, hc2, hc1, hml, hre, hl1, hl2, hrpsk_id, hrs, h2, hk1, ← hsuite, hpsk_id,
-      Shared.extract_salt_zero, Shared.extract_salt_zero]
-    simp
-  have hprk : (Shared.extract (refHash d) rss.b.val (hpkeV1 ++ rs.b.val ++ l3.b.val ++ rpsk.b.val)).val =
-      (Shared.extract (kdfHash self.kdf_id) ss.val
-        (hpkeV1 ++ (alloc.vec.Vec.deref suite).val ++ (toStr "secret").val ++ psk.val)).val := by
-    rw [hk1, h1, hrs, hl3, str_secret, hrpsk, hpsk, deref_val, hsuite]
-  have hkscl : ksc.val.length ≤ 129 := by
-    have e1 := hextR [] (hpkeV1 ++ suiteBytes k d a ++ lPskIdHash ++ [])
-    have e2 := hextR [] (hpkeV1 ++ suiteBytes k d a ++ lInfoHash ++ info.val)
-    rw [← hctx, hc2, hc1, hml, hre, hl1, hl2, hrpsk_id, hrs, h2]
-    simp only [List.length_append, List.length_singleton]; omega
-  -- lockstep: key
-  rw [hL.1]; simp only [bind_ok]
-  apply rel_bind_left (real_labeled_expand inst _ hE _ _ _ _ _
-    (by rw [deref_val, Shared.extract_length]) (by cases self.aead_id <;> simp [stdNk]) (by simp [hsl, str_key, lKey, hpkeV1]; omega))
-  intro r4 hr4
-  apply rel_bind_right ref_key_label; intro l4 hl4
-  apply rel_bind_right (ref_Nk a _ ha); intro n4 hn4; subst hn4
-  apply rel_bind_right (ref_labeled_expand d hS rs _ l4 c2 _ (stdNk_le d _)
-    (by simp [hrs, hl4, hctx, suiteBytes, hpkeStr, be16_length, lKey, hpkeV1]; omega))
-  intro x4 hx4; subst hx4
-  simp only [deref_val, hsuite, hrs, hl4, str_key, hctx, hk1, h1, hl3, hrpsk, hpsk, str_secret] at hr4 ⊢
-  rcases hEk : Shared.expand (kdfHash self.kdf_id)
-      (Shared.extract (kdfHash self.kdf_id) ss.val (hpkeV1 ++ suiteBytes k d a ++ lSecret ++ [])).val
-      (be16 (UScalar.cast UScalarTy.U16 (stdNk self.aead_id)) ++ hpkeV1 ++ suiteBytes k d a ++ lKey ++ ksc.val)
-      (stdNk self.aead_id).val with _ | vk
-  · exact absurd hEk (Shared.expand_ne_none _ _ _ _ (by
-      rw [hNh]; cases self.aead_id <;> simp [stdNk]))
-  rw [hEk] at hr4; simp only at hr4; subst hr4
-  simp only [core.result.Result.map_err, core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
-  -- lockstep: base nonce
-  rw [hL.2.1]; simp only [bind_ok]
-  apply rel_bind_left (real_labeled_expand inst _ hE _ _ _ _ _
-    (by rw [deref_val, Shared.extract_length]) (by cases self.aead_id <;> simp [stdNn]) (by simp [hsl, str_base_nonce, lBaseNonce, hpkeV1]; omega))
-  intro r6 hr6
-  apply rel_bind_right ref_base_nonce_label; intro l5 hl5
-  apply rel_bind_right (ref_Nn a _ ha); intro n5 hn5; subst hn5
-  apply rel_bind_right (ref_labeled_expand d hS rs _ l5 c2 _ (stdNn_le d _)
-    (by simp [hrs, hl5, hctx, suiteBytes, hpkeStr, be16_length, lBaseNonce, hpkeV1]; omega))
-  intro x5 hx5; subst hx5
-  simp only [deref_val, hsuite, hrs, hl5, str_base_nonce, hctx, hk1, h1, hl3, hrpsk, hpsk, str_secret] at hr6 ⊢
-  rcases hEn : Shared.expand (kdfHash self.kdf_id)
-      (Shared.extract (kdfHash self.kdf_id) ss.val (hpkeV1 ++ suiteBytes k d a ++ lSecret ++ [])).val
-      (be16 (UScalar.cast UScalarTy.U16 (stdNn self.aead_id)) ++ hpkeV1 ++ suiteBytes k d a ++ lBaseNonce ++ ksc.val)
-      (stdNn self.aead_id).val with _ | vn
-  · exact absurd hEn (Shared.expand_ne_none _ _ _ _ (by
-      rw [hNh]; cases self.aead_id <;> simp [stdNn]))
-  rw [hEn] at hr6; simp only at hr6; subst hr6
-  simp only [core.result.Result.map_err, core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
-  -- lockstep: exporter secret
-  rw [hL.2.2]; simp only [bind_ok]
-  apply rel_bind_left (real_labeled_expand inst _ hE _ _ _ _ _
-    (by rw [deref_val, Shared.extract_length]) (by cases self.kdf_id <;> simp [stdNh]) (by simp [hsl, str_exp, lExp, hpkeV1]; omega))
-  intro r8 hr8
-  apply rel_bind_right ref_exp_label; intro l6 hl6
-  apply rel_bind_right (ref_Nh d _ hd); intro n6 hn6; subst hn6
-  apply rel_bind_right (ref_labeled_expand d hS rs _ l6 c2 _ (stdNh_le d _ hd)
-    (by simp [hrs, hl6, hctx, suiteBytes, hpkeStr, be16_length, lExp, hpkeV1]; omega))
-  intro x6 hx6; subst hx6
-  simp only [deref_val, hsuite, hrs, hl6, str_exp, hctx, hk1, h1, hl3, hrpsk, hpsk, str_secret] at hr8 ⊢
-  rcases hEe : Shared.expand (kdfHash self.kdf_id)
-      (Shared.extract (kdfHash self.kdf_id) ss.val (hpkeV1 ++ suiteBytes k d a ++ lSecret ++ [])).val
-      (be16 (UScalar.cast UScalarTy.U16 (stdNh self.kdf_id)) ++ hpkeV1 ++ suiteBytes k d a ++ lExp ++ ksc.val)
-      (stdNh self.kdf_id).val with _ | ve
-  · exact absurd hEe (Shared.expand_ne_none _ _ _ _ (by
-      rw [hNh]; cases self.kdf_id <;> simp [stdNh]))
-  rw [hEe] at hr8; simp only at hr8; subst hr8
-  simp only [core.result.Result.map_err, core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
-  -- the real side clones the configuration (fresh PRNG); nothing on the reference side
-  obtain ⟨p, hp⟩ := hP
-  simp only [Real.Hpke.Insts.CoreCloneClone.clone, hp, bind_ok]
-  apply rel_ok
-  exact ⟨_, _, rfl, rfl, rfl, rfl, rfl, rfl⟩
 end Sim

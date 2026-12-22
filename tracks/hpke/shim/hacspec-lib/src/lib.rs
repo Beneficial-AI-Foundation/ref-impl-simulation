@@ -1,7 +1,7 @@
 //! Plain-Rust stand-in for the subset of `hacspec_lib` used by hpke-spec.
 //! Secret integers are public machine integers. `Seq<T>` wraps a `Vec<T>`.
-//! No traits beyond `Clone`, `Index`, `IndexMut`, `BitXor`, so that
-//! Charon/Aeneas accept it.
+//! No traits beyond `Clone`, `Index`, `IndexMut`, `BitXor` and the one-method
+//! `Equal`, so that Charon/Aeneas accept it.
 #![allow(non_snake_case)]
 extern crate alloc;
 pub use alloc::vec::Vec;
@@ -10,6 +10,7 @@ pub use core::ops::{BitXor, Index, IndexMut};
 pub type U8 = u8;
 pub type U16 = u16;
 pub type U32 = u32;
+pub type U64 = u64;
 pub fn U8(x: u8) -> u8 {
     x
 }
@@ -18,6 +19,20 @@ pub fn U16(x: u16) -> u16 {
 }
 pub fn U32(x: u32) -> u32 {
     x
+}
+pub fn U64(x: u64) -> u64 {
+    x
+}
+
+/// Equality on secret integers. In hacspec it is constant time. Here it is `==`.
+pub trait Equal {
+    fn equal(self, other: Self) -> bool;
+}
+
+impl Equal for u8 {
+    fn equal(self, other: u8) -> bool {
+        self == other
+    }
 }
 
 #[derive(Clone, PartialEq, Debug, Default)]
@@ -100,6 +115,19 @@ pub fn U16_to_be_bytes(x: u16) -> Seq<u8> {
 
 pub fn U32_to_be_bytes(x: u32) -> Seq<u8> {
     let mut b = Vec::new();
+    b.push((x >> 24) as u8);
+    b.push((x >> 16) as u8);
+    b.push((x >> 8) as u8);
+    b.push(x as u8);
+    Seq { b }
+}
+
+pub fn U64_to_be_bytes(x: u64) -> Seq<u8> {
+    let mut b = Vec::new();
+    b.push((x >> 56) as u8);
+    b.push((x >> 48) as u8);
+    b.push((x >> 40) as u8);
+    b.push((x >> 32) as u8);
     b.push((x >> 24) as u8);
     b.push((x >> 16) as u8);
     b.push((x >> 8) as u8);
