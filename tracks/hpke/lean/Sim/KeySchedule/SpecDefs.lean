@@ -1,11 +1,22 @@
 /-
+Copyright (c) 2026 Beneficial AI Foundation. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Beneficial AI Foundation
+-/
+
+module
+
+public import Sim.KeySchedule.Defs
+public import Sim.RefPure
+
+/-!
+# Key schedule: spec definitions
+
 Definitions that the statements of the key schedule halves use: the spec identifiers of
 both configurations and the spec contexts `realCtx` and `refCtx`. This module proves
 nothing, so a `lake comparator` challenge can import it.
 -/
-module
-public import Sim.KeySchedule.Defs
-public import Sim.RefPure
+
 @[expose] public section
 open Aeneas Aeneas.Std Result WP
 

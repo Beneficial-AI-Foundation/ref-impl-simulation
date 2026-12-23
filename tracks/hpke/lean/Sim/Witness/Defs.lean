@@ -1,10 +1,21 @@
 /-
+Copyright (c) 2026 Beneficial AI Foundation. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Beneficial AI Foundation
+-/
+
+module
+
+public import Sim.KeySchedule.SpecDefs
+public import Sim.Provider
+
+/-!
+# Witness provider: definitions
+
 The witness provider and the inputs that the statements of `Sim/Witness/Proofs.lean` use. This
 module proves nothing, so a `lake comparator` challenge can import it.
 -/
-module
-public import Sim.KeySchedule.SpecDefs
-public import Sim.Provider
+
 @[expose] public section
 open Aeneas Aeneas.Std Result
 
@@ -13,7 +24,9 @@ open Real.hpke_rs_crypto
 
 def errInst : core.error.Error Unit := ⟨⟨fun _ _ => fail .panic⟩, ⟨fun _ _ => fail .panic⟩⟩
 
-/-- The generator: it writes `rand` into the buffer. -/
+/-- A generator whose `try_fill_bytes` returns `Ok` with `rand` as the filled buffer, whatever
+the input buffer, and keeps the state. It panics if `|rand| > Usize.max`. Its other methods
+panic. -/
 def tryRng0 (rand : List U8) : Real.rand_core.TryRng Unit Never :=
   { coreerrorErrorInst := ⟨⟨fun _ _ => fail .panic⟩, ⟨fun _ _ => fail .panic⟩⟩,
     try_next_u32 := fun _ => fail .panic, try_next_u64 := fun _ => fail .panic,
@@ -43,7 +56,9 @@ def pkModel (sk : Slice U8) : core.result.Result (alloc.vec.Vec U8) error.Error 
   if hs : sk.val.length = 32 then .Ok (vec32 (Shared.x25519 ⟨sk.val, hs⟩ Shared.x25519Base))
   else .Err .KemInvalidSecretKey
 
-/-- AES-128-GCM seal with the shared model. The other algorithms fail. -/
+/-- AES-128-GCM seal with the shared model. It returns an error when the model returns `none`
+or the ciphertext is longer than `Usize.max`. The other algorithms return the error
+`UnknownAeadAlgorithm`. -/
 def sealModel (a : types.AeadAlgorithm) (key nonce aad pt : Slice U8) :
     core.result.Result (alloc.vec.Vec U8) error.Error :=
   match a with
@@ -54,7 +69,9 @@ def sealModel (a : types.AeadAlgorithm) (key nonce aad pt : Slice U8) :
     | none => .Err .AeadInvalidNonce
   | _ => .Err .UnknownAeadAlgorithm
 
-/-- AES-128-GCM open with the shared model. The other algorithms fail. -/
+/-- AES-128-GCM open with the shared model. It returns an error when the model returns `none`
+or the plaintext is longer than `Usize.max`. The other algorithms return the error
+`UnknownAeadAlgorithm`. -/
 def openModel (a : types.AeadAlgorithm) (key nonce aad ct : Slice U8) :
     core.result.Result (alloc.vec.Vec U8) error.Error :=
   match a with
@@ -65,8 +82,14 @@ def openModel (a : types.AeadAlgorithm) (key nonce aad ct : Slice U8) :
     | none => .Err .AeadOpenError
   | _ => .Err .UnknownAeadAlgorithm
 
-/-- A provider whose HKDF, X25519 and AES-128-GCM are the shared models, and whose PRNG
-yields `rand`. -/
+/-- A provider built on the shared models.
+
+* Its HKDF, X25519 and AES-128-GCM are the shared models.
+* Its key, nonce and digest lengths are the RFC 9180 values.
+* Its `prng` returns `ok`.
+* Its generator yields `rand` when `|rand| ≤ Usize.max`.
+
+Its other methods, and `dh` and `secret_to_public` for the other KEMs, panic. -/
 def instR (rand : List U8) : HpkeCrypto Unit Unit Unit Unit where
   corefmtDebugInst := ⟨fun _ _ => fail .panic⟩
   rand_coreCryptoRngInst :=

@@ -1,12 +1,23 @@
 /-
+Copyright (c) 2026 Beneficial AI Foundation. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Beneficial AI Foundation
+-/
+
+module
+
+public import Sim.DhKem.Proofs
+public import Sim.Setup.Defs
+
+/-!
+# Setup: proofs
+
 The base-mode setup of each program against `Sim.RefPure.setupBaseS` and
 `Sim.RefPure.setupBaseR`: one unary theorem per side. Each half joins the DHKEM half and
 the key schedule half of the same side. The relational theorems follow as corollaries
 through `rel_of_specs`.
 -/
-module
-public import Sim.DhKem.Proofs
-public import Sim.Setup.Defs
+
 @[expose] public section
 open Aeneas Aeneas.Std Result WP
 set_option linter.unusedSimpArgs false
@@ -16,6 +27,8 @@ open Sim.RefPure
 
 /-! ### Reference-side closed forms -/
 
+/-- The reference `default_psk` succeeds and returns the empty byte sequence. This is the `psk`
+of the base mode in RFC 9180. -/
 theorem ref_default_psk : Ref.default_psk ⦃ s => s.b.val = [] ⦄ := by
   unfold Ref.default_psk Ref.hacspec_lib.Seq.new
   simp only [bind_ok]
@@ -23,6 +36,8 @@ theorem ref_default_psk : Ref.default_psk ⦃ s => s.b.val = [] ⦄ := by
   intro v hv
   simp [hv.1]
 
+/-- The reference `default_psk_id` succeeds and returns the empty byte sequence. This is the
+`psk_id` of the base mode in RFC 9180. -/
 theorem ref_default_psk_id : Ref.default_psk_id ⦃ s => s.b.val = [] ⦄ := by
   unfold Ref.default_psk_id Ref.hacspec_lib.Seq.new
   simp only [bind_ok]
@@ -32,9 +47,18 @@ theorem ref_default_psk_id : Ref.default_psk_id ⦃ s => s.b.val = [] ⦄ := by
 
 /-! ### Reference half -/
 
-/-- The reference `SetupBaseS` for DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and the AEAD `a`
-computes `setupBaseS`, with the randomness `rrand` as the input keying material of
-`DeriveKeyPair`. -/
+/-- The reference sender setup `SetupBaseS` agrees with `setupBaseS`.
+
+Premises:
+* Lengths: `pkR` has 32 bytes, `19 + |rrand| ≤ Usize.max` and `200 + |info| ≤ Usize.max`.
+
+Conclusion: the reference `SetupBaseS` in base mode for DHKEM(X25519, HKDF-SHA256),
+HKDF-SHA256 and the AEAD `a` agrees with `setupBaseS (refAead a) pkR info rrand`.
+* When that is `some (enc, x)`, it returns `Ok (enc', ctx)` with the bytes of `enc` and
+  `refCtx ctx = x`.
+* When it is `none`, it returns an error.
+
+The randomness `rrand` is the input keying material of `DeriveKeyPair`. -/
 theorem ref_setup_base_s_spec (a : Ref.hpke_aead.AEAD) (rpkR rinfo rrand : Ref.hacspec_lib.Seq U8)
     (hpk : rpkR.b.val.length = 32) (hrand : 19 + rrand.b.val.length ≤ Usize.max)
     (hinfo : 200 + rinfo.b.val.length ≤ Usize.max) :
@@ -63,8 +87,15 @@ theorem ref_setup_base_s_spec (a : Ref.hpke_aead.AEAD) (rpkR rinfo rrand : Ref.h
     refine ⟨_, rfl, h2, ?_⟩
     rw [ht, h1]; rfl
 
-/-- The reference `SetupBaseR` for DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and the AEAD `a`
-computes `setupBaseR`. -/
+/-- The reference receiver setup `SetupBaseR` agrees with `setupBaseR`.
+
+Premises:
+* Lengths: `enc` and `skR` have 32 bytes and `200 + |info| ≤ Usize.max`.
+
+Conclusion: the reference `SetupBaseR` in base mode for DHKEM(X25519, HKDF-SHA256),
+HKDF-SHA256 and the AEAD `a` agrees with `setupBaseR (refAead a) enc skR info`.
+* When that is `some x`, it returns `Ok ctx` with `refCtx ctx = x`.
+* When it is `none`, it returns an error. -/
 theorem ref_setup_base_r_spec (a : Ref.hpke_aead.AEAD) (renc rskR rinfo : Ref.hacspec_lib.Seq U8)
     (henc : renc.b.val.length = 32) (hsk : rskR.b.val.length = 32)
     (hinfo : 200 + rinfo.b.val.length ≤ Usize.max) :
@@ -100,7 +131,9 @@ theorem real_from_error (e : Real.hpke_rs_crypto.error.Error) :
   cases e <;> simp [Real.HpkeError.Insts.CoreConvertFromError.from,
     alloc.string.ToString.Blanket.to_string]
 
-/-- `Hpke::clone` keeps the mode and the algorithms, and draws a new PRNG. -/
+/-- If `inst.prng` returns `ok`, then `Hpke::clone` returns a value with the mode and the KEM,
+KDF and AEAD identifiers of `self`. Its PRNG is a new one from `inst.prng`. The statement says
+nothing about it. -/
 theorem real_clone {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (hP : ∃ p, inst.prng = ok p) (self : Real.Hpke C P E1 E2) :
     Real.Hpke.Insts.CoreCloneClone.clone inst self ⦃ h =>
@@ -111,6 +144,7 @@ theorem real_clone {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P
   rw [hp]
   simp
 
+/-- The real `unwrap_or_default` on `none` succeeds and returns the empty byte slice. -/
 theorem real_unwrap_none :
     core.option.Option.unwrap_or_default (Real.Shared0Slice.Insts.CoreDefaultDefault U8) none
       ⦃ s => s.val = [] ⦄ := by
@@ -120,9 +154,21 @@ theorem real_unwrap_none :
 
 /-! ### Real half -/
 
-/-- The real `setup_sender` in base mode, for DHKEM(X25519, HKDF-SHA256) and HKDF-SHA256,
-computes `setupBaseS`, with the 32 bytes `rand` of the generator as the input keying
-material. The context keeps the mode and the algorithms of `self`. -/
+/-- The hpke-rs sender setup `setup_sender` agrees with `setupBaseS`.
+
+Premises:
+* Suite: `self` is in base mode with DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and any AEAD.
+* Provider: `inst` satisfies `SetupSpec`. Its generator yields the 32 bytes `rand` from
+  `self.prng`.
+* Lengths: `pkR` has 32 bytes, `200 + |info| ≤ Usize.max` and `|info| ≤ maxInfoLen`.
+
+Conclusion: hpke-rs `setup_sender` with the optional arguments `none` agrees with
+`setupBaseS (realAead self.aead_id) pkR info rand`.
+* When that is `some (enc, x)`, it returns `Ok (enc', ctx)` with the bytes of `enc` and
+  `realCtx ctx = x`.
+* When it is `none`, it returns an error.
+
+The context `ctx` keeps the mode and the KEM, KDF and AEAD of `self`. -/
 theorem real_setup_sender_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
     (hkdf : self.kdf_id = .HkdfSha256) (hS : SetupSpec inst)
@@ -172,8 +218,20 @@ theorem real_setup_sender_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.Hp
     · rw [hcd, hhd, h1d]
     · rw [hca, hha, h1a]
 
-/-- The real `setup_receiver` in base mode, for DHKEM(X25519, HKDF-SHA256) and HKDF-SHA256,
-computes `setupBaseR`. The context keeps the mode and the algorithms of `self`. -/
+/-- The hpke-rs receiver setup `setup_receiver` agrees with `setupBaseR`.
+
+Premises:
+* Suite: `self` is in base mode with DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and any AEAD.
+* Provider: `inst` satisfies `SetupSpec`.
+* Lengths: `enc` and `skR` have 32 bytes, `200 + |info| ≤ Usize.max` and
+  `|info| ≤ maxInfoLen`.
+
+Conclusion: hpke-rs `setup_receiver` with the optional arguments `none` agrees with
+`setupBaseR (realAead self.aead_id) enc skR info`.
+* When that is `some x`, it returns `Ok ctx` with `realCtx ctx = x`.
+* When it is `none`, it returns an error.
+
+The context `ctx` keeps the mode and the KEM, KDF and AEAD of `self`. -/
 theorem real_setup_receiver_spec {C P E1 E2 : Type}
     (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
@@ -223,10 +281,20 @@ theorem real_setup_receiver_spec {C P E1 E2 : Type}
 
 /-! ### The relational setup theorems, as corollaries -/
 
-/-- Sender setup in base mode: hpke-rs `setup_sender` and hpke-spec `SetupBaseS` both return
-the same `enc` and contexts that satisfy `CtxRel`, or both return an error. The reference
-randomness is the 32-byte output `rand` of the real generator. A corollary of
-`real_setup_sender_spec` and `ref_setup_base_s_spec`. -/
+/-- Sender setup in base mode.
+
+Premises:
+* Suite: `self` uses DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and any AEAD. The reference
+  AEAD `a` satisfies `AeadRel a self.aead_id`.
+* Provider: `inst` satisfies `SetupSpec`. Its generator yields the 32 bytes `rand` from
+  `self.prng`.
+* Inputs: both sides get the same `pkR` and `info`, and no PSK, no PSK id and no sender key
+  (`none`). The reference randomness is `rand`.
+* Lengths: `|pkR| = 32`, `200 + |info| ≤ Usize.max` and `|info| ≤ maxInfoLen`.
+
+Conclusion: hpke-rs `setup_sender` and hpke-spec `SetupBaseS` both return, and their results
+satisfy `SetupSRel`: the same `enc` and contexts that satisfy `CtxRel`, or an error on both
+sides. -/
 theorem setup_sender_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
     (hkdf : self.kdf_id = .HkdfSha256) (hS : SetupSpec inst)
@@ -258,9 +326,18 @@ theorem setup_sender_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.Hpke
     obtain ⟨x, hx, hx1, hx2, -⟩ := hr; obtain ⟨y, hy, hy1, hy2⟩ := hs
     exact Or.inl ⟨x, y, hx, hy, hx1.trans hy1.symm, CtxRel.of_eq (hx2.trans hy2.symm)⟩
 
-/-- Receiver setup in base mode: hpke-rs `setup_receiver` and hpke-spec `SetupBaseR` both
-return contexts that satisfy `CtxRel`, or both return an error. A corollary of
-`real_setup_receiver_spec` and `ref_setup_base_r_spec`. -/
+/-- Receiver setup in base mode.
+
+Premises:
+* Suite: `self` uses DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and any AEAD. The reference
+  AEAD `a` satisfies `AeadRel a self.aead_id`.
+* Provider: `inst` satisfies `SetupSpec`.
+* Inputs: both sides get the same `enc`, `skR` and `info`, and no PSK, no PSK id and no
+  sender key (`none`).
+* Lengths: `|enc| = 32`, `|skR| = 32`, `200 + |info| ≤ Usize.max` and `|info| ≤ maxInfoLen`.
+
+Conclusion: hpke-rs `setup_receiver` and hpke-spec `SetupBaseR` both return, and their results
+satisfy `SetupRRel`: contexts that satisfy `CtxRel`, or an error on both sides. -/
 theorem setup_receiver_refines {C P E1 E2 : Type}
     (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)

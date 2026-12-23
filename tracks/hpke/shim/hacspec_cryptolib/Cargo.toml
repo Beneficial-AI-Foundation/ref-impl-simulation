@@ -8,3 +8,16 @@ path = "src/cryptolib.rs"
 
 [dependencies]
 hacspec-lib = { path = "../hacspec-lib" }
+
+# Real primitives for the known-answer tests of hpke-spec. Off by default: then every
+# primitive is `unimplemented!()`, and Charon treats it as opaque.
+x25519-dalek = { version = "=2.0.1", features = ["static_secrets"], optional = true }
+p256 = { version = "=0.13.2", features = ["arithmetic"], optional = true }
+hmac = { version = "=0.12.1", optional = true }
+sha2 = { version = "0.10", optional = true }
+aes-gcm = { version = "=0.10.3", optional = true }
+chacha20poly1305 = { version = "=0.10.1", optional = true }
+
+[features]
+kat = ["hacspec-lib/kat", "dep:x25519-dalek", "dep:p256", "dep:hmac", "dep:sha2", "dep:aes-gcm",
+       "dep:chacha20poly1305"]

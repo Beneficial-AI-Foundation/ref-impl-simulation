@@ -6,3 +6,8 @@ edition = "2021"
 [lib]
 name = "hacspec_lib"
 path = "src/lib.rs"
+
+[features]
+# Test helpers for the known-answer tests of hpke-spec. Off by default, so the extraction
+# build and the translation do not see them.
+kat = []

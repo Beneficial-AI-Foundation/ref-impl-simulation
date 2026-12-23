@@ -145,3 +145,50 @@ macro_rules! byte_seq {
 pub fn byte_vec(xs: &[u8]) -> Vec<u8> {
     xs.to_vec()
 }
+
+/// Test helpers of the original `hacspec_lib` that the hpke-spec tests use. They exist only
+/// with the `kat` feature, which only the test build enables.
+#[cfg(feature = "kat")]
+pub use kat::Declassify;
+
+#[cfg(feature = "kat")]
+mod kat {
+    use super::*;
+
+    impl Seq<u8> {
+        /// The bytes of the hex string `s`. Panics on an odd length or a non-hex digit.
+        pub fn from_hex(s: &str) -> Seq<u8> {
+            let d: Vec<u8> = s
+                .chars()
+                .map(|c| c.to_digit(16).expect("bad hex digit") as u8)
+                .collect();
+            assert!(d.len() % 2 == 0, "odd hex length");
+            Seq { b: d.chunks(2).map(|p| p[0] * 16 + p[1]).collect() }
+        }
+    }
+
+    impl<T> Seq<T> {
+        pub fn iter(&self) -> core::slice::Iter<'_, T> {
+            self.b.iter()
+        }
+    }
+
+    /// A secret integer as a public one. Both are machine integers in this shim.
+    pub trait Declassify {
+        fn declassify(self) -> u8;
+    }
+
+    impl Declassify for u8 {
+        fn declassify(self) -> u8 {
+            self
+        }
+    }
+
+    /// `assert_secret_seq_eq!(a, b, T)` asserts that the sequences `a` and `b` are equal.
+    #[macro_export]
+    macro_rules! assert_secret_seq_eq {
+        ($a:expr, $b:expr, $t:ty) => {
+            assert_eq!($a.b, $b.b)
+        };
+    }
+}

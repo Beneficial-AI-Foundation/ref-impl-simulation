@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace Ref
 
 /-- [hacspec_cryptolib::NamedGroup]
-    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs', lines 15:0-15:19
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs', lines 16:0-16:19
     Name pattern: [hacspec_cryptolib::NamedGroup]
     Visibility: public -/
 @[discriminant isize, rust_type "hacspec_cryptolib::NamedGroup"]
@@ -33,7 +33,7 @@ inductive hacspec_cryptolib.NamedGroup where
 | Secp521r1 : hacspec_cryptolib.NamedGroup
 
 /-- [hacspec_cryptolib::HashAlgorithm]
-    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs', lines 24:0-24:22
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs', lines 25:0-25:22
     Name pattern: [hacspec_cryptolib::HashAlgorithm]
     Visibility: public -/
 @[discriminant isize, rust_type "hacspec_cryptolib::HashAlgorithm"]
@@ -43,7 +43,7 @@ inductive hacspec_cryptolib.HashAlgorithm where
 | SHA512 : hacspec_cryptolib.HashAlgorithm
 
 /-- [hacspec_cryptolib::AeadAlgorithm]
-    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs', lines 31:0-31:22
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs', lines 32:0-32:22
     Name pattern: [hacspec_cryptolib::AeadAlgorithm]
     Visibility: public -/
 @[discriminant isize, rust_type "hacspec_cryptolib::AeadAlgorithm"]

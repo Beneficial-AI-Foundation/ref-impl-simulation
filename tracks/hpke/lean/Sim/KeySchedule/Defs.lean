@@ -1,10 +1,21 @@
 /-
+Copyright (c) 2026 Beneficial AI Foundation. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Beneficial AI Foundation
+-/
+
+module
+
+public import Sim.Kdf.Defs
+
+/-!
+# Key schedule: definitions
+
 Definitions that the statements of the key schedule theorems use: the configuration
 relations, the length premise `LengthsStd` and the output relations `CtxRel` and `KsRel`.
 This module proves nothing, so a `lake comparator` challenge can import it.
 -/
-module
-public import Sim.Kdf.Defs
+
 @[expose] public section
 open Aeneas Aeneas.Std Result WP
 
@@ -43,20 +54,26 @@ def stdNh : Real.hpke_rs_crypto.types.KdfAlgorithm → Usize
   | .HkdfSha384 => 48#usize
   | .HkdfSha512 => 64#usize
 
-/-- The provider uses the RFC 9180 lengths (the trait's default methods). -/
+/-- The provider returns the RFC 9180 lengths for every algorithm: `aead_key_length` returns
+`Nk = stdNk`, `aead_nonce_length` returns `Nn = stdNn`, and `kdf_digest_length` returns
+`Nh = stdNh`. For the export-only AEAD, where RFC 9180 gives no `Nk` and `Nn`, both are 0.
+These are the default methods of the `HpkeCrypto` trait. -/
 def LengthsStd {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2) : Prop :=
   (∀ a, inst.aead_key_length a = ok (stdNk a)) ∧
   (∀ a, inst.aead_nonce_length a = ok (stdNn a)) ∧
   (∀ d, inst.kdf_digest_length d = ok (stdNh d))
 
-/-- Output relation on the encryption context. The real context also carries a fresh
-`Hpke` value (with a new PRNG); the reference context has none. -/
+/-- The real context `c` and the reference context `t = (key, base_nonce, seq, exporter_secret)`
+have the same key, base nonce, sequence number and exporter secret. The real context also
+carries an `Hpke` value with a new PRNG. The reference context has no such field, and the
+relation ignores it. -/
 def CtxRel {C P E1 E2 : Type} (c : Real.Context C P E1 E2)
     (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8) : Prop :=
   c.key.val = t.1.b.val ∧ c.nonce.val = t.2.1.b.val ∧
   c.sequence_number.val = t.2.2.1.val ∧ c.exporter_secret.val = t.2.2.2.b.val
 
-/-- Output relation of the key schedule: both succeed, and the contexts agree. -/
+/-- Output relation of the key schedule: both sides return `Ok`, and the two contexts satisfy
+`CtxRel`. -/
 def KsRel {C P E1 E2 : Type}
     (r : core.result.Result (Real.Context C P E1 E2) Real.HpkeError)
     (s : core.result.Result (Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8)
