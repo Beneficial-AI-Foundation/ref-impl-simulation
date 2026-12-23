@@ -21,8 +21,8 @@ set_option maxHeartbeats 200000
 set_option maxRecDepth 2048
 open Real
 
-/-- Aeneas models `core::fmt::Arguments` as `Unit`, so `format!` output carries no information.
-We model it as total, returning one unspecified string. -/
+/-- One unspecified string: the value of every `format!` and `to_string` call. Aeneas models
+`core::fmt::Arguments` as `Unit`, so the output of `format!` cannot depend on its arguments. -/
 opaque Real.fmtString : String
 /-- A list as a `Vec`. It panics if the length exceeds `Usize.max`. -/
 def Real.vecOfList {T : Type} (l : List T) : Result (alloc.vec.Vec T) :=
@@ -225,9 +225,9 @@ axiom alloc.string.String.Insts.CoreOpsDerefDerefStr.deref
     Name pattern: [alloc::string::{alloc::string::ToString<@T>}::to_string]
     Visibility: public -/
 @[rust_fun "alloc::string::{alloc::string::ToString<@T>}::to_string"]
--- Model: total for every `Display` instance, one unspecified string, as for `format!`.
--- In Rust, `to_string` panics only if `Display::fmt` fails. On the seal and open path the
--- only instance is `Str`, whose `fmt` does not fail.
+-- Model: for every `Display` instance, the call returns the unspecified string
+-- `Real.fmtString`, as `format!` does. In Rust, `to_string` panics only if `Display::fmt`
+-- fails. On the seal and open path the only instance is `Str`, whose `fmt` does not fail.
 def alloc.string.ToString.Blanket.to_string
   {T : Type} (corefmtDisplayInst : core.fmt.Display T) (_ : T) : Result String :=
   ok Real.fmtString

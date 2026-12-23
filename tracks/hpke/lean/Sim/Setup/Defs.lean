@@ -1,10 +1,21 @@
 /-
+Copyright (c) 2026 Beneficial AI Foundation. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Beneficial AI Foundation
+-/
+
+module
+
+public import Sim.DhKem.Defs
+
+/-!
+# Setup: definitions
+
 Definitions that the statements of the setup halves use: the output relations of the
 sender setup and of the receiver setup. This module proves nothing, so a `lake comparator`
 challenge can import it.
 -/
-module
-public import Sim.DhKem.Defs
+
 @[expose] public section
 open Aeneas Aeneas.Std Result WP
 

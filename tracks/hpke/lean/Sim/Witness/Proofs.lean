@@ -1,27 +1,43 @@
 /-
-The provider premises can hold together. `instR rand` is a provider that computes HKDF,
-X25519 and AES-128-GCM with the shared models, has the RFC lengths, and has a PRNG that
-yields `rand`. It meets `ProviderSpec` for AES-128-GCM on every AEAD domain, and
-`RngYields` for every 32-byte `rand`. It fails on the other operations. With it, the key schedule
-theorems apply to the suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-128-GCM.
+Copyright (c) 2026 Beneficial AI Foundation. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Beneficial AI Foundation
 -/
+
 module
+
 public import Sim.KeySchedule.Proofs
 public import Sim.Provider
 public import Sim.Witness.Defs
+
+/-!
+# Witness provider: proofs
+
+The provider premises can hold together. `instR rand` is a provider that computes HKDF,
+X25519 and AES-128-GCM with the shared models, has the RFC lengths, and has a PRNG that
+yields `rand` when `|rand| ≤ Usize.max`. It meets `ProviderSpec` for AES-128-GCM on every
+AEAD domain, and `RngYields` for every 32-byte `rand`. It fails on the other operations.
+With it, the key schedule theorems apply to the suite DHKEM(X25519, HKDF-SHA256),
+HKDF-SHA256, AES-128-GCM.
+-/
+
 @[expose] public section
 open Aeneas Aeneas.Std Result
 
 namespace Sim.Witness
 open Real.hpke_rs_crypto
 
+/-- `inst`, the witness provider with 32 zero bytes of randomness, meets `ExtractIsShared` for
+HKDF-SHA256. -/
 theorem hX : ExtractIsShared inst .HkdfSha256 := fun _ _ => rfl
 
+/-- `inst` meets `ExpandIsShared` for HKDF-SHA256. -/
 theorem hE : ExpandIsShared inst .HkdfSha256 := by
   intro prk info len _
   refine ⟨_, rfl, ?_⟩
   cases Shared.expand (kdfHash .HkdfSha256) prk.val info.val len.val <;> simp
 
+/-- `inst` meets `LengthsStd`, the key, nonce and digest lengths of RFC 9180. -/
 theorem hL : LengthsStd inst := ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl⟩
 
 /-- `instR rand` meets the provider premises of base mode for AES-128-GCM, on every AEAD
@@ -67,11 +83,15 @@ theorem rngYields (rand : List U8) (h : rand.length = 32) : RngYields (instR ran
   have : rand.length ≤ Usize.max := by rw [h]; scalar_tac
   exact ⟨(), Slice.from rand this, by simp [instR, tryRng0, this], by simp⟩
 
+/-- The slice `emptyS` has no bytes. -/
 theorem eS : emptyS.val = [] := Sim.empty_to_slice_val
+/-- The reference byte sequence `emptyR` has no bytes. -/
 theorem eR : emptyR.b.val = [] := by
   simp [emptyR, alloc.vec.Vec.new, alloc.vec.Vec.val, alloc.vec.Vec.from]
 
-/-- The key schedule theorem, applied to `inst` and empty inputs. -/
+/-- With the provider `inst`, the suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-128-GCM
+of `self0`, and an empty shared secret, info, PSK and PSK id, hpke-rs `key_schedule` and
+hpke-spec `KeySchedule` both return `Ok` with contexts that satisfy `CtxRel`. -/
 theorem key_schedule_instance :
     rel (Real.Hpke.key_schedule inst self0 emptyS emptyS emptyS emptyS)
       (Ref.KeySchedule (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, .AES_128_GCM)
@@ -81,8 +101,16 @@ theorem key_schedule_instance :
     emptyS emptyS emptyS emptyS emptyR emptyR emptyR emptyR
     (by rw [eR, eS]) (by rw [eR, eS]) eS eS eR eR (by rw [eS]; scalar_tac)
 
-/-- The real half of the key schedule, applied to `instR rand` and empty inputs, with the
-premises taken from `providerSpec`. -/
+/-- hpke-rs `key_schedule` with the provider `instR rand` returns `Ok`, for every `rand`.
+
+Inputs: the provider `instR rand`, the suite of `self0`, and an empty shared secret, info, PSK
+and PSK id.
+
+Conclusion: hpke-rs `key_schedule` returns `Ok c`. For the suite
+`s = DHKEM(X25519), AES-128-GCM`, the context `c` has these properties:
+* It satisfies `realCtx c = keyScheduleBase s [] []`.
+* It is well formed for `s`.
+* It carries the mode `Base` and the KEM, KDF and AEAD of `self0`. -/
 theorem real_key_schedule_instance (rand : List U8) :
     Real.Hpke.key_schedule (instR rand) self0 emptyS emptyS emptyS emptyS ⦃ r =>
       ∃ c, r = .Ok c ∧

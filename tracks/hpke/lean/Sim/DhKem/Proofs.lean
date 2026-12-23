@@ -1,12 +1,23 @@
 /-
+Copyright (c) 2026 Beneficial AI Foundation. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Beneficial AI Foundation
+-/
+
+module
+
+public import Sim.KeySchedule.Proofs
+public import Sim.DhKem.Defs
+import all Aeneas.Std.String
+
+/-!
+# DHKEM: proofs
+
 DHKEM(X25519, HKDF-SHA256) of each program against `Sim.RefPure.encap` and
 `Sim.RefPure.decap`: one unary theorem per side. The relational theorems follow as
 corollaries through `rel_of_specs`.
 -/
-module
-public import Sim.KeySchedule.Proofs
-public import Sim.DhKem.Defs
-import all Aeneas.Std.String
+
 @[expose] public section
 open Aeneas Aeneas.Std Result WP
 set_option linter.unusedSimpArgs false
@@ -22,24 +33,39 @@ def lEaePrk : List U8 := [101#u8, 97#u8, 101#u8, 95#u8, 112#u8, 114#u8, 107#u8]
 def lSharedSecret : List U8 :=
   [115#u8, 104#u8, 97#u8, 114#u8, 101#u8, 100#u8, 95#u8, 115#u8, 101#u8, 99#u8, 114#u8, 101#u8, 116#u8]
 
+/-- The byte list `lDkpPrk` is the ASCII encoding of the RFC 9180 label "dkp_prk". -/
 theorem lDkpPrk_eq : lDkpPrk = ascii "dkp_prk" := by rw [ascii_dkpPrk]; rfl
+/-- The byte list `lSk` is the ASCII encoding of the RFC 9180 label "sk". -/
 theorem lSk_eq : lSk = ascii "sk" := by rw [ascii_sk]; rfl
+/-- The byte list `lEaePrk` is the ASCII encoding of the RFC 9180 label "eae_prk". -/
 theorem lEaePrk_eq : lEaePrk = ascii "eae_prk" := by rw [ascii_eaePrk]; rfl
+/-- The byte list `lSharedSecret` is the ASCII encoding of the RFC 9180 label
+"shared_secret". -/
 theorem lSharedSecret_eq : lSharedSecret = ascii "shared_secret" := by rw [ascii_sharedSecret]; rfl
 
+/-- The bytes of the Aeneas string literal `toStr "dkp_prk"` are `lDkpPrk`. -/
 theorem str_dkp_prk : (toStr "dkp_prk").val = lDkpPrk := by decide +kernel
+/-- The bytes of the Aeneas string literal `toStr "sk"` are `lSk`. -/
 theorem str_sk : (toStr "sk").val = lSk := by decide +kernel
+/-- The bytes of the Aeneas string literal `toStr "eae_prk"` are `lEaePrk`. -/
 theorem str_eae_prk : (toStr "eae_prk").val = lEaePrk := by decide +kernel
+/-- The bytes of the Aeneas string literal `toStr "shared_secret"` are `lSharedSecret`. -/
 theorem str_shared_secret : (toStr "shared_secret").val = lSharedSecret := by decide +kernel
 
+/-- The reference `dkp_prk_label` succeeds and returns a sequence with the bytes `lDkpPrk`. -/
 theorem ref_dkp_prk_label : Ref.hpke_kem.dkp_prk_label ⦃ s => s.b.val = lDkpPrk ⦄ := ref_lit _ _ _
+/-- The reference `sk_label` succeeds and returns a sequence with the bytes `lSk`. -/
 theorem ref_sk_label : Ref.hpke_kem.sk_label ⦃ s => s.b.val = lSk ⦄ := ref_lit _ _ _
+/-- The reference `eae_prk_label` succeeds and returns a sequence with the bytes `lEaePrk`. -/
 theorem ref_eae_prk_label : Ref.hpke_kem.eae_prk_label ⦃ s => s.b.val = lEaePrk ⦄ := ref_lit _ _ _
+/-- The reference `shared_secret_label` succeeds and returns a sequence with the bytes
+`lSharedSecret`. -/
 theorem ref_shared_secret_label :
     Ref.hpke_kem.shared_secret_label ⦃ s => s.b.val = lSharedSecret ⦄ := ref_lit _ _ _
 
 /-! ### Reference-side closed forms -/
 
+/-- The reference `empty` of the KEM succeeds and returns the empty byte sequence. -/
 theorem ref_kem_empty : Ref.hpke_kem.empty ⦃ s => s.b.val = [] ⦄ := by
   unfold Ref.hpke_kem.empty Ref.hacspec_lib.Seq.new
   simp only [bind_ok]
@@ -47,12 +73,15 @@ theorem ref_kem_empty : Ref.hpke_kem.empty ⦃ s => s.b.val = [] ⦄ := by
   intro v hv
   simp [hv.1]
 
+/-- For a byte sequence `s`, the reference `Seq::clone` succeeds and returns a sequence with the
+bytes of `s`. -/
 theorem ref_seq_clone (s : Ref.hacspec_lib.Seq U8) :
     Ref.hacspec_lib.Seq.Insts.CoreCloneClone.clone core.clone.CloneU8 s ⦃ r => r.b.val = s.b.val ⦄ := by
   unfold Ref.hacspec_lib.Seq.Insts.CoreCloneClone.clone
   apply spec_bind (vec_clone_u8 _); intro v hv; subst hv; simp
 
-/-- The KEM suite id of the reference is `kemSuiteId`. -/
+/-- For DHKEM(X25519, HKDF-SHA256), the reference `suite_id` succeeds and returns
+`kemSuiteId = "KEM" || I2OSP(0x0020, 2)`. -/
 theorem ref_kem_suite_id :
     Ref.hpke_kem.suite_id .DHKEM_X25519_HKDF_SHA256 ⦃ s => s.b.val = kemSuiteId ⦄ := by
   simp only [Ref.hpke_kem.suite_id]
@@ -65,8 +94,9 @@ theorem ref_kem_suite_id :
   have h32 : be16 32#u16 = [0#u8, 32#u8] := by rw [be16_eq_i2osp]; decide
   rw [hr, hs1, hs2, h32, kemSuiteId_eq]; rfl
 
-/-- The `all_zero` loop from the index `iter.start`: the flag stays true exactly when all
-remaining bytes are zero. -/
+/-- Let `iter` be a range with `iter.end = len(x)` and `iter.start ≤ iter.end`. Then the
+reference `all_zero` loop, started on `iter` with the flag `zero`, succeeds and returns `true`
+exactly when `zero` is `true` and every byte of `x` from the index `iter.start` on is zero. -/
 theorem ref_all_zero_loop (x : Ref.hacspec_lib.Seq U8) (iter : core.ops.range.Range Usize)
     (zero : Bool) (hend : iter.end.val = x.b.val.length) (hs : iter.start.val ≤ iter.end.val) :
     Ref.hpke_kem.all_zero_loop iter x zero ⦃ b =>
@@ -109,6 +139,7 @@ theorem ref_all_zero_loop (x : Ref.hacspec_lib.Seq U8) (iter : core.ops.range.Ra
       simp [this]
   · exact ⟨rfl, hs, rfl⟩
 
+/-- For a 32-byte list `l`, the test that every byte of `l` is zero equals `Shared.allZero l`. -/
 theorem all_beq_zero (l : Shared.B32) :
     l.val.all (· == 0#u8) = Shared.allZero l := by
   obtain ⟨l, hl⟩ := l
@@ -123,6 +154,8 @@ theorem all_beq_zero (l : Shared.B32) :
     simp only [List.all_eq_true, beq_iff_eq] at ha
     exact ⟨hl, ha⟩
 
+/-- For a 32-byte sequence `x`, the reference `all_zero x` succeeds and returns
+`Shared.allZero x`. This is `true` exactly when every byte of `x` is zero. -/
 theorem ref_all_zero (x : Ref.hacspec_lib.Seq U8) (hx : x.b.val.length = 32) :
     Ref.hpke_kem.all_zero x ⦃ b => b = Shared.allZero ⟨x.b.val, hx⟩ ⦄ := by
   unfold Ref.hpke_kem.all_zero
@@ -133,11 +166,15 @@ theorem ref_all_zero (x : Ref.hacspec_lib.Seq U8) (hx : x.b.val.length = 32) :
   rw [hb, ← all_beq_zero]
   simp
 
+/-- If the byte sequence `s` has `n` bytes, then the reference `Seq::len s` succeeds and
+returns `n`. -/
 theorem ref_seq_len (s : Ref.hacspec_lib.Seq U8) (n : Nat) (h : s.b.val.length = n) :
     Ref.hacspec_lib.Seq.len core.clone.CloneU8 s ⦃ i => i.val = n ⦄ := by
   simp [Ref.hacspec_lib.Seq.len, alloc.vec.Vec.len, h]
 
-/-- The reference `DH` for X25519 computes `dh`. -/
+/-- For a 32-byte `sk` and a 32-byte `pk`, the reference `DH` of DHKEM(X25519, HKDF-SHA256)
+succeeds. It returns `Ok` with the bytes of `dh sk pk` when `dh` has a value, and an error when
+`dh sk pk` is `none`, that is on the all-zero X25519 output. -/
 theorem ref_dh (sk pk : Ref.hacspec_lib.Seq U8) (hs : sk.b.val.length = 32)
     (hp : pk.b.val.length = 32) :
     Ref.hpke_kem.DH .DHKEM_X25519_HKDF_SHA256 sk pk ⦃ r =>
@@ -167,16 +204,26 @@ theorem ref_dh (sk pk : Ref.hacspec_lib.Seq U8) (hs : sk.b.val.length = 32)
   · simp [Ref.hpke_kem.shared_secret_from_dh, Agrees, Ref.seqOfB32, alloc.vec.Vec.from_val]
   · simp [Agrees]
 
-/-- The reference `pk` for X25519 computes `pk`. -/
+/-- For a 32-byte `sk`, the reference `pk` of DHKEM(X25519, HKDF-SHA256) succeeds and returns
+`Ok` with the bytes of `pk sk`. -/
 theorem ref_pk (sk : Ref.hacspec_lib.Seq U8) (hs : sk.b.val.length = 32) :
     Ref.hpke_kem.pk .DHKEM_X25519_HKDF_SHA256 sk ⦃ r =>
       ∃ q, r = .Ok q ∧ q.b.val = (pk ⟨sk.b.val, hs⟩).val ⦄ := by
   simp [Ref.hpke_kem.pk, Ref.hpke_kem.kem_to_named_group, hacspec_cryptolib.secret_to_public, hs,
     Ref.seqOfB32, alloc.vec.Vec.from_val, pk]
 
+/-- The KEM suite identifier `kemSuiteId = "KEM" || I2OSP(0x0020, 2)` has 5 bytes. -/
 theorem kemSuiteId_length : kemSuiteId.length = 5 := by rw [kemSuiteId_eq]; rfl
 
-/-- The reference `ExtractAndExpand` for X25519 computes `extractAndExpand`. -/
+/-- Reference `ExtractAndExpand` of DHKEM(X25519, HKDF-SHA256).
+
+Premises:
+* `sid = kemSuiteId`.
+* `z` has 32 bytes.
+* `40 + len(ctx) ≤ Usize.max`.
+
+Conclusion: The reference `ExtractAndExpand` of DHKEM(X25519, HKDF-SHA256) succeeds and returns
+`Ok` with the bytes of `extractAndExpand z ctx`. -/
 theorem ref_extract_and_expand (sid z ctx : Ref.hacspec_lib.Seq U8) (hsid : sid.b.val = kemSuiteId)
     (hz : z.b.val.length = 32) (hctx : 40 + ctx.b.val.length ≤ Usize.max) :
     Ref.hpke_kem.ExtractAndExpand .DHKEM_X25519_HKDF_SHA256 sid z ctx ⦃ r =>
@@ -202,11 +249,14 @@ theorem ref_extract_and_expand (sid z ctx : Ref.hacspec_lib.Seq U8) (hsid : sid.
   simp only [extractAndExpand, labeledExtract_eq, lEaePrk_eq]
   rfl
 
+/-- The reference `Seq::new(0)` of bytes succeeds and returns the empty sequence. -/
 theorem ref_seq_new0 :
     Ref.hacspec_lib.Seq.new core.clone.CloneU8 core.default.DefaultU8 0#usize ⦃ s => s.b.val = [] ⦄ :=
   ref_kem_empty
 
-/-- The reference `DeriveKeyPair` for X25519 computes `deriveKeyPair`. -/
+/-- For `ikm` with `19 + len(ikm) ≤ Usize.max`, the reference `DeriveKeyPair` of
+DHKEM(X25519, HKDF-SHA256) succeeds and returns `Ok (sk, pk)` with the bytes of
+`deriveKeyPair ikm = (sk, pk)`. -/
 theorem ref_derive_key_pair (ikm : Ref.hacspec_lib.Seq U8) (h : 19 + ikm.b.val.length ≤ Usize.max) :
     Ref.hpke_kem.DeriveKeyPair .DHKEM_X25519_HKDF_SHA256 ikm ⦃ r =>
       ∃ p, r = .Ok p ∧ p.1.b.val = (deriveKeyPair ikm.b.val).1.val ∧
@@ -252,11 +302,19 @@ theorem ref_derive_key_pair (ikm : Ref.hacspec_lib.Seq U8) (h : 19 + ikm.b.val.l
 
 /-! ### Reference half -/
 
-/-- The reference `Encap` for X25519 computes `encap`, with the randomness `rrand` as the
-input keying material of `DeriveKeyPair`. The reference HKDF is the shared model, which
-accepts inputs of any length, so the bound on `rrand` only rules out an overflow of the
-concatenation. It is not the SHA-256 message limit. `encap_refines` uses 32 bytes of
-`rrand`, because `RngYields` fixes the length. -/
+/-- Reference `Encap` of DHKEM(X25519, HKDF-SHA256).
+
+Premises:
+* `rpkR` has 32 bytes.
+* `19 + len(rrand) ≤ Usize.max`.
+
+Conclusion: The reference `Encap` of DHKEM(X25519, HKDF-SHA256), with `rrand` as the input keying
+material of `DeriveKeyPair`, succeeds. It returns `Ok (shared_secret, enc)` with the bytes of
+`encap rpkR rrand` when `encap` has a value, and an error when it is `none`.
+
+The reference HKDF is the shared model, which accepts inputs of any length. The bound on `rrand`
+only rules out an overflow of the concatenation in `LabeledExtract`. It is not the SHA-256
+message limit. -/
 theorem ref_encap_spec (rpkR rrand : Ref.hacspec_lib.Seq U8) (hpk : rpkR.b.val.length = 32)
     (hrand : 19 + rrand.b.val.length ≤ Usize.max) :
     Ref.hpke_kem.Encap .DHKEM_X25519_HKDF_SHA256 rpkR rrand ⦃ s =>
@@ -291,7 +349,9 @@ theorem ref_encap_spec (rpkR rrand : Ref.hacspec_lib.Seq U8) (hpk : rpkR.b.val.l
     · rw [hw, hctx, henc, hpkRm, h2, show (⟨q.b.val, hql⟩ : Shared.B32) = z from Subtype.ext hq]
     · rw [henc, h2]
 
-/-- The reference `Decap` for X25519 computes `decap`. -/
+/-- For a 32-byte `renc` and a 32-byte `rskR`, the reference `Decap` of
+DHKEM(X25519, HKDF-SHA256) succeeds. It returns `Ok` with the bytes of `decap renc rskR` when
+`decap` has a value, and an error when it is `none`. -/
 theorem ref_decap_spec (renc rskR : Ref.hacspec_lib.Seq U8) (henc : renc.b.val.length = 32)
     (hsk : rskR.b.val.length = 32) :
     Ref.hpke_kem.Decap .DHKEM_X25519_HKDF_SHA256 renc rskR ⦃ s =>
@@ -330,7 +390,8 @@ theorem ref_decap_spec (renc rskR : Ref.hacspec_lib.Seq U8) (henc : renc.b.val.l
 
 /-! ### Real-side closed forms -/
 
-/-- The KEM suite id of the real side is `kemSuiteId`. -/
+/-- For `DhKem25519`, the real `kem::ciphersuite` succeeds and returns
+`kemSuiteId = "KEM" || I2OSP(0x0020, 2)`. -/
 theorem real_kem_ciphersuite :
     Real.kem.ciphersuite .DhKem25519 ⦃ v => v.val = kemSuiteId ⦄ := by
   unfold Real.kem.ciphersuite
@@ -348,12 +409,21 @@ theorem real_kem_ciphersuite :
   simp [Array.to_slice, h1, kemSuiteId_eq]
   simpa [be16] using hb
 
+/-- The real conversion of the KEM `DhKem25519` into a KDF returns `HkdfSha256`. -/
 theorem kdf_of_x25519 :
     core.convert.IntoFrom.into
       Real.hpke_rs_crypto.types.KdfAlgorithm.Insts.CoreConvertFromKemAlgorithm .DhKem25519 =
     ok .HkdfSha256 := rfl
 
-/-- The real `extract_and_expand` for X25519 computes `extractAndExpand`. -/
+/-- Real `extract_and_expand` of hpke-rs for `DhKem25519`.
+
+Premises:
+* Provider: The provider computes HKDF-SHA256 Extract and Expand with the shared model on
+  `baseExtractDom` and `baseExpandDom`.
+* Inputs: `sid = kemSuiteId`, `z` has 32 bytes and `len(ctx) ≤ 64`.
+
+Conclusion: The real `extract_and_expand` for `DhKem25519` succeeds and returns `Ok` with the
+bytes of `extractAndExpand z ctx`. -/
 theorem real_extract_and_expand {C P E1 E2 : Type}
     (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (hX : ExtractIsSharedOn inst .HkdfSha256 baseExtractDom)
@@ -385,8 +455,15 @@ theorem real_extract_and_expand {C P E1 E2 : Type}
   simp only [extractAndExpand, labeledExtract_eq, lEaePrk_eq]
   rfl
 
-/-- The real `derive_key_pair` for X25519 computes `deriveKeyPair`. It returns the public
-key first. -/
+/-- Real `derive_key_pair` of hpke-rs for `DhKem25519`.
+
+Premises:
+* Provider: The provider computes HKDF-SHA256 Extract and Expand with the shared model on
+  `baseExtractDom` and `baseExpandDom`, and `secret_to_public` with `Shared.x25519` (`PkIsShared`).
+* Inputs: `sid = kemSuiteId` and `ikm` has 32 bytes.
+
+Conclusion: The real `derive_key_pair` for `DhKem25519` succeeds and returns `Ok (pk, sk)`,
+public key first, with the bytes of `deriveKeyPair ikm = (sk, pk)`. -/
 theorem real_derive_key_pair {C P E1 E2 : Type}
     (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (hX : ExtractIsSharedOn inst .HkdfSha256 baseExtractDom)
@@ -429,13 +506,15 @@ theorem real_derive_key_pair {C P E1 E2 : Type}
   show (alloc.vec.Vec.deref v).val = _
   rw [deref_val, hsk]; rfl
 
+/-- For a byte slice `s`, the real `to_vec` succeeds and returns a vector with the bytes of `s`. -/
 theorem real_to_vec (s : Slice U8) :
     alloc.slice.Slice.to_vec core.clone.CloneU8 s ⦃ v => v.val = s.val ⦄ := by
   apply spec_mono (alloc.slice.Slice.to_vec_spec _ _ (fun x _ => cloneU8_ok x))
   intro v hv; rw [hv]; rfl
 
-/-- `Hpke.random` returns the 32 bytes that the generator yields, and keeps the mode and
-the algorithms. -/
+/-- If the generator of `hpke` yields the 32 bytes `rand` (`RngYields`), then
+`Hpke.random hpke 32` succeeds and returns `Ok` with the bytes `rand`. The returned `Hpke` value
+has the mode and the algorithms of `hpke`. -/
 theorem real_random {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (hpke : Real.Hpke C P E1 E2) (rand : List U8) (hR : RngYields inst hpke.prng rand) :
     Real.Hpke.random inst hpke 32#usize ⦃ r =>
@@ -452,8 +531,17 @@ theorem real_random {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C 
   simp [core.result.Result.map_err, core.result.Result.Insts.CoreOpsTry.branch]
   exact hs'
 
-/-- The real `dh_kem::encaps` for X25519 computes `encap`, with `ikm` as the input keying
-material of `derive_key_pair`. -/
+/-- Real `dh_kem::encaps` of hpke-rs for `DhKem25519`.
+
+Premises:
+* Provider: The provider computes HKDF-SHA256 Extract and Expand with the shared model on
+  `baseExtractDom` and `baseExpandDom`, and `dh` and `secret_to_public` with `Shared.x25519`
+  (`DhIsShared`, `PkIsShared`).
+* Inputs: `pkR` and `ikm` have 32 bytes and `sid = kemSuiteId`.
+
+Conclusion: The real `dh_kem::encaps` for `DhKem25519`, with `ikm` as the input keying material
+of `derive_key_pair`, succeeds. It returns `Ok (shared_secret, enc)` with the bytes of
+`encap pkR ikm` when `encap` has a value, and an error when it is `none`. -/
 theorem real_dh_kem_encaps {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (hX : ExtractIsSharedOn inst .HkdfSha256 baseExtractDom)
     (hE : ExpandIsSharedOn inst .HkdfSha256 baseExpandDom)
@@ -507,7 +595,16 @@ theorem real_dh_kem_encaps {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCr
       simp [hctx, Array.to_slice, henc, hpkRm, h2]
     · rw [henc, deref_val, h2]
 
-/-- The real `dh_kem::decaps` for X25519 computes `decap`. -/
+/-- Real `dh_kem::decaps` of hpke-rs for `DhKem25519`.
+
+Premises:
+* Provider: The provider computes HKDF-SHA256 Extract and Expand with the shared model on
+  `baseExtractDom` and `baseExpandDom`, and `dh` and `secret_to_public` with `Shared.x25519`
+  (`DhIsShared`, `PkIsShared`).
+* Inputs: `enc` and `skR` have 32 bytes and `sid = kemSuiteId`.
+
+Conclusion: The real `dh_kem::decaps` for `DhKem25519` succeeds. It returns `Ok` with the bytes
+of `decap enc skR` when `decap` has a value, and an error when it is `none`. -/
 theorem real_dh_kem_decaps {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (hX : ExtractIsSharedOn inst .HkdfSha256 baseExtractDom)
     (hE : ExpandIsSharedOn inst .HkdfSha256 baseExpandDom)
@@ -555,9 +652,18 @@ theorem real_dh_kem_decaps {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCr
 
 /-! ### Real half -/
 
-/-- The real `kem::encaps` for X25519 computes `encap`, with the 32 bytes `rand` of the
-generator as the input keying material. The returned `Hpke` value keeps the mode and the
-algorithms of `hpke`. -/
+/-- Real `kem::encaps` of hpke-rs for `DhKem25519`.
+
+Premises:
+* Hpke: `hpke` uses the KEM `DhKem25519`. Its generator yields the 32 bytes `rand`
+  (`RngYields`).
+* Provider: The provider computes HKDF-SHA256 Extract and Expand with the shared model on
+  `baseExtractDom` and `baseExpandDom`, and `dh` and `secret_to_public` with `Shared.x25519`.
+* Inputs: `pkR` has 32 bytes.
+
+Conclusion: The real `kem::encaps` succeeds. Its result is `Ok (shared_secret, enc)` with the
+bytes of `encap pkR rand` when `encap` has a value, and an error when it is `none`. The returned
+`Hpke` value has the mode and the algorithms of `hpke`. -/
 theorem real_encap_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (hpke : Real.Hpke C P E1 E2) (hkem : hpke.kem_id = .DhKem25519)
     (hX : ExtractIsSharedOn inst .HkdfSha256 baseExtractDom)
@@ -587,7 +693,15 @@ theorem real_encap_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypt
   simp only [spec_ok]
   exact ⟨hr2, hm, hk.trans hkem, hd, ha⟩
 
-/-- The real `kem::decaps` for X25519 computes `decap`. -/
+/-- Real `kem::decaps` of hpke-rs for `DhKem25519`.
+
+Premises:
+* Provider: The provider computes HKDF-SHA256 Extract and Expand with the shared model on
+  `baseExtractDom` and `baseExpandDom`, and `dh` and `secret_to_public` with `Shared.x25519`.
+* Inputs: `enc` and `skR` have 32 bytes.
+
+Conclusion: The real `kem::decaps` for `DhKem25519` succeeds. It returns `Ok` with the bytes of
+`decap enc skR` when `decap` has a value, and an error when it is `none`. -/
 theorem real_decap_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (hX : ExtractIsSharedOn inst .HkdfSha256 baseExtractDom)
     (hE : ExpandIsSharedOn inst .HkdfSha256 baseExpandDom)
@@ -601,10 +715,17 @@ theorem real_decap_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypt
 
 /-! ### The relational DHKEM theorems, as corollaries -/
 
-/-- Encapsulation: hpke-rs `kem::encaps` and hpke-spec `Encap` both return the same shared
-secret and the same `enc`, or both return an error. The reference randomness is the
-32-byte output `rand` of the real generator. A corollary of `real_encap_spec` and
-`ref_encap_spec`. -/
+/-- Encapsulation of DHKEM(X25519, HKDF-SHA256) in hpke-rs and in hpke-spec.
+
+Premises:
+* Hpke: `hpke` uses the KEM `DhKem25519`. Its generator yields the 32 bytes `rand`.
+* Provider: The provider computes HKDF-SHA256 Extract and Expand with the shared model on
+  `baseExtractDom` and `baseExpandDom`, and `dh` and `secret_to_public` with `Shared.x25519`.
+* Inputs: `pkR` has 32 bytes, `rpkR` has the bytes of `pkR` and `rrand` has the bytes `rand`.
+
+Conclusion: hpke-rs `kem::encaps hpke pkR` and hpke-spec `Encap(rpkR)` of
+DHKEM(X25519, HKDF-SHA256), with the randomness `rrand`, both succeed. Either both return `Ok`
+with the same shared secret and the same `enc`, or both return an error. -/
 theorem encap_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (hpke : Real.Hpke C P E1 E2) (hkem : hpke.kem_id = .DhKem25519)
     (hX : ExtractIsSharedOn inst .HkdfSha256 baseExtractDom)
@@ -633,8 +754,16 @@ theorem encap_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto 
     obtain ⟨a, ha, ha1, ha2⟩ := hr; obtain ⟨b, hb, hb1, hb2⟩ := hs
     exact Or.inl ⟨a, b, ha, hb, ha1.trans hb1.symm, ha2.trans hb2.symm⟩
 
-/-- Decapsulation: hpke-rs `kem::decaps` and hpke-spec `Decap` both return the same shared
-secret, or both return an error. A corollary of `real_decap_spec` and `ref_decap_spec`. -/
+/-- Decapsulation of DHKEM(X25519, HKDF-SHA256) in hpke-rs and in hpke-spec.
+
+Premises:
+* Provider: The provider computes HKDF-SHA256 Extract and Expand with the shared model on
+  `baseExtractDom` and `baseExpandDom`, and `dh` and `secret_to_public` with `Shared.x25519`.
+* Inputs: `enc` and `skR` have 32 bytes, and `renc` and `rskR` have the same bytes.
+
+Conclusion: hpke-rs `kem::decaps` for `DhKem25519` and hpke-spec `Decap(renc, rskR)` of
+DHKEM(X25519, HKDF-SHA256) both succeed. Either both return `Ok` with the same shared secret,
+or both return an error. -/
 theorem decap_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (hX : ExtractIsSharedOn inst .HkdfSha256 baseExtractDom)
     (hE : ExpandIsSharedOn inst .HkdfSha256 baseExpandDom)

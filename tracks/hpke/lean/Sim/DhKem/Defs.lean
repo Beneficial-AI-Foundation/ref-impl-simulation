@@ -1,11 +1,22 @@
 /-
+Copyright (c) 2026 Beneficial AI Foundation. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Beneficial AI Foundation
+-/
+
+module
+
+public import Sim.KeySchedule.SpecDefs
+public import Sim.Provider
+
+/-!
+# DHKEM: definitions
+
 Definitions that the statements of the DHKEM halves use: the agreement of a program result
 with a spec value, and the output relations of encapsulation and decapsulation. This
 module proves nothing, so a `lake comparator` challenge can import it.
 -/
-module
-public import Sim.KeySchedule.SpecDefs
-public import Sim.Provider
+
 @[expose] public section
 open Aeneas Aeneas.Std Result WP
 

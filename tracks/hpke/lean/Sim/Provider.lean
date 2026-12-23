@@ -1,12 +1,26 @@
 /-
-The premises on the crypto provider of hpke-rs for base-mode seal and open (track C plan,
-section 4). Each premise says that one method of the provider computes one shared model.
-If the model has no value, the method returns an error, and only then.
+Copyright (c) 2026 Beneficial AI Foundation. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Beneficial AI Foundation
 -/
+
 module
+
 public import Sim.KeySchedule.Defs
 public import Shared.X25519
 public import Shared.Aead
+
+/-!
+# Premises on the crypto provider
+
+The premises on the crypto provider of hpke-rs for base-mode seal and open. The X25519 and
+AEAD premises say that one method of the provider computes one shared model on a stated
+domain. The AEAD methods return an error exactly when the model has no value. `dh` returns an
+error exactly when the X25519 output is all zero. `secret_to_public` always returns `Ok`.
+`RngYields` fixes the bytes of the generator. `SetupSpec` and `ProviderSpec` group the X25519
+and AEAD premises with the HKDF premises, `LengthsStd` and the premise that `prng` succeeds.
+-/
+
 @[expose] public section
 open Aeneas Aeneas.Std Result
 
@@ -21,17 +35,26 @@ def DhIsShared {C P E1 E2 : Type} (inst : HpkeCrypto C P E1 E2) : Prop :=
       (if Shared.allZero (Shared.x25519 ⟨sk.val, hs⟩ ⟨pk.val, hp⟩) then ∃ e, r = .Err e
        else ∃ v, r = .Ok v ∧ v.val = (Shared.x25519 ⟨sk.val, hs⟩ ⟨pk.val, hp⟩).val)
 
-/-- `secret_to_public` of DHKEM(X25519) is the scalar multiplication of the base point. -/
+/-- For every 32-byte private key `sk`, `secret_to_public` of DHKEM(X25519) returns `Ok` with
+`Shared.x25519 sk x25519Base`, the scalar multiple of the base point. -/
 def PkIsShared {C P E1 E2 : Type} (inst : HpkeCrypto C P E1 E2) : Prop :=
   ∀ (sk : Slice U8) (hs : sk.val.length = 32),
     ∃ v, inst.secret_to_public .DhKem25519 sk = ok (.Ok v) ∧
       v.val = (Shared.x25519 ⟨sk.val, hs⟩ Shared.x25519Base).val
 
-/-- The AEAD domain of a provider: the pairs (AAD length, plaintext length) on which its
-seal and open compute the shared model (plan, section 5). -/
+/-- An AEAD domain `D`: a predicate `D aadLen ptLen` on the AAD length and the plaintext
+length. `SealIsShared` and `OpenIsShared` require the provider to compute the shared AEAD
+model only on inputs whose lengths satisfy `D`. -/
 abbrev AeadDomain := Nat → Nat → Prop
 
-/-- `aead_seal` for the algorithm `a` computes `Shared.aeadSeal m` on the domain `D`. -/
+/-- For the algorithm `a`, `aead_seal` computes `Shared.aeadSeal m` on the domain `D`.
+
+Premises:
+* Lengths: `key` has `stdNk a` bytes and `nonce` has 12 bytes.
+* Domain: `D |aad| |pt|` and `|pt| + 16 ≤ Usize.max`.
+
+Conclusion: `aead_seal a key nonce aad pt` returns `Ok` with the bytes of
+`Shared.aeadSeal m key nonce aad pt` when that is `some`, and an error when it is `none`. -/
 def SealIsShared {C P E1 E2 : Type} (inst : HpkeCrypto C P E1 E2) (a : types.AeadAlgorithm)
     (m : Shared.Aead) (D : AeadDomain) : Prop :=
   ∀ key nonce aad pt : Slice U8, key.val.length = (stdNk a).val → nonce.val.length = 12 →
@@ -41,8 +64,14 @@ def SealIsShared {C P E1 E2 : Type} (inst : HpkeCrypto C P E1 E2) (a : types.Aea
       | some c => ∃ v, r = .Ok v ∧ v.val = c.val
       | none => ∃ e, r = .Err e
 
-/-- `aead_open` for the algorithm `a` computes `Shared.aeadOpen m` on the domain `D`. The
-plaintext length is `ct.length - 16`. -/
+/-- For the algorithm `a`, `aead_open` computes `Shared.aeadOpen m` on the domain `D`.
+
+Premises:
+* Lengths: `key` has `stdNk a` bytes and `nonce` has 12 bytes.
+* Domain: `D |aad| (|ct| - 16)`, where `|ct| - 16` is the plaintext length, truncated at 0.
+
+Conclusion: `aead_open a key nonce aad ct` returns `Ok` with the bytes of
+`Shared.aeadOpen m key nonce aad ct` when that is `some`, and an error when it is `none`. -/
 def OpenIsShared {C P E1 E2 : Type} (inst : HpkeCrypto C P E1 E2) (a : types.AeadAlgorithm)
     (m : Shared.Aead) (D : AeadDomain) : Prop :=
   ∀ key nonce aad ct : Slice U8, key.val.length = (stdNk a).val → nonce.val.length = 12 →
@@ -52,15 +81,21 @@ def OpenIsShared {C P E1 E2 : Type} (inst : HpkeCrypto C P E1 E2) (a : types.Aea
       | some p => ∃ v, r = .Ok v ∧ v.val = p.val
       | none => ∃ e, r = .Err e
 
-/-- From the state `p`, the generator fills the zeroed 32-byte buffer of `Hpke.random`
-with the 32 bytes `rand`. In Rust, `try_fill_bytes` cannot change the length of the buffer. -/
+/-- `rand` has 32 bytes, and from the state `p`, `try_fill_bytes` on any 32-byte zero buffer
+returns `Ok` with the buffer `rand` and some new state. `Hpke.random` makes this call for
+32 bytes. The length condition loses nothing: in Rust, `try_fill_bytes` cannot change the
+length of the buffer. -/
 def RngYields {C P E1 E2 : Type} (inst : HpkeCrypto C P E1 E2) (p : P) (rand : List U8) : Prop :=
   rand.length = 32 ∧ ∀ s : Slice U8, s.val = List.replicate 32 0#u8 →
     ∃ p' s', inst.rand_coreCryptoRngInst.RngInst.TryRngSelfNeverInst.try_fill_bytes p s =
       ok (.Ok (), p', s') ∧ s'.val = rand
 
-/-- The premises that the setup of base mode uses: HKDF-SHA256 on the base-mode domains,
-the RFC lengths, a PRNG that succeeds, and DHKEM(X25519). -/
+/-- The premises on the provider `inst` that base-mode setup uses.
+* `extract`, `expand`: HKDF-SHA256 Extract and Expand compute the shared models on
+  `baseExtractDom` and `baseExpandDom`.
+* `lengths`: `LengthsStd inst`, the RFC 9180 key, nonce and digest lengths.
+* `prng`: `inst.prng` returns `ok`.
+* `dh`, `pk`: `DhIsShared inst` and `PkIsShared inst`, X25519 with the shared model. -/
 structure SetupSpec {C P E1 E2 : Type} (inst : HpkeCrypto C P E1 E2) : Prop where
   extract : ExtractIsSharedOn inst .HkdfSha256 baseExtractDom
   expand : ExpandIsSharedOn inst .HkdfSha256 baseExpandDom

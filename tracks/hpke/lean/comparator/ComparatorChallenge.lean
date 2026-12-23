@@ -1,13 +1,11 @@
 /-
-Challenge for `lake comparator`: the trusted statements of the published track C
-theorems, proved with `sorry`: the relational theorems, the halves of the key schedule, of
-the DHKEM, of the setup and of seal and open, the export-only lemmas, and the witness
-theorems. The module imports no module that proves one of them.
-`lake comparator` checks that the solution proves the same statements, about the same
-definitions, with the permitted axioms of `comparator.json` only. If you change one of
-these statements in `Sim/`, change it here too.
+Copyright (c) 2026 Beneficial AI Foundation. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Beneficial AI Foundation
 -/
+
 module
+
 public import Sim.Rel
 public import Sim.Kdf.Defs
 public import Sim.KeySchedule.Defs
@@ -16,6 +14,19 @@ public import Sim.Witness.Defs
 public import Sim.DhKem.Defs
 public import Sim.Setup.Defs
 public import Sim.SealOpen.Defs
+
+/-!
+# Comparator challenge
+
+Challenge for `lake comparator`. It states the track C theorems with `sorry` proofs: the
+relational theorems, the reference and real halves of the key schedule, DHKEM, setup, and
+seal and open, the export-only lemmas, and the witness theorems. It imports only modules that
+prove none of these theorems.
+`lake comparator` checks that `ComparatorSolution.lean` proves the same statements about the
+same definitions, with only the axioms that `comparator.json` permits. Each statement here
+must match its copy in `Sim/`.
+-/
+
 @[expose] public section
 open Aeneas Aeneas.Std Result WP
 

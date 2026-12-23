@@ -1,4 +1,18 @@
 /-
+Copyright (c) 2026 Beneficial AI Foundation. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Beneficial AI Foundation
+-/
+
+module
+
+public import Shared.Hkdf
+public import Shared.X25519
+public import Shared.Aead
+
+/-!
+# Pure form of the hpke-spec reference
+
 The pure form of the hpke-spec reference in base mode, for the suite
 DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and one AEAD of `Shared.Aead`.
 
@@ -7,32 +21,25 @@ These are plain Lean functions over the shared models (`Shared.extract`, `Shared
 reading of RFC 9180. The only reading of RFC 9180 in this project is hpke-spec.
 
 For each layer, one theorem proves that the Aeneas translation of hpke-spec computes the
-function here, and a second theorem proves that the translation of hpke-rs computes it.
-The relational theorem follows from the two. If a function here differs from hpke-spec,
-the reference theorem fails. So the relational theorems do not trust this file.
+function here, and a second theorem proves that the translation of hpke-rs computes it. The
+relational theorem follows from the two. Its statement uses from this file only `maxInfoLen`
+and, through `realAead`, the type `AeadId`. The reference theorems are
+`ref_key_schedule_base_spec`, `ref_encap_spec`, `ref_decap_spec`, `ref_setup_base_s_spec`,
+`ref_setup_base_r_spec`, `ref_seal_base_spec` and `ref_open_base_spec`. They use `ctxSeal`,
+`ctxOpen` and `computeNonce` at sequence number 0 only. At other sequence numbers no theorem
+ties these functions to hpke-spec.
 
-`keyScheduleBase`, `encap`, `decap`, `setupBaseS`, `setupBaseR`, `sealBase`, `openBase`
-and the functions that they call have a reference theorem (`ref_key_schedule_base_spec`,
-`ref_encap_spec`, `ref_decap_spec`, `ref_setup_base_s_spec`, `ref_setup_base_r_spec`,
-`ref_seal_base_spec`, `ref_open_base_spec`). These theorems use `ctxSeal`, `ctxOpen` and
-`computeNonce` at sequence number 0 only. At other sequence numbers nothing ties them to
-hpke-spec. The RFC sections in the docstrings help to find the matching hpke-spec
-function.
-
-Design rules:
+Design choices:
 1. `dh` rejects the all-zero X25519 output on the sender and on the recipient side.
 2. `keyScheduleBase` is total: in base mode every Expand length is at most 8160.
 3. The sequence number is a natural number with the bound `maxSeq`. hpke-spec and hpke-rs
-   keep it in a `u64`, so `maxSeq` is also at most `2^64 - 1`.
+   keep it in a `u64`, so `maxSeq` is at most `2^64 - 1`.
 4. `Suite` carries every KEM identifier and the export-only AEAD. The DHKEM functions are
    for X25519 only.
-5. Malformed keys are outside this file: the functions take `B32`.
+5. The functions take keys of type `B32`, so malformed keys are outside this file.
 6. The export-only AEAD has `Nk = Nn = 0`.
 -/
-module
-public import Shared.Hkdf
-public import Shared.X25519
-public import Shared.Aead
+
 @[expose] public section
 open Aeneas Aeneas.Std
 
@@ -45,30 +52,36 @@ namespace Sim.RefPure
 /-- The byte `n mod 256`. -/
 def byte (n : Nat) : U8 := ⟨BitVec.ofNat 8 n⟩
 
-/-- The ASCII bytes of a string literal, such as `"HPKE-v1"`. -/
+/-- The bytes of a string, one per character: the code point mod 256. For an ASCII string
+such as `"HPKE-v1"`, these are its ASCII bytes. -/
 def ascii (s : String) : List U8 := s.toList.map (fun c => byte c.toNat)
 
 /-- `I2OSP(n, k)`: the `k`-byte big-endian encoding of `n mod 256^k` (RFC 9180 §3, RFC 8017
-§4.1). Callers keep `n < 256^k`. -/
+§4.1). For `n ≥ 256^k`, RFC 8017 outputs an error, and this function encodes
+`n mod 256^k`. -/
 def i2osp (n : Nat) : Nat → List U8
   | 0 => []
   | k + 1 => i2osp (n / 256) k ++ [byte n]
 
+/-- `I2OSP(n, k)` has `k` bytes. -/
 @[simp] theorem i2osp_length (n k : Nat) : (i2osp n k).length = k := by
   induction k generalizing n with
   | zero => rfl
   | succ k ih => simp [i2osp, ih]
 
+/-- `I2OSP(0, k)` is `k` zero bytes. -/
 theorem i2osp_zero (k : Nat) : i2osp 0 k = List.replicate k (byte 0) := by
   induction k with
   | zero => rfl
   | succ k ih => simp [i2osp, ih, List.replicate_succ']
 
-/-- `xor(a, b)`: the bytewise XOR of two strings of the same length (RFC 9180 §5.2). -/
+/-- `xor(a, b)` of RFC 9180 §3: the bytewise XOR of `a` and `b`. RFC 9180 defines it only for
+inputs of equal length. For unequal lengths, the result has the length of the shorter input. -/
 def xorBytes (a b : List U8) : List U8 := List.zipWith (· ^^^ ·) a b
 
 /-! ## Labels -/
 
+/-- `ascii s` has one byte per character of `s`. -/
 @[simp] theorem ascii_length (s : String) : (ascii s).length = s.length := by
   simp [ascii, String.length]
 
@@ -135,13 +148,15 @@ appear only in the suite bytes. -/
 inductive KemId | p256 | p384 | p521 | x25519 | x448
 deriving DecidableEq
 
-/-- A cipher suite. The KDF is always HKDF-SHA256. -/
+/-- A cipher suite: the KEM `kem` and the AEAD `aead`. The KDF is always HKDF-SHA256, so the
+suite has no KDF field. -/
 structure Suite where
   kem : KemId
   aead : AeadId
 deriving DecidableEq
 
-/-- `Nk`, the AEAD key length (RFC 9180 §7.3). 0 for export-only (rule 6). -/
+/-- `Nk`, the AEAD key length in bytes (RFC 9180 §7.3, Table 5). RFC 9180 gives no `Nk` for
+the export-only AEAD. Here it is 0, as in hpke-rs. -/
 def Suite.Nk (s : Suite) : Nat :=
   match s.aead with
   | .seal .aes128gcm => 16
@@ -149,7 +164,8 @@ def Suite.Nk (s : Suite) : Nat :=
   | .seal .chacha20poly1305 => 32
   | .exportOnly => 0
 
-/-- `Nn`, the AEAD nonce length (RFC 9180 §7.3). 0 for export-only (rule 6). -/
+/-- `Nn`, the AEAD nonce length in bytes (RFC 9180 §7.3, Table 5). RFC 9180 gives no `Nn` for
+the export-only AEAD. Here it is 0, as in hpke-rs. -/
 def Suite.Nn (s : Suite) : Nat :=
   match s.aead with
   | .seal _ => 12
@@ -187,11 +203,13 @@ def Suite.id (s : Suite) : List U8 :=
 (RFC 9180 §4.1). -/
 def kemSuiteId : List U8 := ascii "KEM" ++ i2osp KemId.x25519.code 2
 
-/-- The largest `info` length that keeps the `info_hash` extraction under the HMAC-SHA256
-input limit: `2^61 - 65 - 26` (RFC 9180 §7.2.1). -/
+/-- The largest `info` length for HKDF-SHA256 (RFC 9180 §7.2.1): `2^61 - 91`. It is the
+SHA-256 input limit `2^61 - 1` bytes, minus the 64-byte HMAC block, minus the 26 bytes of
+`"HPKE-v1" || suite_id || "info_hash"` in the `info_hash` extraction. -/
 def maxInfoLen : Nat := 2 ^ 61 - 91
 
-/-- The KEM suite id of DHKEM(X25519, HKDF-SHA256) is `"KEM" ‖ 0x00 0x20`. -/
+/-- The KEM suite id of DHKEM(X25519, HKDF-SHA256) is `"KEM" || I2OSP(0x0020, 2)`, the five
+bytes `0x4B 0x45 0x4D 0x00 0x20`. -/
 theorem kemSuiteId_eq : kemSuiteId = [75#u8, 69#u8, 77#u8, 0#u8, 32#u8] := by
   decide
 
@@ -202,23 +220,30 @@ example : Suite.id ⟨.x25519, .seal .chacha20poly1305⟩ =
 
 /-! ## Labeled HKDF over SHA-256 (RFC 9180 §4) -/
 
-/-- `LabeledExtract(salt, label, ikm)` (RFC 9180 §4). -/
+/-- `LabeledExtract(salt, label, ikm)` of RFC 9180 §4, with the suite id `sid` as an explicit
+argument: `Extract(salt, "HPKE-v1" || sid || label || ikm)`, with HKDF-Extract over
+SHA-256. -/
 def labeledExtract (sid salt label ikm : List U8) : List U8 :=
   (extract .sha256 salt (ascii "HPKE-v1" ++ sid ++ label ++ ikm)).val
 
-/-- `LabeledExpand(prk, label, info, L)` (RFC 9180 §4). The bound `L ≤ 255 * Nh` is in the
-type. -/
+/-- `LabeledExpand(prk, label, info, L)` of RFC 9180 §4, with the suite id `sid` as an
+explicit argument. For `L ≤ 8160 = 255 · Nh`, it is the `L`-byte string
+`Expand(prk, I2OSP(L, 2) || "HPKE-v1" || sid || label || info, L)`, with HKDF-Expand over
+SHA-256. -/
 def labeledExpand (sid prk label info : List U8) (L : Nat) (hL : L ≤ 8160) :
     {l : List U8 // l.length = L} :=
   expandL .sha256 prk (i2osp L 2 ++ ascii "HPKE-v1" ++ sid ++ label ++ info) L hL
 
+/-- `LabeledExtract(salt, label, ikm)` with the suite id `sid` has 32 bytes, the `Nh` of
+HKDF-SHA256. -/
 theorem labeledExtract_length (sid salt label ikm : List U8) :
     (labeledExtract sid salt label ikm).length = 32 := by
   simp [labeledExtract, extract_length, hashLen]
 
 /-! ## DHKEM(X25519, HKDF-SHA256) (RFC 9180 §4.1 and §7.1) -/
 
-/-- `DH(skX, pkY)` (RFC 9180 §4.1, §7.1). It fails on the all-zero output (§7.1.4, rule 1). -/
+/-- `DH(skX, pkY)` for X25519 (RFC 9180 §4.1, §7.1). It returns `none` when the X25519 output
+is all zero, as RFC 9180 §7.1.4 requires, and that output otherwise. -/
 def dh (sk pk : B32) : Option B32 :=
   let z := x25519 sk pk
   if allZero z then none else some z
@@ -237,8 +262,9 @@ def extractAndExpand (z : B32) (kemCtx : List U8) : B32 :=
   let prk := labeledExtract kemSuiteId [] (ascii "eae_prk") z.val
   labeledExpand kemSuiteId prk (ascii "shared_secret") kemCtx 32 (by decide)
 
-/-- `Encap(pkR)` (RFC 9180 §4.1), with the randomness of `GenerateKeyPair` as the explicit
-input `ikmE`. Returns `(shared_secret, enc)`. -/
+/-- `Encap(pkR)` of RFC 9180 §4.1, with `GenerateKeyPair()` replaced by
+`DeriveKeyPair(ikmE)` for an explicit input `ikmE`. It returns `(shared_secret, enc)`, or
+`none` when `DH(skE, pkR)` returns `none`. -/
 def encap (pkR : B32) (ikmE : List U8) : Option (B32 × B32) := do
   let (skE, pkE) := deriveKeyPair ikmE
   let z ← dh skE pkR
@@ -251,26 +277,31 @@ def decap (enc skR : B32) : Option B32 := do
 
 /-! ## Key schedule and context, base mode (RFC 9180 §5.1 to §5.2) -/
 
-/-- An encryption context (RFC 9180 §5.1). -/
+/-- An encryption context of RFC 9180 §5.1: the AEAD key `key`, the base nonce `baseNonce`,
+the sequence number `seq` and the exporter secret `exporter`. -/
 structure Ctx where
   key : List U8
   baseNonce : List U8
   seq : Nat
   exporter : List U8
 
-/-- The lengths and the sequence bound of a context of suite `s`. -/
+/-- A context `x` is well formed for suite `s` when `key` has `Nk` bytes, `baseNonce` has
+`Nn` bytes, `seq ≤ maxSeq` and `exporter` has 32 bytes, the `Nh` of HKDF-SHA256. -/
 def Ctx.Wf (s : Suite) (x : Ctx) : Prop :=
   x.key.length = s.Nk ∧ x.baseNonce.length = s.Nn ∧ x.seq ≤ s.maxSeq ∧ x.exporter.length = 32
 
+/-- For every suite `s`, `Nk ≤ 8160`, the largest output length of `LabeledExpand`. -/
 theorem Suite.Nk_le (s : Suite) : s.Nk ≤ 8160 := by
   rcases s with ⟨_, _ | _⟩ <;> try rename_i m; cases m
   all_goals simp [Suite.Nk]
 
+/-- For every suite `s`, `Nn ≤ 8160`, the largest output length of `LabeledExpand`. -/
 theorem Suite.Nn_le (s : Suite) : s.Nn ≤ 8160 := by
   rcases s with ⟨_, _ | _⟩ <;> simp [Suite.Nn]
 
-/-- `KeySchedule<ROLE>(mode_base, shared_secret, info, default_psk, default_psk_id)`
-(RFC 9180 §5.1), with `psk = psk_id = ""`. `Nh = 32` for HKDF-SHA256. -/
+/-- `KeySchedule<ROLE>(mode_base, shared_secret, info, default_psk, default_psk_id)` of
+RFC 9180 §5.1 for suite `s`, with `psk = psk_id = ""` and `Nh = 32` for HKDF-SHA256. The
+result has sequence number 0. The function does not check the length of `info`. -/
 def keyScheduleBase (s : Suite) (ss info : List U8) : Ctx :=
   let ksCtx := [0#u8] ++ labeledExtract s.id [] (ascii "psk_id_hash") []
                       ++ labeledExtract s.id [] (ascii "info_hash") info
@@ -296,13 +327,17 @@ def setupBaseR (a : AeadId) (enc skR : B32) (info : List U8) : Option Ctx := do
 /-- `ComputeNonce(seq)` (RFC 9180 §5.2). `Nn` is the length of the base nonce. -/
 def computeNonce (x : Ctx) : List U8 := xorBytes x.baseNonce (i2osp x.seq x.baseNonce.length)
 
-/-- `ContextS.Seal(aad, pt)` (RFC 9180 §5.2): AEAD seal, then `IncrementSeq`. -/
+/-- `ContextS.Seal(aad, pt)` of RFC 9180 §5.2 for the AEAD `m`: seal `pt` under `key` and
+`ComputeNonce(seq)`, then `IncrementSeq`. It returns `none` when the AEAD seal fails or when
+`seq ≥ maxSeq`. -/
 def ctxSeal (m : Aead) (x : Ctx) (aad pt : List U8) : Option (List U8 × Ctx) := do
   let c ← aeadSeal m x.key (computeNonce x) aad pt
   if x.seq < Suite.maxSeq ⟨.x25519, .seal m⟩ then pure (c.val, {x with seq := x.seq + 1})
   else none
 
-/-- `ContextR.Open(aad, ct)` (RFC 9180 §5.2): AEAD open, then `IncrementSeq`. -/
+/-- `ContextR.Open(aad, ct)` of RFC 9180 §5.2 for the AEAD `m`: open `ct` under `key` and
+`ComputeNonce(seq)`, then `IncrementSeq`. It returns `none` when the AEAD open fails or when
+`seq ≥ maxSeq`. -/
 def ctxOpen (m : Aead) (x : Ctx) (aad ct : List U8) : Option (List U8 × Ctx) := do
   let p ← aeadOpen m x.key (computeNonce x) aad ct
   if x.seq < Suite.maxSeq ⟨.x25519, .seal m⟩ then pure (p.val, {x with seq := x.seq + 1})
@@ -330,6 +365,7 @@ theorem keyScheduleBase_wf (s : Suite) (ss info : List U8) :
     (keyScheduleBase s ss info).Wf s ∧ (keyScheduleBase s ss info).seq = 0 := by
   simp [keyScheduleBase, Ctx.Wf, (labeledExpand _ _ _ _ _ _).property]
 
+/-- For every byte `b`, `b ⊕ 0 = b`. -/
 theorem byte_zero_xor (b : U8) : b ^^^ byte 0 = b := by
   cases b; simp only [byte, HXor.hXor, UScalar.xor, UScalar.mk.injEq]; exact BitVec.xor_zero
 

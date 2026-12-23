@@ -1,13 +1,24 @@
 /-
-The base-mode key schedule of each program against `Sim.RefPure.keyScheduleBase`, the pure
-form of the hpke-spec `KeySchedule`: one unary theorem per side. The relational theorems of the
-key schedule follow as corollaries through `rel_of_specs`.
+Copyright (c) 2026 Beneficial AI Foundation. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Beneficial AI Foundation
 -/
+
 module
+
 public import Sim.KeySchedule.Lemmas
 public import Sim.RefPure
 public import Sim.KeySchedule.SpecDefs
 import all Aeneas.Std.String
+
+/-!
+# Key schedule: proofs
+
+The base-mode key schedule of each program against `Sim.RefPure.keyScheduleBase`, the pure
+form of the hpke-spec `KeySchedule`: one unary theorem per side. The relational theorems of the
+key schedule follow as corollaries through `rel_of_specs`.
+-/
+
 @[expose] public section
 open Aeneas Aeneas.Std Result WP
 set_option linter.unusedSimpArgs false
@@ -17,22 +28,30 @@ open Sim.RefPure
 
 /-! ### Identifiers and contexts as spec values -/
 
+/-- If `KemRel k rk`, the real KEM `rk` has a spec KEM, and it is the spec KEM of the
+reference KEM `k`: `realKem rk = some (refKem k)`. -/
 theorem KemRel.realKem {k rk} (h : KemRel k rk) : Sim.realKem rk = some (refKem k) := by
   cases h <;> rfl
 
+/-- If `AeadRel a ra`, the real AEAD `ra` and the reference AEAD `a` have the same spec AEAD:
+`realAead ra = refAead a`. -/
 theorem AeadRel.realAead {a ra} (h : AeadRel a ra) : Sim.realAead ra = refAead a := by
   cases h <;> rfl
 
+/-- Every reference AEAD `a` has a real AEAD `ra` with `AeadRel a ra`. -/
 theorem AeadRel.exists_real (a : Ref.hpke_aead.AEAD) : ∃ ra, AeadRel a ra := by
   cases a
   exacts [⟨_, .aes128⟩, ⟨_, .aes256⟩, ⟨_, .chacha⟩, ⟨_, .export⟩]
 
+/-- If the real KEM `rk` has the spec KEM `kem`, then a reference KEM `k` exists with
+`KemRel k rk` and `refKem k = kem`. -/
 theorem KemRel.exists_ref {rk kem} (h : Sim.realKem rk = some kem) :
     ∃ k, KemRel k rk ∧ refKem k = kem := by
   cases rk <;> simp [Sim.realKem] at h <;> subst h
   exacts [⟨_, .p256, rfl⟩, ⟨_, .p384, rfl⟩, ⟨_, .p521, rfl⟩, ⟨_, .x25519, rfl⟩, ⟨_, .x448, rfl⟩]
 
-/-- The two contexts agree as spec values, so they satisfy `CtxRel`. -/
+/-- If a real context `c` and a reference context `t` have the same spec context,
+`realCtx c = refCtx t`, then `CtxRel c t`. -/
 theorem CtxRel.of_eq {C P E1 E2 : Type} {c : Real.Context C P E1 E2}
     {t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8}
     (h : realCtx c = refCtx t) : CtxRel c t := by
@@ -41,6 +60,7 @@ theorem CtxRel.of_eq {C P E1 E2 : Type} {c : Real.Context C P E1 E2}
 
 /-! ### Bytes -/
 
+/-- The big-endian bytes `be16 y` of a `U16` value `y` are `I2OSP(y, 2)`. -/
 theorem be16_eq_i2osp (y : U16) : be16 y = i2osp y.val 2 := by
   simp only [be16, BitVec.toBEBytes, i2osp]
   rw [BitVec.toLEBytes, BitVec.toLEBytes, BitVec.toLEBytes]
@@ -49,39 +69,59 @@ theorem be16_eq_i2osp (y : U16) : be16 y = i2osp y.val 2 := by
   apply BitVec.eq_of_toNat_eq
   simp [Nat.shiftRight_eq_div_pow]
 
+/-- If `x < 2^16`, the big-endian bytes of `x` cast to `U16` are `I2OSP(x, 2)`. -/
 theorem be16_cast (x : Usize) (h : x.val < 2 ^ 16) :
     be16 (UScalar.cast .U16 x) = i2osp x.val 2 := by
   rw [be16_eq_i2osp]
   congr 1
   simp [UScalar.cast_val_eq]; omega
 
+/-- `hpkeV1` is the ASCII encoding of `"HPKE-v1"`. -/
 theorem hpkeV1_eq : hpkeV1 = ascii "HPKE-v1" := by rw [ascii_hpkeV1]; rfl
+/-- The label `lPskIdHash` is the ASCII encoding of `"psk_id_hash"`. -/
 theorem lPskIdHash_eq : lPskIdHash = ascii "psk_id_hash" := by rw [ascii_pskIdHash]; rfl
+/-- The label `lInfoHash` is the ASCII encoding of `"info_hash"`. -/
 theorem lInfoHash_eq : lInfoHash = ascii "info_hash" := by rw [ascii_infoHash]; rfl
+/-- The label `lSecret` is the ASCII encoding of `"secret"`. -/
 theorem lSecret_eq : lSecret = ascii "secret" := by rw [ascii_secret]; rfl
+/-- The label `lKey` is the ASCII encoding of `"key"`. -/
 theorem lKey_eq : lKey = ascii "key" := by rw [ascii_key]; rfl
+/-- The label `lBaseNonce` is the ASCII encoding of `"base_nonce"`. -/
 theorem lBaseNonce_eq : lBaseNonce = ascii "base_nonce" := by rw [ascii_baseNonce]; rfl
+/-- The label `lExp` is the ASCII encoding of `"exp"`. -/
 theorem lExp_eq : lExp = ascii "exp" := by rw [ascii_exp]; rfl
 
-/-- The suite id bytes of the reference are `Suite.id` of `Sim.RefPure`. -/
+/-- For every KEM `k` and AEAD `a`, with the KDF HKDF-SHA256, the reference suite id bytes
+`suiteBytes k HKDF_SHA256 a` equal `Suite.id` of the spec suite of `k` and `a`:
+`"HPKE" || I2OSP(kem_id, 2) || I2OSP(kdf_id, 2) || I2OSP(aead_id, 2)`. -/
 theorem suiteBytes_eq (k : Ref.hpke_kem.KEM) (a : Ref.hpke_aead.AEAD) :
     suiteBytes k .HKDF_SHA256 a = Suite.id ⟨refKem k, refAead a⟩ := by
   cases k <;> cases a <;>
     simp [suiteBytes, be16_eq_i2osp, Suite.id, refKem, refAead, KemId.code, AeadId.code,
       kdfCode, refKemU16, refKdfU16, refAeadU16, hpkeStr, ascii_hpke]
 
+/-- For every real AEAD `ra` and spec KEM `kem`, `stdNk ra` equals `Nk` of the suite
+`(kem, realAead ra)`. -/
 theorem stdNk_val (ra) (kem : KemId) : (stdNk ra).val = Suite.Nk ⟨kem, Sim.realAead ra⟩ := by
   cases ra <;> simp [stdNk, Suite.Nk, Sim.realAead]
 
+/-- For every real AEAD `ra` and spec KEM `kem`, `stdNn ra` equals `Nn` of the suite
+`(kem, realAead ra)`. -/
 theorem stdNn_val (ra) (kem : KemId) : (stdNn ra).val = Suite.Nn ⟨kem, Sim.realAead ra⟩ := by
   cases ra <;> simp [stdNn, Suite.Nn, Sim.realAead]
 
-/-- The spec `LabeledExtract` in the form of the closed forms of `Sim.Kdf.Proofs`. -/
+/-- The spec `LabeledExtract` is HKDF-SHA256 Extract on the labeled input:
+```text
+labeledExtract(sid, salt, label, ikm) = Extract(salt, "HPKE-v1" || sid || label || ikm)
+```
+-/
 theorem labeledExtract_eq (sid salt label ikm : List U8) :
     labeledExtract sid salt label ikm = (Shared.extract .sha256 salt (hpkeV1 ++ sid ++ label ++ ikm)).val := by
   rw [labeledExtract, hpkeV1_eq]
 
-/-- A value of `Shared.expand` with the labeled info is `labeledExpand` of `Sim.RefPure`. -/
+/-- If HKDF-SHA256 Expand of `prk` with the info
+`I2OSP(L, 2) || "HPKE-v1" || sid || label || info` and the length `L` returns `v`, then
+`labeledExpand sid prk label info L` has the bytes of `v`. -/
 theorem labeledExpand_of_expand {sid prk label info : List U8} {L : Nat} {hL : L ≤ 8160}
     {v : alloc.vec.Vec U8}
     (h : Shared.expand .sha256 prk (i2osp L 2 ++ hpkeV1 ++ sid ++ label ++ info) L = some v) :
@@ -91,8 +131,9 @@ theorem labeledExpand_of_expand {sid prk label info : List U8} {L : Nat} {hL : L
   simp only [Option.map_some, Option.some.injEq] at this
   rw [this, labeledExpand, hpkeV1_eq]
 
-/-- The reference `LabeledExpand` result for an output length within the bound of
-HKDF-SHA256. -/
+/-- Let `L ≤ 255 * 32` and let `x` be the closed form of a reference `LabeledExpand` result:
+`Ok {b := v}` if HKDF-SHA256 Expand returns `v`, and `Err CryptoError` if it fails. Then
+Expand returns some `v`, and `x = Ok {b := v}`. -/
 theorem ref_expand_ok {prk info : List U8} {L : Nat}
     {x : core.result.Result (Ref.hacspec_lib.Seq U8) Ref.hpke_errors.HpkeError}
     (hx : x = match Shared.expand .sha256 prk info L with
@@ -103,8 +144,9 @@ theorem ref_expand_ok {prk info : List U8} {L : Nat}
   · exact absurd h (Shared.expand_ne_none _ _ _ _ hL)
   · rw [h] at hx; exact ⟨v, rfl, hx⟩
 
-/-- The real `labeled_expand` result for an output length within the bound of
-HKDF-SHA256. -/
+/-- Let `L ≤ 255 * 32` and let `r` be a real `labeled_expand` result that is `Ok v` if
+HKDF-SHA256 Expand returns `v`, and an error if it fails. Then Expand returns some `v`, and
+`r = Ok v`. -/
 theorem real_expand_ok {prk info : List U8} {L : Nat}
     {r : core.result.Result (alloc.vec.Vec U8) Real.hpke_rs_crypto.error.Error}
     (hr : match Shared.expand .sha256 prk info L with
@@ -117,8 +159,15 @@ theorem real_expand_ok {prk info : List U8} {L : Nat}
 
 /-! ### Reference half -/
 
-/-- The reference key schedule in base mode computes `keyScheduleBase` for the suite of
-its configuration, with the sequence number 0. -/
+/-- Reference key schedule in base mode.
+
+Premises:
+* Suite: the KDF `d` is HKDF-SHA256.
+* Inputs: `rpsk` and `rpsk_id` are empty.
+* Lengths: `200 + len(rinfo) ≤ Usize.max`.
+
+Conclusion: the reference `KeySchedule` in base mode, for the KEM `k` and the AEAD `a`,
+succeeds and returns `Ok t` with `refCtx t = keyScheduleBase (k, a) rss rinfo`. -/
 theorem ref_key_schedule_base_spec (k : Ref.hpke_kem.KEM) (d : Ref.hpke_kdf.KDF)
     (a : Ref.hpke_aead.AEAD) (hS : d = .HKDF_SHA256)
     (rss rinfo rpsk rpsk_id : Ref.hacspec_lib.Seq U8)
@@ -212,10 +261,23 @@ theorem ref_key_schedule_base_spec (k : Ref.hpke_kem.KEM) (d : Ref.hpke_kdf.KDF)
 
 /-! ### Real half -/
 
-/-- The real key schedule in base mode computes `keyScheduleBase` for the suite of `self`,
-for HKDF premises on domains `DX` and `DE`. The hypotheses `hD1` to `hDE` say that the
-domains contain the inputs of the key schedule. The context is well formed for the suite,
-and its `Hpke` value keeps the mode and the algorithms of `self`. -/
+/-- Real key schedule in base mode, on the HKDF domains `DX` and `DE`.
+
+Premises:
+* Mode and suite: `self` is in base mode with the KDF HKDF-SHA256 and a KEM whose spec KEM
+  is `kem`.
+* Provider: it computes HKDF-Extract with the shared model on the domain `DX` and
+  HKDF-Expand on `DE`. It returns the RFC 9180 lengths (`LengthsStd`). It has a `prng` that
+  succeeds.
+* Domain: `DX` holds at the (salt length, input length) pairs `(1, 28)`,
+  `(1, 26 + len(info))` and `(len(ss), 23)`. `DE` holds at every info length up to 200 with
+  every output length up to 64.
+* Inputs: `psk` and `psk_id` are empty.
+* Lengths: `200 + len(info) ≤ Usize.max`.
+
+Conclusion: the real `key_schedule` succeeds and returns `Ok c`. Here `realCtx c` equals
+`keyScheduleBase (kem, aead) ss info` for the spec AEAD `aead` of `self`, and is well formed
+for that suite. The `Hpke` value of `c` has the mode and the algorithms of `self`. -/
 theorem real_key_schedule_base_spec_on {C P E1 E2 : Type}
     (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkdf : self.kdf_id = .HkdfSha256)
@@ -321,9 +383,21 @@ theorem real_key_schedule_base_spec_on {C P E1 E2 : Type}
   rw [← hks] at hwf
   exact ⟨hks, hwf, rfl, rfl, rfl, rfl⟩
 
-/-- The real half with the HKDF premises restricted to the base-mode domains
-`baseExtractDom` and `baseExpandDom`, for a shared secret of at most 64 bytes and an `info`
-within the limit of RFC 9180, 7.2.1. -/
+/-- Real key schedule in base mode, on the base-mode HKDF domains.
+
+Premises:
+* Mode and suite: `self` is in base mode with the KDF HKDF-SHA256 and a KEM whose spec KEM
+  is `kem`.
+* Provider: it computes HKDF-SHA256 Extract and Expand with the shared model on
+  `baseExtractDom` and `baseExpandDom`. It returns the RFC 9180 lengths (`LengthsStd`). It
+  has a `prng` that succeeds.
+* Inputs: `psk` and `psk_id` are empty.
+* Lengths: `len(ss) ≤ 64`, `len(info) ≤ maxInfoLen` (RFC 9180, Section 7.2.1) and
+  `200 + len(info) ≤ Usize.max`.
+
+Conclusion: the real `key_schedule` succeeds and returns `Ok c`. Here `realCtx c` equals
+`keyScheduleBase (kem, aead) ss info` for the spec AEAD `aead` of `self`, and is well formed
+for that suite. The `Hpke` value of `c` has the mode and the algorithms of `self`. -/
 theorem real_key_schedule_base_spec {C P E1 E2 : Type}
     (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkdf : self.kdf_id = .HkdfSha256)
@@ -350,10 +424,24 @@ theorem real_key_schedule_base_spec {C P E1 E2 : Type}
 
 /-! ### The relational key schedule theorems, as corollaries -/
 
-/-- The key schedule theorem for HKDF premises on domains `DX` and `DE`. The hypotheses
-`hD1` to `hDE` say that the domains contain the inputs of the key schedule. It is a
-corollary of the two halves `real_key_schedule_base_spec_on` and
-`ref_key_schedule_base_spec`. -/
+/-- Base-mode key schedule refinement, on the HKDF domains `DX` and `DE`.
+
+Premises:
+* Mode: `self` is in base mode.
+* Suite: the reference identifiers `k`, `d`, `a` name the KEM, KDF and AEAD of `self`, with
+  `d` = HKDF-SHA256.
+* Provider: it computes HKDF-Extract with the shared model on the domain `DX` and
+  HKDF-Expand on `DE`. It returns the RFC 9180 lengths (`LengthsStd`). It has a `prng` that
+  succeeds.
+* Domain: `DX` holds at the (salt length, input length) pairs `(1, 28)`,
+  `(1, 26 + len(info))` and `(len(ss), 23)`. `DE` holds at every info length up to 200 with
+  every output length up to 64.
+* Inputs: `rss` and `rinfo` have the bytes of `ss` and `info`. The PSK and PSK id are empty
+  on both sides.
+* Lengths: `200 + len(info) ≤ Usize.max`.
+
+Conclusion: the real `key_schedule` and the reference `KeySchedule` both succeed, both return
+`Ok`, and the two contexts satisfy `CtxRel`. -/
 theorem key_schedule_base_refines_on {C P E1 E2 : Type}
     (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base)
@@ -383,7 +471,21 @@ theorem key_schedule_base_refines_on {C P E1 E2 : Type}
   refine ⟨c, t, rfl, rfl, CtxRel.of_eq ?_⟩
   rw [hc, ht, ha.realAead, h1, h2]
 
-/-- The key schedule theorem with the unrestricted HKDF premises. -/
+/-- Base-mode key schedule refinement, with HKDF shared on all inputs.
+
+Premises:
+* Mode: `self` is in base mode.
+* Suite: the reference identifiers `k`, `d`, `a` name the KEM, KDF and AEAD of `self`, with
+  `d` = HKDF-SHA256.
+* Provider: it computes HKDF-Extract with the shared model on all inputs
+  (`ExtractIsShared`) and HKDF-Expand on every PRK of the hash length (`ExpandIsShared`). It
+  returns the RFC 9180 lengths (`LengthsStd`). It has a `prng` that succeeds.
+* Inputs: `rss` and `rinfo` have the bytes of `ss` and `info`. The PSK and PSK id are empty
+  on both sides.
+* Lengths: `200 + len(info) ≤ Usize.max`.
+
+Conclusion: the real `key_schedule` and the reference `KeySchedule` both succeed, both return
+`Ok`, and the two contexts satisfy `CtxRel`. -/
 theorem key_schedule_base_refines {C P E1 E2 : Type}
     (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base)
@@ -402,9 +504,22 @@ theorem key_schedule_base_refines {C P E1 E2 : Type}
     hL hP k d a hS hk hd ha ss info psk psk_id rss rinfo rpsk rpsk_id h1 h2 hpsk hpsk_id
     hrpsk hrpsk_id hinfo trivial trivial trivial (fun _ _ _ _ => trivial)
 
-/-- The key schedule theorem with the HKDF premises restricted to length domains that
-contain the inputs of base mode (`baseExtractDom`, `baseExpandDom`), for a shared secret of at most 64 bytes and an `info`
-within the limit of RFC 9180, 7.2.1. -/
+/-- Base-mode key schedule refinement, on the base-mode HKDF domains.
+
+Premises:
+* Mode: `self` is in base mode.
+* Suite: the reference identifiers `k`, `d`, `a` name the KEM, KDF and AEAD of `self`, with
+  `d` = HKDF-SHA256.
+* Provider: it computes HKDF-SHA256 Extract and Expand with the shared model on
+  `baseExtractDom` and `baseExpandDom`. It returns the RFC 9180 lengths (`LengthsStd`). It
+  has a `prng` that succeeds.
+* Inputs: `rss` and `rinfo` have the bytes of `ss` and `info`. The PSK and PSK id are empty
+  on both sides.
+* Lengths: `len(ss) ≤ 64`, `len(info) ≤ 2^61 - 91` (RFC 9180, Section 7.2.1) and
+  `200 + len(info) ≤ Usize.max`.
+
+Conclusion: the real `key_schedule` and the reference `KeySchedule` both succeed, both return
+`Ok`, and the two contexts satisfy `CtxRel`. -/
 theorem key_schedule_base_refines_base {C P E1 E2 : Type}
     (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base)

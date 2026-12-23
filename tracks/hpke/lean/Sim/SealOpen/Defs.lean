@@ -1,10 +1,21 @@
 /-
+Copyright (c) 2026 Beneficial AI Foundation. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Beneficial AI Foundation
+-/
+
+module
+
+public import Sim.Setup.Defs
+
+/-!
+# Seal and open: definitions
+
 Definitions that the statements of the seal and open halves use: the output relations of
 single-shot seal and open. This module proves nothing, so a `lake comparator` challenge
 can import it.
 -/
-module
-public import Sim.Setup.Defs
+
 @[expose] public section
 open Aeneas Aeneas.Std Result WP
 
