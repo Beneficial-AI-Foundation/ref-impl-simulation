@@ -83,6 +83,14 @@ theorem aeadOpen_short (m : Shared.Aead) (key nonce aad ct : List U8) (h : ct.le
 
 /-! ### Reference-side closed forms -/
 
+/-- A sealing reference AEAD has a cryptolib algorithm for the shared AEAD `m`, the key
+length `Nk` and the tag length 16. -/
+theorem ref_alg_for_aead (m : Shared.Aead) (a : Ref.hpke_aead.AEAD) (ha : refAead a = .seal m) :
+    ∃ alg, Ref.hpke_aead.alg_for_aead a = ok (.Ok alg) ∧ Ref.aeadOf alg = m ∧
+      Ref.aeadNk alg = Suite.Nk ⟨.x25519, .seal m⟩ ∧ Ref.hpke_aead.Nt a = ok 16#usize := by
+  cases a <;> simp only [refAead, reduceCtorEq, AeadId.seal.injEq] at ha <;> subst ha <;>
+    exact ⟨_, rfl, rfl, rfl, rfl⟩
+
 /-- The reference `AeadSeal` for a sealing AEAD computes `Shared.aeadSeal`. -/
 theorem ref_aead_seal (m : Shared.Aead) (a : Ref.hpke_aead.AEAD) (ha : refAead a = .seal m)
     (key nonce aad pt : Ref.hacspec_lib.Seq U8)
@@ -91,16 +99,14 @@ theorem ref_aead_seal (m : Shared.Aead) (a : Ref.hpke_aead.AEAD) (ha : refAead a
     Ref.hpke_aead.AeadSeal a key nonce aad pt ⦃ r =>
       Agrees r (Shared.aeadSeal m key.b.val nonce.b.val aad.b.val pt.b.val)
         (fun s c => s.b.val = c.val) ⦄ := by
-  cases a <;> simp [refAead] at ha <;> subst ha <;>
-  · simp only [Suite.Nk] at hk
-    simp only [Ref.hpke_aead.AeadSeal, Ref.hpke_aead.alg_for_aead, bind_ok,
-      core.result.Result.Insts.CoreOpsTry.branch, hacspec_cryptolib.aead_encrypt, Ref.aeadNk,
-      Ref.aeadOf, hk, hn, and_self, ↓reduceIte]
-    cases hc : Shared.aeadSeal _ key.b.val nonce.b.val aad.b.val pt.b.val with
-    | none => simp [Agrees]
-    | some c =>
-      have hc' : c.val.length ≤ Usize.max := by rw [c.property]; exact hpt
-      simp [Agrees, Ref.seqOfList, hc']
+  obtain ⟨alg, hal, hm, hnk, -⟩ := ref_alg_for_aead m a ha
+  simp only [Ref.hpke_aead.AeadSeal, hal, bind_ok, core.result.Result.Insts.CoreOpsTry.branch,
+    hacspec_cryptolib.aead_encrypt, hnk, hk, hn, hm, and_self, ↓reduceIte]
+  cases hc : Shared.aeadSeal m key.b.val nonce.b.val aad.b.val pt.b.val with
+  | none => simp [Agrees]
+  | some c =>
+    have hc' : c.val.length ≤ Usize.max := by rw [c.property]; exact hpt
+    simp [Agrees, Ref.seqOfList, hc']
 
 /-- The reference `AeadOpen` for a sealing AEAD computes `Shared.aeadOpen`. A ciphertext
 shorter than the tag gives an error before the AEAD call. -/
@@ -110,21 +116,19 @@ theorem ref_aead_open (m : Shared.Aead) (a : Ref.hpke_aead.AEAD) (ha : refAead a
     Ref.hpke_aead.AeadOpen a key nonce aad ct ⦃ r =>
       Agrees r (Shared.aeadOpen m key.b.val nonce.b.val aad.b.val ct.b.val)
         (fun s p => s.b.val = p.val) ⦄ := by
-  cases a <;> simp [refAead] at ha <;> subst ha <;>
-  · simp only [Suite.Nk] at hk
-    simp only [Ref.hpke_aead.AeadOpen, Ref.hpke_aead.alg_for_aead, bind_ok,
-      core.result.Result.Insts.CoreOpsTry.branch, Ref.hacspec_lib.Seq.len, Ref.hpke_aead.Nt]
-    by_cases hs : ct.b.val.length < 16
-    · have : alloc.vec.Vec.len ct.b < 16#usize := by scalar_tac
-      simp [this, aeadOpen_short _ _ _ _ _ hs, Agrees]
-    · have : ¬ alloc.vec.Vec.len ct.b < 16#usize := by scalar_tac
-      simp only [this, ↓reduceIte, hacspec_cryptolib.aead_decrypt, hs, Ref.aeadNk, Ref.aeadOf, hk,
-        hn, and_self, ↓reduceIte]
-      cases hc : Shared.aeadOpen _ key.b.val nonce.b.val aad.b.val ct.b.val with
-      | none => simp [Agrees]
-      | some p =>
-        have hp : p.val.length ≤ Usize.max := by have := p.property; scalar_tac
-        simp [Agrees, Ref.seqOfList, hp]
+  obtain ⟨alg, hal, hm, hnk, hnt⟩ := ref_alg_for_aead m a ha
+  simp only [Ref.hpke_aead.AeadOpen, hal, hnt, bind_ok,
+    core.result.Result.Insts.CoreOpsTry.branch, Ref.hacspec_lib.Seq.len]
+  by_cases hs : ct.b.val.length < 16
+  · have : alloc.vec.Vec.len ct.b < 16#usize := by scalar_tac
+    simp [this, aeadOpen_short _ _ _ _ _ hs, Agrees]
+  · have : ¬ alloc.vec.Vec.len ct.b < 16#usize := by scalar_tac
+    simp only [this, ↓reduceIte, hacspec_cryptolib.aead_decrypt, hs, hnk, hk, hn, hm, and_self]
+    cases hc : Shared.aeadOpen m key.b.val nonce.b.val aad.b.val ct.b.val with
+    | none => simp [Agrees]
+    | some p =>
+      have hp : p.val.length ≤ Usize.max := by have := p.property; scalar_tac
+      simp [Agrees, Ref.seqOfList, hp]
 
 /-! ### Reference half -/
 
@@ -211,7 +215,7 @@ theorem xor_zero (l : List U8) : List.zipWith (· ^^^ ·) (List.replicate l.leng
 
 theorem u64_zero_be_bytes :
     (0#u64).bv.toBEBytes.map (@UScalar.mk UScalarTy.U8) = List.replicate 8 0#u8 := by
-  decide +kernel
+  simp [BitVec.toBEBytes, BitVec.toLEBytes]; rfl
 
 /-- At sequence number 0, `compute_nonce` returns the base nonce. -/
 theorem real_compute_nonce_zero {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
@@ -245,6 +249,8 @@ theorem real_increment_seq_zero {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.H
     rw [hL.2.1]; cases h : c.hpke.aead_id <;> simp_all [stdNn]
   rw [hseq, hn]
   simp only [lift, bind_ok]
+  step
+  apply spec_bind (U128.ShiftLeft_spec 1#u128 i2 (by rw [i2_post]; decide)); rintro i3 ⟨hi3, -⟩
   step*
   have h := U64.checked_add_bv_spec 0#u64 1#u64
   cases hc : U64.checked_add 0#u64 1#u64 with
