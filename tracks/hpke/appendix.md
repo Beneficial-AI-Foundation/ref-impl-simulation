@@ -451,9 +451,10 @@ depends on all of them:
   extraction (`lean/Real/FunsExternal.lean`), where Aeneas declares each function without
   a translated body as an `axiom`. The first is `impl Display for str` of Rust `core`
   (`core/src/fmt/mod.rs`), and the second is `impl Display for Error` of hpke-rs-crypto
-  (`traits/src/error.rs`, line 55). hpke-rs passes them to `to_string` and `format` when
-  it maps an error to an `HpkeError`. The models of `to_string` and `format` (item 12) do
-  not call them. They occur only on error paths. Each is a function into an inhabited
+  (`traits/src/error.rs`, line 55). hpke-rs uses them when it maps an error to an
+  `HpkeError`. The first is an argument of the `to_string` model (item 12), which does not
+  call it. The second is an argument of `core.fmt.rt.Argument.new_display` of the Aeneas
+  library, which discards it and returns `ok ()`. They occur only on error paths. Each is a function into an inhabited
   type, so they are consistent.
 
 `#print axioms` gives the same list for `key_schedule_base_refines_on`,

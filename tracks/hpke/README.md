@@ -298,8 +298,9 @@ argument close the proved layers:
      hpke-rs-crypto (`traits/src/error.rs`, line 55). hpke-rs calls it when it formats a
      provider error into an `HpkeError`.
 
-   They occur only on error paths, as arguments of the `to_string` and `format` models,
-   which do not call them. Each is a function into an inhabited type, so they are
+   They occur only on error paths, and no model calls them. The first is an argument of the
+   `to_string` model. The second is an argument of `core.fmt.rt.Argument.new_display` of
+   the Aeneas library, which discards it and returns `ok ()`. Each is a function into an inhabited type, so they are
    consistent. The reference halves use no non-standard axiom. No proof uses
    `native_decide`. [Appendix section 5](appendix.md#5-trusted-base) gives the axioms of
    each theorem.
