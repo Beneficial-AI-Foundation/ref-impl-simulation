@@ -448,8 +448,10 @@ from M1. Three steps are new. The real `Hpke::clone` gives the key schedule a co
 (`real_clone`). `unwrap_or_default` of `none` gives the empty PSK and PSK identifier
 (`real_unwrap_none`). On the error path, hpke-rs converts the KEM error into an
 `HpkeError`, and `real_from_error` proves that this conversion always returns. The
-conversion formats some errors as strings, so the real setup theorems depend on both
-formatting axioms of section 5. The reference passes an empty PSK and PSK identifier from
+conversion formats some errors as strings, so it depends on `Str.Insts.CoreFmtDisplay.fmt`.
+The real key schedule half brings in `hpke_rs_crypto.error.Error.Insts.CoreFmtDisplay.fmt`
+through its own error mapping. So the real setup theorems depend on both formatting axioms
+of section 5. The reference passes an empty PSK and PSK identifier from
 `default_psk` and `default_psk_id`. The reference half showed that `Sim.RefPure.setupBaseS`
 and `Sim.RefPure.setupBaseR` compute what hpke-spec computes.
 
