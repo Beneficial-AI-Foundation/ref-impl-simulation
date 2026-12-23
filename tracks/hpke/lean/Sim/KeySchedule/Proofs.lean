@@ -4,9 +4,9 @@ form of the hpke-spec `KeySchedule`: one unary theorem per side. The relational 
 key schedule follow as corollaries through `rel_of_specs`.
 -/
 module
-public import Sim.KeySchedule
+public import Sim.KeySchedule.Lemmas
 public import Sim.RefPure
-public import Sim.KeyScheduleSpecDefs
+public import Sim.KeySchedule.SpecDefs
 import all Aeneas.Std.String
 @[expose] public section
 open Aeneas Aeneas.Std Result WP
@@ -76,7 +76,7 @@ theorem stdNk_val (ra) (kem : KemId) : (stdNk ra).val = Suite.Nk ⟨kem, Sim.rea
 theorem stdNn_val (ra) (kem : KemId) : (stdNn ra).val = Suite.Nn ⟨kem, Sim.realAead ra⟩ := by
   cases ra <;> simp [stdNn, Suite.Nn, Sim.realAead]
 
-/-- The spec `LabeledExtract` in the form of the closed forms of `Sim.Kdf`. -/
+/-- The spec `LabeledExtract` in the form of the closed forms of `Sim.Kdf.Proofs`. -/
 theorem labeledExtract_eq (sid salt label ikm : List U8) :
     labeledExtract sid salt label ikm = (Shared.extract .sha256 salt (hpkeV1 ++ sid ++ label ++ ikm)).val := by
   rw [labeledExtract, hpkeV1_eq]

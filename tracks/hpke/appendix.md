@@ -43,7 +43,7 @@ This repository does not include either. `make-ref-shim.sh` builds the work tree
 `ref-shim/` from a clone of the fork and `patches/hpke-spec.patch`.
 
 The `Ref/` tree comes from the fork. Its sequence counter is a `U64`, and `CtxRel` and
-`KsRel` in `Sim/KeySchedule.lean` use `U64` as well.
+`KsRel` in `Sim/KeySchedule/Lemmas.lean` use `U64` as well.
 
 ## 2. Full refinement: what is missing
 
@@ -93,8 +93,8 @@ release bundle goes in `.aeneas-2026.12.17/` at the repository root.
 
 Two proof changes came with these versions. `Str` is a plain `def` of `Slice U8`. Lean
 `v4.36.0` rejects a `simp` or `rw` step on a term that uses a `Str` where a `Slice U8` is
-expected. `lean/Sim/Kdf.lean` adds `strBytes`, which makes the cast explicit, and the lemma
-`as_bytes_bind`. A `simp` call in `lean/Sim/Witness.lean` needs a different length fact.
+expected. `lean/Sim/Kdf/Proofs.lean` adds `strBytes`, which makes the cast explicit, and the lemma
+`as_bytes_bind`. A `simp` call in `lean/Sim/Witness/Proofs.lean` needs a different length fact.
 
 Reference. Aeneas fails on the original `hacspec_lib`, because of the supertraits of
 `SeqTrait` (Aeneas issue #1164). A plain-Rust shim with the same names replaces it
@@ -140,7 +140,7 @@ def rel (m₁ : Result α) (m₂ : Result β) (R : α → β → Prop) : Prop :=
 `m₁` returns `ok a`, the reference `m₂` returns `ok b`, and `R a b` holds. A panic, an overflow
 or divergence on either side makes it false.
 
-The main theorem is `Sim.key_schedule_base_refines` (`lean/Sim/KeyScheduleSpec.lean`). The
+The main theorem is `Sim.key_schedule_base_refines` (`lean/Sim/KeySchedule/Proofs.lean`). The
 README gives its statement.
 
 `KsRel r s` states that both sides return `Ok` and that the two contexts have equal key,
@@ -175,12 +175,12 @@ into a relational triple. `key_schedule_base_refines_on` follows from items 1 an
 it. `key_schedule_base_refines` and `key_schedule_base_refines_base` are its instances, as
 before. The statements of the three theorems did not change.
 
-Three lemma-level theorems in `lean/Sim/Kdf.lean` have the same form:
+Three lemma-level theorems in `lean/Sim/Kdf/Proofs.lean` have the same form:
 `labeled_extract_refines`, `labeled_extract_refines_zero_salt` (real salt `[0x00]` against
 reference salt empty) and `labeled_expand_refines`. Their relation `OkRel` states that both
 sides return `Ok` with equal bytes.
 
-The DHKEM theorems (`lean/Sim/DhKem.lean`) have the same form, against `encap pkR rand`
+The DHKEM theorems (`lean/Sim/DhKem/Proofs.lean`) have the same form, against `encap pkR rand`
 and `decap enc skR` of `Sim.RefPure`. `Agrees r o same` states that the program result
 `r` agrees with the spec value `o`. If `o` is `some v`, then `r` is `Ok a` with
 `same a v`. If `o` is `none`, then `r` is an error.
@@ -204,7 +204,7 @@ equal bytes, and the reference randomness is the `rand` of the real generator. `
 and `DecapRel` state that both sides return `Ok` with the same bytes, or both sides return
 an error. Both sides return an error exactly when the X25519 output is all zero.
 
-The setup theorems (`lean/Sim/Setup.lean`) have the same form, against
+The setup theorems (`lean/Sim/Setup/Proofs.lean`) have the same form, against
 `setupBaseS a pkR info rand` and `setupBaseR a enc skR info` of `Sim.RefPure`. These run
 `encap` or `decap`, then `keyScheduleBase ⟨x25519, a⟩` on the shared secret. Both sides
 use the suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and any AEAD `a`.
@@ -252,7 +252,7 @@ yet.
    premise that the PRNG constructor succeeds, `DhIsShared` and `PkIsShared`. `ProviderSpec inst a m D` adds the two AEAD
    premises.
 
-`lean/Sim/Witness.lean` shows that the premises can hold together. It defines a provider
+`lean/Sim/Witness/Proofs.lean` shows that the premises can hold together. It defines a provider
 `instR rand` that computes HKDF, X25519 and AES-128-GCM with the shared models, has the RFC
 lengths, and has a PRNG that yields `rand`. It fails on the other operations.
 `Sim.Witness.providerSpec` proves `ProviderSpec (instR rand) .Aes128Gcm .aes128gcm D` for
@@ -397,8 +397,8 @@ type, which `#print axioms` does not show. `toStr` in the generated `Real` code 
 lemma `Sim.str_*` gave 2 auxiliary axioms. It now uses `decide +kernel` and gives none.
 
 The definitions that the statements of the published theorems use are in seven modules that
-prove nothing: `Sim/KdfDefs.lean`, `Sim/KeyScheduleDefs.lean`, `Sim/KeyScheduleSpecDefs.lean`,
-`Sim/Provider.lean`, `Sim/DhKemDefs.lean`, `Sim/SetupDefs.lean` and `Sim/WitnessDefs.lean`. The `lake comparator` challenge imports them and no proof of
+prove nothing: `Sim/Kdf/Defs.lean`, `Sim/KeySchedule/Defs.lean`, `Sim/KeySchedule/SpecDefs.lean`,
+`Sim/Provider.lean`, `Sim/DhKem/Defs.lean`, `Sim/Setup/Defs.lean` and `Sim/Witness/Defs.lean`. The `lake comparator` challenge imports them and no proof of
 the theorems.
 
 ## 6. Proof structure
@@ -413,8 +413,8 @@ three KDF theorems use `spec_mono` on the two sides in the same way. The rules
 proofs. The proof is manual. Each side needs closed forms of its small functions, and no
 lockstep tactic exists yet.
 
-In each half, the closed forms of `Sim/Kdf.lean` and `Sim/KeySchedule.lean` give the bytes
-of the program. Lemmas in `Sim/KeyScheduleSpec.lean` turn them into the `Sim.RefPure` terms:
+In each half, the closed forms of `Sim/Kdf/Proofs.lean` and `Sim/KeySchedule/Lemmas.lean` give the bytes
+of the program. Lemmas in `Sim/KeySchedule/Proofs.lean` turn them into the `Sim.RefPure` terms:
 `be16_cast` (big-endian `u16` to `i2osp`), `suiteBytes_eq` (the suite id bytes),
 `labeledExtract_eq`, `labeledExpand_of_expand`, and one lemma per label.
 
@@ -431,7 +431,7 @@ Five representation gaps need a lemma or a relation:
 Each HKDF-Expand in the key schedule requests at most 255 times the hash length, so the
 model cannot fail there (`Shared.expand_ne_none`). This is why `KsRel` has no error case.
 
-The DHKEM halves (`lean/Sim/DhKem.lean`) reuse the closed forms of the labeled KDF and the
+The DHKEM halves (`lean/Sim/DhKem/Proofs.lean`) reuse the closed forms of the labeled KDF and the
 lemmas above, with one label lemma per DHKEM label. Three steps are new. The reference
 checks the all-zero X25519 output with a loop (`all_zero`). `ref_all_zero` proves with
 `loop.spec_decr_nat` that it computes `Shared.allZero`. The real side checks it inside the
@@ -440,7 +440,7 @@ provider, and `DhIsShared` states the same check. The real `Hpke::random` fills 
 `DeriveKeyPair` directly. The reference half showed that `Sim.RefPure.encap` and
 `Sim.RefPure.decap` compute what hpke-spec computes, with no change to `Sim.RefPure`.
 
-The setup halves (`lean/Sim/Setup.lean`) join the DHKEM half and the key schedule half of
+The setup halves (`lean/Sim/Setup/Proofs.lean`) join the DHKEM half and the key schedule half of
 each side with `spec_bind`. They need no new model: the real path calls
 `Vec::as_slice`, `Option::unwrap_or_default` and `Default` for `&[u8]`, which have models
 from M1. Three steps are new. The real `Hpke::clone` gives the key schedule a copy of

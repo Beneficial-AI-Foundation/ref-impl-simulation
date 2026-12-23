@@ -4,7 +4,7 @@ single-shot seal and open. This module proves nothing, so a `lake comparator` ch
 can import it.
 -/
 module
-public import Sim.SetupDefs
+public import Sim.Setup.Defs
 @[expose] public section
 open Aeneas Aeneas.Std Result WP
 

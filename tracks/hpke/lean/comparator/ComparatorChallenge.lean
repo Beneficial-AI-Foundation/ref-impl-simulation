@@ -9,13 +9,13 @@ these statements in `Sim/`, change it here too.
 -/
 module
 public import Sim.Rel
-public import Sim.KdfDefs
-public import Sim.KeyScheduleDefs
-public import Sim.KeyScheduleSpecDefs
-public import Sim.WitnessDefs
-public import Sim.DhKemDefs
-public import Sim.SetupDefs
-public import Sim.SealOpenDefs
+public import Sim.Kdf.Defs
+public import Sim.KeySchedule.Defs
+public import Sim.KeySchedule.SpecDefs
+public import Sim.Witness.Defs
+public import Sim.DhKem.Defs
+public import Sim.Setup.Defs
+public import Sim.SealOpen.Defs
 @[expose] public section
 open Aeneas Aeneas.Std Result WP
 

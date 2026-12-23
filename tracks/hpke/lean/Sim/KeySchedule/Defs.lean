@@ -4,7 +4,7 @@ relations, the length premise `LengthsStd` and the output relations `CtxRel` and
 This module proves nothing, so a `lake comparator` challenge can import it.
 -/
 module
-public import Sim.KdfDefs
+public import Sim.Kdf.Defs
 @[expose] public section
 open Aeneas Aeneas.Std Result WP
 

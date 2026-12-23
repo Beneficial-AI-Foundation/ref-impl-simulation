@@ -4,8 +4,8 @@ DHKEM(X25519, HKDF-SHA256) of each program against `Sim.RefPure.encap` and
 corollaries through `rel_of_specs`.
 -/
 module
-public import Sim.KeyScheduleSpec
-public import Sim.DhKemDefs
+public import Sim.KeySchedule.Proofs
+public import Sim.DhKem.Defs
 import all Aeneas.Std.String
 @[expose] public section
 open Aeneas Aeneas.Std Result WP

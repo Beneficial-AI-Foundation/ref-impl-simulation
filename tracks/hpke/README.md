@@ -53,7 +53,7 @@ return an error. The proof goes through `Sim.RefPure.setupBaseS` and
 | `kdf::labeled_extract` with salt `[0x00]` | `LabeledExtract` with the empty salt | `Sim.labeled_extract_refines_zero_salt` |
 | `kdf::labeled_expand` | `LabeledExpand` | `Sim.labeled_expand_refines` |
 
-The main theorem (`lean/Sim/KeyScheduleSpec.lean`):
+The main theorem (`lean/Sim/KeySchedule/Proofs.lean`):
 
 ```lean
 theorem key_schedule_base_refines (inst : HpkeCrypto C P E1 E2)
@@ -84,10 +84,10 @@ read the four fields of each context as a spec value. The real half also states 
 context is well formed for `s` and keeps the mode and the algorithms of `self`. The lemma
 `rel_of_specs` (`lean/Sim/Rel.lean`) joins the halves into `key_schedule_base_refines_on`,
 and the other two key schedule theorems are its instances.
-`lean/Sim/Witness.lean` shows that the premises can hold together. [Appendix section
+`lean/Sim/Witness/Proofs.lean` shows that the premises can hold together. [Appendix section
 4](appendix.md#4-statements) gives the other statements.
 
-The DHKEM theorems (`lean/Sim/DhKem.lean`) have the same form. Each half states that its
+The DHKEM theorems (`lean/Sim/DhKem/Proofs.lean`) have the same form. Each half states that its
 program agrees with `encap pkR rand` or `decap enc skR` of `Sim.RefPure`. If the spec has a
 value, the program returns `Ok` with the same bytes. If the spec has no value, the program
 returns an error. The spec has no value only when the X25519 output is all zero. The real
@@ -95,7 +95,7 @@ side draws `rand` from its generator (`RngYields`), and the reference takes `ran
 input. The relations `EncapRel` and `DecapRel` of `encap_refines` and `decap_refines` have
 two cases: both sides return `Ok` with equal bytes, or both sides return an error.
 
-The setup theorems (`lean/Sim/Setup.lean`) have the same form, against
+The setup theorems (`lean/Sim/Setup/Proofs.lean`) have the same form, against
 `setupBaseS a pkR info rand` and `setupBaseR a enc skR info`. Each half joins the DHKEM half
 and the key schedule half of its side. The real side calls `setup_sender` and
 `setup_receiver` with no PSK, no PSK identifier and no sender key. The real half also
@@ -110,9 +110,9 @@ relational theorems of the table above, the key schedule halves with
 theorems.
 `lean/comparator/ComparatorChallenge.lean` states them with `sorry` and imports only
 modules that prove none of them: the translations, `Sim/Rel.lean`, `Sim/RefPure.lean` and
-the definition modules `Sim/KdfDefs.lean`, `Sim/KeyScheduleDefs.lean`,
-`Sim/KeyScheduleSpecDefs.lean`, `Sim/Provider.lean`, `Sim/DhKemDefs.lean`,
-`Sim/SetupDefs.lean` and `Sim/WitnessDefs.lean`. Comparator makes sure that the
+the definition modules `Sim/Kdf/Defs.lean`, `Sim/KeySchedule/Defs.lean`,
+`Sim/KeySchedule/SpecDefs.lean`, `Sim/Provider.lean`, `Sim/DhKem/Defs.lean`,
+`Sim/Setup/Defs.lean` and `Sim/Witness/Defs.lean`. Comparator makes sure that the
 proofs have these statements and use only the axioms that `lean/comparator.json` permits.
 The statements of the relational theorems do not mention the pure reference `Sim.RefPure`,
 so they do not depend on it. The statements of the halves do. The tool runs in a `bwrap`
@@ -128,6 +128,33 @@ lake comparator --config comparator.json
 
 The output ends with `Your solution is okay!`. If you change one of these statements,
 change the challenge too.
+
+## Files
+
+The proofs are in `lean/Sim/`, one folder per protocol layer in RFC order. In each folder,
+`Defs.lean` holds the definitions that the statements use and proves nothing, and
+`Proofs.lean` holds the theorems. The comparator challenge imports only the `Defs.lean`
+modules, `Rel.lean`, `RefPure.lean` and `Provider.lean`.
+
+| File | Content | RFC 9180 |
+|---|---|---|
+| `Sim/Rel.lean` | relational triple `rel` and `rel_of_specs` | |
+| `Sim/RefPure.lean` | pure form of hpke-spec, the proof intermediate | 4 to 6.1 |
+| `Sim/Provider.lean` | provider premises: X25519, AEAD, PRNG, `SetupSpec`, `ProviderSpec` | |
+| `Sim/Kdf/Defs.lean` | HKDF premises and their base-mode domains, `OkRel` | 4 |
+| `Sim/Kdf/Proofs.lean` | labeled Extract and Expand, both sides, and shared byte lemmas | 4 |
+| `Sim/KeySchedule/Defs.lean` | identifier relations, `LengthsStd`, `CtxRel`, `KsRel` | 5.1 |
+| `Sim/KeySchedule/SpecDefs.lean` | spec values of identifiers and contexts (`realCtx`, `refCtx`) | 5.1 |
+| `Sim/KeySchedule/Lemmas.lean` | closed forms of the key schedule helpers of both sides | 5.1 |
+| `Sim/KeySchedule/Proofs.lean` | key schedule halves and `key_schedule_base_refines` | 5.1 |
+| `Sim/DhKem/Defs.lean` | `Agrees`, `EncapRel`, `DecapRel` | 4.1 |
+| `Sim/DhKem/Proofs.lean` | DHKEM halves, `encap_refines`, `decap_refines` | 4.1, 7.1 |
+| `Sim/Setup/Defs.lean` | `SetupSRel`, `SetupRRel` | 5.1.1 |
+| `Sim/Setup/Proofs.lean` | setup halves, `setup_sender_refines`, `setup_receiver_refines` | 5.1.1 |
+| `Sim/SealOpen/Defs.lean` | `SealRel`, `OpenRel` | 6.1 |
+| `Sim/SealOpen/Proofs.lean` | seal and open halves, `seal_base_refines`, `open_base_refines`, export-only lemmas | 5.2, 6.1 |
+| `Sim/Witness/Defs.lean` | witness provider `instR` and its inputs | |
+| `Sim/Witness/Proofs.lean` | `instR` meets `ProviderSpec` and `RngYields` | |
 
 ## How the proof goes
 

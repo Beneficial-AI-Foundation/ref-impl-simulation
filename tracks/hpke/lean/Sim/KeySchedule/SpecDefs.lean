@@ -4,7 +4,7 @@ both configurations and the spec contexts `realCtx` and `refCtx`. This module pr
 nothing, so a `lake comparator` challenge can import it.
 -/
 module
-public import Sim.KeyScheduleDefs
+public import Sim.KeySchedule.Defs
 public import Sim.RefPure
 @[expose] public section
 open Aeneas Aeneas.Std Result WP

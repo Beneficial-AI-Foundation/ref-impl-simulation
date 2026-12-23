@@ -5,8 +5,8 @@ same side and one AEAD call at sequence number 0. The relational theorems follow
 corollaries through `rel_of_specs`. For the export-only AEAD, each side returns an error.
 -/
 module
-public import Sim.Setup
-public import Sim.SealOpenDefs
+public import Sim.Setup.Proofs
+public import Sim.SealOpen.Defs
 @[expose] public section
 open Aeneas Aeneas.Std Result WP
 set_option linter.unusedSimpArgs false

@@ -1,9 +1,9 @@
 /-
-The witness provider and the inputs that the statements of `Sim/Witness.lean` use. This
+The witness provider and the inputs that the statements of `Sim/Witness/Proofs.lean` use. This
 module proves nothing, so a `lake comparator` challenge can import it.
 -/
 module
-public import Sim.KeyScheduleSpecDefs
+public import Sim.KeySchedule.SpecDefs
 public import Sim.Provider
 @[expose] public section
 open Aeneas Aeneas.Std Result
