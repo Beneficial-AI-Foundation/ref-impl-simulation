@@ -7,4 +7,5 @@ public import Sim.Kdf
 public import Sim.KeyScheduleSpec
 public import Sim.DhKem
 public import Sim.Setup
+public import Sim.SealOpen
 public import Sim.Witness

@@ -14,3 +14,5 @@ public import Sim.DhKemDefs
 public import Sim.DhKem
 public import Sim.SetupDefs
 public import Sim.Setup
+public import Sim.SealOpenDefs
+public import Sim.SealOpen

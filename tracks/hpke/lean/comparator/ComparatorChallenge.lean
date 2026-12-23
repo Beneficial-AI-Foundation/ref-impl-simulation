@@ -1,8 +1,8 @@
 /-
 Challenge for `lake comparator`: the trusted statements of the published track C
 theorems, proved with `sorry`: the relational theorems, the halves of the key schedule, of
-the DHKEM and of the setup, and the witness theorems. The module imports no module that
-proves one of them.
+the DHKEM, of the setup and of seal and open, the export-only lemmas, and the witness
+theorems. The module imports no module that proves one of them.
 `lake comparator` checks that the solution proves the same statements, about the same
 definitions, with the permitted axioms of `comparator.json` only. If you change one of
 these statements in `Sim/`, change it here too.
@@ -15,6 +15,7 @@ public import Sim.KeyScheduleSpecDefs
 public import Sim.WitnessDefs
 public import Sim.DhKemDefs
 public import Sim.SetupDefs
+public import Sim.SealOpenDefs
 @[expose] public section
 open Aeneas Aeneas.Std Result WP
 
@@ -277,6 +278,111 @@ theorem setup_receiver_refines {C P E1 E2 : Type}
     rel (Real.Hpke.setup_receiver inst self enc skR info none none none)
       (Ref.SetupBaseR (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) renc rskR rinfo)
       SetupRRel := sorry
+
+theorem ref_seal_base_spec (m : Shared.Aead) (a : Ref.hpke_aead.AEAD) (ha : refAead a = .seal m)
+    (rpkR rinfo raad rpt rrand : Ref.hacspec_lib.Seq U8)
+    (hpk : rpkR.b.val.length = 32) (hrand : 19 + rrand.b.val.length ≤ Usize.max)
+    (hinfo : 200 + rinfo.b.val.length ≤ Usize.max) (hpt : rpt.b.val.length + 16 ≤ Usize.max) :
+    Ref.HpkeSeal (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) rpkR rinfo raad rpt
+        none none none rrand ⦃ s =>
+      Agrees s (sealBase m ⟨rpkR.b.val, hpk⟩ rinfo.b.val raad.b.val rpt.b.val rrand.b.val)
+        (fun q v => q.1.b.val = v.1.val ∧ q.2.b.val = v.2) ⦄ := sorry
+
+theorem ref_open_base_spec (m : Shared.Aead) (a : Ref.hpke_aead.AEAD) (ha : refAead a = .seal m)
+    (renc rct rskR rinfo raad : Ref.hacspec_lib.Seq U8)
+    (henc : renc.b.val.length = 32) (hsk : rskR.b.val.length = 32)
+    (hinfo : 200 + rinfo.b.val.length ≤ Usize.max) :
+    Ref.HpkeOpen (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) (renc, rct) rskR rinfo
+        raad none none none ⦃ s =>
+      Agrees s (openBase m ⟨renc.b.val, henc⟩ ⟨rskR.b.val, hsk⟩ rinfo.b.val raad.b.val rct.b.val)
+        (fun q v => q.b.val = v) ⦄ := sorry
+
+theorem real_seal_base_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
+    (hkdf : self.kdf_id = .HkdfSha256) (m : Shared.Aead) (hma : realAead self.aead_id = .seal m)
+    (D : AeadDomain) (hP : ProviderSpec inst self.aead_id m D)
+    (rand : List U8) (hR : RngYields inst self.prng rand)
+    (pkR : Real.HpkePublicKey) (info aad pt : Slice U8) (hpkR : pkR.value.val.length = 32)
+    (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen)
+    (hpt : pt.val.length + 16 ≤ Usize.max) (hD : D aad.val.length pt.val.length) :
+    Real.Hpke.seal inst self pkR info aad pt none none none ⦃ r =>
+      Agrees r.1 (sealBase m ⟨pkR.value.val, hpkR⟩ info.val aad.val pt.val rand)
+        (fun a v => a.1.val = v.1.val ∧ a.2.val = v.2) ⦄ := sorry
+
+theorem real_open_base_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
+    (hkdf : self.kdf_id = .HkdfSha256) (m : Shared.Aead) (hma : realAead self.aead_id = .seal m)
+    (D : AeadDomain) (hP : ProviderSpec inst self.aead_id m D)
+    (enc : Slice U8) (skR : Real.HpkePrivateKey) (info aad ct : Slice U8)
+    (henc : enc.val.length = 32) (hsk : skR.value.val.length = 32)
+    (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen)
+    (hD : D aad.val.length (ct.val.length - 16)) :
+    Real.Hpke.open inst self enc skR info aad ct none none none ⦃ r =>
+      Agrees r (openBase m ⟨enc.val, henc⟩ ⟨skR.value.val, hsk⟩ info.val aad.val ct.val)
+        (fun a v => a.val = v) ⦄ := sorry
+
+theorem seal_base_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
+    (hkdf : self.kdf_id = .HkdfSha256) (m : Shared.Aead) (hma : realAead self.aead_id = .seal m)
+    (D : AeadDomain) (hP : ProviderSpec inst self.aead_id m D)
+    (rand : List U8) (hR : RngYields inst self.prng rand)
+    (a : Ref.hpke_aead.AEAD) (ha : AeadRel a self.aead_id)
+    (pkR : Real.HpkePublicKey) (info aad pt : Slice U8)
+    (rpkR rinfo raad rpt rrand : Ref.hacspec_lib.Seq U8)
+    (h1 : rpkR.b.val = pkR.value.val) (h2 : rinfo.b.val = info.val) (h3 : raad.b.val = aad.val)
+    (h4 : rpt.b.val = pt.val) (h5 : rrand.b.val = rand)
+    (hpkR : pkR.value.val.length = 32)
+    (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen)
+    (hpt : pt.val.length + 16 ≤ Usize.max) (hD : D aad.val.length pt.val.length) :
+    rel (Real.Hpke.seal inst self pkR info aad pt none none none)
+      (Ref.HpkeSeal (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) rpkR rinfo raad rpt
+        none none none rrand)
+      (fun r s => SealRel r.1 s) := sorry
+
+theorem open_base_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
+    (hkdf : self.kdf_id = .HkdfSha256) (m : Shared.Aead) (hma : realAead self.aead_id = .seal m)
+    (D : AeadDomain) (hP : ProviderSpec inst self.aead_id m D)
+    (a : Ref.hpke_aead.AEAD) (ha : AeadRel a self.aead_id)
+    (enc : Slice U8) (skR : Real.HpkePrivateKey) (info aad ct : Slice U8)
+    (renc rct rskR rinfo raad : Ref.hacspec_lib.Seq U8)
+    (h1 : renc.b.val = enc.val) (h2 : rct.b.val = ct.val) (h3 : rskR.b.val = skR.value.val)
+    (h4 : rinfo.b.val = info.val) (h5 : raad.b.val = aad.val)
+    (henc : enc.val.length = 32) (hsk : skR.value.val.length = 32)
+    (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen)
+    (hD : D aad.val.length (ct.val.length - 16)) :
+    rel (Real.Hpke.open inst self enc skR info aad ct none none none)
+      (Ref.HpkeOpen (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) (renc, rct) rskR
+        rinfo raad none none none)
+      OpenRel := sorry
+
+theorem ref_seal_export_only (rpkR rinfo raad rpt rrand : Ref.hacspec_lib.Seq U8)
+    (hpk : rpkR.b.val.length = 32) (hrand : 19 + rrand.b.val.length ≤ Usize.max)
+    (hinfo : 200 + rinfo.b.val.length ≤ Usize.max) :
+    Ref.HpkeSeal (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, .Export_only) rpkR rinfo
+        raad rpt none none none rrand ⦃ s => ∃ e, s = .Err e ⦄ := sorry
+
+theorem ref_open_export_only (renc rct rskR rinfo raad : Ref.hacspec_lib.Seq U8)
+    (henc : renc.b.val.length = 32) (hsk : rskR.b.val.length = 32)
+    (hinfo : 200 + rinfo.b.val.length ≤ Usize.max) :
+    Ref.HpkeOpen (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, .Export_only) (renc, rct)
+        rskR rinfo raad none none none ⦃ s => ∃ e, s = .Err e ⦄ := sorry
+
+theorem real_seal_export_only {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
+    (hkdf : self.kdf_id = .HkdfSha256) (hx : self.aead_id = .HpkeExport) (hS : SetupSpec inst)
+    (rand : List U8) (hR : RngYields inst self.prng rand)
+    (pkR : Real.HpkePublicKey) (info aad pt : Slice U8) (hpkR : pkR.value.val.length = 32)
+    (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen) :
+    Real.Hpke.seal inst self pkR info aad pt none none none ⦃ r => ∃ e, r.1 = .Err e ⦄ := sorry
+
+theorem real_open_export_only {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
+    (hkdf : self.kdf_id = .HkdfSha256) (hx : self.aead_id = .HpkeExport) (hS : SetupSpec inst)
+    (enc : Slice U8) (skR : Real.HpkePrivateKey) (info aad ct : Slice U8)
+    (henc : enc.val.length = 32) (hsk : skR.value.val.length = 32)
+    (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen) :
+    Real.Hpke.open inst self enc skR info aad ct none none none ⦃ r => ∃ e, r = .Err e ⦄ := sorry
 
 end Sim
 
