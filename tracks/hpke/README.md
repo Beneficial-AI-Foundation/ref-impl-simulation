@@ -100,8 +100,9 @@ The setup theorems (`lean/Sim/Setup.lean`) have the same form, against
 and the key schedule half of its side. The real side calls `setup_sender` and
 `setup_receiver` with no PSK, no PSK identifier and no sender key. The real half also
 states that the context keeps the mode and the algorithms of `self`. The relations
-`SetupSRel` and `SetupRRel` have two cases: both sides return `Ok` with equal `enc` bytes
-and contexts that satisfy `CtxRel`, or both sides return an error.
+`SetupSRel` and `SetupRRel` have two cases. In the first case, both sides return `Ok` with
+contexts that satisfy `CtxRel`, and for `SetupSRel` also with equal `enc` bytes. In the
+second case, both sides return an error.
 
 `lake comparator`, the Lean audit tool, checks the 25 theorems of the track: the
 relational theorems of the table above, the key schedule halves with
