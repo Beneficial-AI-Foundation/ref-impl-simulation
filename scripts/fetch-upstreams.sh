@@ -9,7 +9,9 @@ clone() { # dir url commit
   git -C "$1" cat-file -e "$3^{commit}" 2>/dev/null || git -C "$1" fetch -q "$2" "$3"
   git -C "$1" checkout -q "$3"
 }
-clone tracks/hpke/hacspec    https://github.com/hacspec/hacspec.git  4ecc847fc944fe996e19423aa41f002f2039dab0
+# Track C: the hacspec commit that the hpke-spec fork pins. The build replaces its library with
+# tracks/hpke/shim/, so this clone is for reading only.
+clone tracks/hpke/hacspec    https://github.com/hacspec/hacspec.git  476eed67bf90660c6b35fce0159e23a108a7bcd6
 clone tracks/hpke/hpke-spec  https://github.com/Beneficial-AI-Foundation/hpke-spec.git 50f1ca614fbf54f9625633ea2bad2c44c841548b
 clone tracks/hpke/hpke-rs    https://github.com/cryspen/hpke-rs.git   e1a4b12d3e630c713a89e97a2a91e4a597f3fc82
 clone tracks/chacha20poly1305/upstream/hacspec https://github.com/hacspec/hacspec.git 4ecc847fc944fe996e19423aa41f002f2039dab0

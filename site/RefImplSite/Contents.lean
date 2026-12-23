@@ -274,8 +274,9 @@ The proofs contain no `sorry`. No hand-written proof raises the heartbeat limit.
     `diffie_hellman`
 * * [RFC 9180](https://www.rfc-editor.org/rfc/rfc9180) (HPKE)
   * [hacspec](https://github.com/Beneficial-AI-Foundation/hpke-spec/tree/50f1ca614fbf54f9625633ea2bad2c44c841548b), behind a shim
-  * [hpke-rs 0.6.1](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82)
-  * unit, with premises: the key schedule, base mode, HKDF-SHA256
+  * [hpke-rs e1a4b12d](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82)
+  * full, with premises: single-shot `seal` and `open` in base mode, with
+    DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and three AEADs, on 32-byte keys
 * * [RFC 9496](https://www.rfc-editor.org/rfc/rfc9496) (ristretto255)
   * [hacspec](https://github.com/hacspec/specs/blob/c511110d6f4bb4628da193a2c8e44c928d9555b8/ristretto/src/ristretto.rs), ported to plain Rust
   * [curve25519-dalek 4.2.0](https://crates.io/crates/curve25519-dalek/4.2.0), a copy
@@ -288,8 +289,8 @@ The proofs contain no `sorry`. No hand-written proof raises the heartbeat limit.
     multiplication, the last two under premises
 :::
 
-The HPKE theorem assumes that the crypto provider agrees with a shared model of HKDF. No
-extracted provider discharges this premise. The X25519 and ristretto255 theorems of the
+The HPKE theorems assume that the crypto provider agrees with shared models of HKDF,
+X25519 and the AEAD. No extracted provider discharges these premises. The X25519 and ristretto255 theorems of the
 first four rows use only the three standard axioms. The fork track proves the dalek
 versions that libsignal uses, for four builds. It adds three axioms of the fork, which
 state that the crates `core`, `subtle` and `zeroize` meet the fork's contracts. It proves

@@ -7,8 +7,11 @@ implementation. Aeneas, through its front end Charon, translates both Rust progr
 Lean. Can Lean then prove that the real implementation computes what the reference
 computes? Yes, for the parts we tried. Five tracks end in Lean theorems with no `sorry`.
 Tracks B, D and the fork track prove full refinement for some public functions of
-curve25519-dalek and x25519-dalek. Track C proves full refinement for single-shot HPKE
-seal and open of hpke-rs in base mode. Track A proves one unit. The fork track
+curve25519-dalek and x25519-dalek. Track C proves single-shot HPKE seal and open of
+hpke-rs in base mode, for DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and three AEADs on
+32-byte keys, under premises on the crypto provider that no theorem discharges. It does not
+cover repeated context calls, secret export or the other modes
+([limitations](tracks/hpke/README.md#limitations)). Track A proves one unit. The fork track
 reuses
 [`curve25519-dalek-fork`](https://github.com/Beneficial-AI-Foundation/curve25519-dalek-fork).
 That project proves the Aeneas translation of curve25519-dalek 5.0.0 against Lean
@@ -39,7 +42,7 @@ cost.
 |---|---|---|---|
 | [A](tracks/chacha20poly1305/README.md) | RFC 8439 (ChaCha20) | unit: the block core of libcrux | two premises on the buffer and the state, no models, no extra axioms |
 | [B](tracks/x25519/README.md) | RFC 7748 (X25519) | full refinement: x25519-dalek 2.0.1 `x25519`, the three `diffie_hellman` methods, and `was_contributory` after `diffie_hellman` | a plain-Rust port of the reference, a field model, 10 `subtle` and `zeroize` models, a dalek copy edited for extraction |
-| [C](tracks/hpke/README.md) | RFC 9180 (HPKE) | full refinement of single-shot base mode: hpke-rs 0.6.1 `Hpke::seal` and `Hpke::open` with DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and the three AEADs, on 32-byte keys, with the key schedule, the KEM and the setup as layers. The context API with repeated calls, secret export and the other modes are not covered | premises on the crypto provider, an HKDF model, an X25519 model, an AEAD model, a library shim, 11 hand-written models, 2 extra axioms |
+| [C](tracks/hpke/README.md) | RFC 9180 (HPKE) | full refinement of single-shot base mode: hpke-rs `e1a4b12d` `Hpke::seal` and `Hpke::open`, with the key schedule, the KEM and the setup as layers | premises on the crypto provider, an HKDF model, an X25519 model, an AEAD model, a library shim, 11 hand-written models, 2 extra axioms |
 | [D](tracks/ristretto/README.md) | RFC 9496 (ristretto255) | full refinement: curve25519-dalek 4.2.0 `decompress` on all inputs, `compress` on points whose limbs are below `2^53` | a plain-Rust port of the reference, a field model, 7 `subtle` models, the dalek copy of track B |
 | [fork](tracks/fork/README.md) | RFC 7748, RFC 9496 | the B and D references against curve25519-dalek 5.0.0 and x25519-dalek 3.0.0, the versions in libsignal, through the proofs of curve25519-dalek-fork | the fork's definitions, its translation patches and its 3 axioms on `core`, `subtle` and `zeroize`, plus the ports and models of tracks B and D |
 
@@ -67,9 +70,9 @@ place.
    HKDF salt from RFC 9180 (C). dalek computes one ladder value with a different formula
    from RFC 7748 (B). A lemma shows that a difference is harmless, or a premise excludes
    it.
-4. Opaque primitives turn into premises. In track C, HMAC and SHA-2 are opaque and the
+4. Opaque primitives turn into premises. In track C, HMAC, X25519 and the AEAD are opaque, and the
    RustCrypto provider does not extract. Its behavior stays an assumption in the theorem.
-5. No reference is checked against its RFC by proof. Tracks B and D run the RFC test
+5. No reference is checked against its RFC by proof. Tracks B, C and D run the RFC test
    vectors. The track D reference is modelled on dalek, so a shared error of the two
    programs is not found.
 6. The proofs are manual and tied to the Aeneas version they were written for. Tracks A to D
