@@ -1,7 +1,8 @@
 /-
 Challenge for `lake comparator`: the trusted statements of the published track C
-theorems, proved with `sorry`: the relational theorems, the halves of the key schedule and
-of the DHKEM, and the witness theorems. The module imports no module that proves one of them.
+theorems, proved with `sorry`: the relational theorems, the halves of the key schedule, of
+the DHKEM and of the setup, and the witness theorems. The module imports no module that
+proves one of them.
 `lake comparator` checks that the solution proves the same statements, about the same
 definitions, with the permitted axioms of `comparator.json` only. If you change one of
 these statements in `Sim/`, change it here too.
@@ -13,6 +14,7 @@ public import Sim.KeyScheduleDefs
 public import Sim.KeyScheduleSpecDefs
 public import Sim.WitnessDefs
 public import Sim.DhKemDefs
+public import Sim.SetupDefs
 @[expose] public section
 open Aeneas Aeneas.Std Result WP
 
@@ -210,6 +212,71 @@ theorem decap_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto 
     (henc : enc.val.length = 32) (hsk : skR.val.length = 32) :
     rel (Real.kem.decaps inst .DhKem25519 enc skR)
       (Ref.hpke_kem.Decap .DHKEM_X25519_HKDF_SHA256 renc rskR) DecapRel := sorry
+
+theorem ref_setup_base_s_spec (a : Ref.hpke_aead.AEAD) (rpkR rinfo rrand : Ref.hacspec_lib.Seq U8)
+    (hpk : rpkR.b.val.length = 32) (hrand : 19 + rrand.b.val.length ≤ Usize.max)
+    (hinfo : 200 + rinfo.b.val.length ≤ Usize.max) :
+    Ref.SetupBaseS (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) rpkR rinfo rrand
+      ⦃ s => Agrees s (setupBaseS (refAead a) ⟨rpkR.b.val, hpk⟩ rinfo.b.val rrand.b.val)
+        (fun q v => q.1.b.val = v.1.val ∧ refCtx q.2 = v.2) ⦄ := sorry
+
+theorem ref_setup_base_r_spec (a : Ref.hpke_aead.AEAD) (renc rskR rinfo : Ref.hacspec_lib.Seq U8)
+    (henc : renc.b.val.length = 32) (hsk : rskR.b.val.length = 32)
+    (hinfo : 200 + rinfo.b.val.length ≤ Usize.max) :
+    Ref.SetupBaseR (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) renc rskR rinfo
+      ⦃ s => Agrees s (setupBaseR (refAead a) ⟨renc.b.val, henc⟩ ⟨rskR.b.val, hsk⟩ rinfo.b.val)
+        (fun t v => refCtx t = v) ⦄ := sorry
+
+theorem real_setup_sender_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
+    (hkdf : self.kdf_id = .HkdfSha256) (hS : SetupSpec inst)
+    (rand : List U8) (hR : RngYields inst self.prng rand)
+    (pkR : Real.HpkePublicKey) (info : Slice U8) (hpkR : pkR.value.val.length = 32)
+    (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen) :
+    Real.Hpke.setup_sender inst self pkR info none none none ⦃ r =>
+      Agrees r.1 (setupBaseS (realAead self.aead_id) ⟨pkR.value.val, hpkR⟩ info.val rand)
+        (fun a v => a.1.val = v.1.val ∧ realCtx a.2 = v.2 ∧ a.2.hpke.mode = self.mode ∧
+          a.2.hpke.kem_id = self.kem_id ∧ a.2.hpke.kdf_id = self.kdf_id ∧
+          a.2.hpke.aead_id = self.aead_id) ⦄ := sorry
+
+theorem real_setup_receiver_spec {C P E1 E2 : Type}
+    (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
+    (hkdf : self.kdf_id = .HkdfSha256) (hS : SetupSpec inst)
+    (enc : Slice U8) (skR : Real.HpkePrivateKey) (info : Slice U8)
+    (henc : enc.val.length = 32) (hsk : skR.value.val.length = 32)
+    (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen) :
+    Real.Hpke.setup_receiver inst self enc skR info none none none ⦃ r =>
+      Agrees r (setupBaseR (realAead self.aead_id) ⟨enc.val, henc⟩ ⟨skR.value.val, hsk⟩ info.val)
+        (fun c v => realCtx c = v ∧ c.hpke.mode = self.mode ∧ c.hpke.kem_id = self.kem_id ∧
+          c.hpke.kdf_id = self.kdf_id ∧ c.hpke.aead_id = self.aead_id) ⦄ := sorry
+
+theorem setup_sender_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
+    (hkdf : self.kdf_id = .HkdfSha256) (hS : SetupSpec inst)
+    (rand : List U8) (hR : RngYields inst self.prng rand)
+    (a : Ref.hpke_aead.AEAD) (ha : AeadRel a self.aead_id)
+    (pkR : Real.HpkePublicKey) (info : Slice U8) (rpkR rinfo rrand : Ref.hacspec_lib.Seq U8)
+    (h1 : rpkR.b.val = pkR.value.val) (h2 : rinfo.b.val = info.val) (h3 : rrand.b.val = rand)
+    (hpkR : pkR.value.val.length = 32)
+    (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen) :
+    rel (Real.Hpke.setup_sender inst self pkR info none none none)
+      (Ref.SetupBaseS (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) rpkR rinfo rrand)
+      (fun r s => SetupSRel r.1 s) := sorry
+
+theorem setup_receiver_refines {C P E1 E2 : Type}
+    (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
+    (hkdf : self.kdf_id = .HkdfSha256) (hS : SetupSpec inst)
+    (a : Ref.hpke_aead.AEAD) (ha : AeadRel a self.aead_id)
+    (enc : Slice U8) (skR : Real.HpkePrivateKey) (info : Slice U8)
+    (renc rskR rinfo : Ref.hacspec_lib.Seq U8)
+    (h1 : renc.b.val = enc.val) (h2 : rskR.b.val = skR.value.val) (h3 : rinfo.b.val = info.val)
+    (henc : enc.val.length = 32) (hsk : skR.value.val.length = 32)
+    (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen) :
+    rel (Real.Hpke.setup_receiver inst self enc skR info none none none)
+      (Ref.SetupBaseR (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) renc rskR rinfo)
+      SetupRRel := sorry
 
 end Sim
 
