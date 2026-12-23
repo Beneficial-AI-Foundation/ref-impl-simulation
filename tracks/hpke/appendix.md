@@ -22,11 +22,13 @@ repository root.
 | Reference library | [`hacspec/hacspec` `lib/`](https://github.com/hacspec/hacspec/tree/476eed67) as the fork pins it, replaced by the shim of section 3. `scripts/fetch-upstreams.sh` clones the later `4ecc847f` for reading | `476eed67` |
 | Real | [`cryspen/hpke-rs` 0.6.1](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82) | `e1a4b12d` (2026-07-16) |
 
-The unit is the key schedule of RFC 9180 section 5.1 in base mode: `KeySchedule`,
-`LabeledExtract` and `LabeledExpand`. A second unit is the KEM DHKEM(X25519,
-HKDF-SHA256) of RFC 9180 section 4.1: `Encap` and `Decap`, on 32-byte keys, under the
-provider premises of section 4. The theorems cover these two units only. The
-[README](README.md#how-the-proof-goes) shows where they sit in the full HPKE API.
+The main result is single-shot `Seal` and `Open` of RFC 9180 section 6.1 in base mode,
+with DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and the three AEADs, on 32-byte keys, under
+the provider premises of section 4. The layers below it have their own theorems: the key
+schedule of RFC 9180 section 5.1 (`KeySchedule`, `LabeledExtract`, `LabeledExpand`), the
+KEM of section 4.1 (`Encap`, `Decap`) and the setup of section 5.1.1 (`SetupBaseS`,
+`SetupBaseR`). The [README](README.md#how-the-proof-goes) shows where they sit in the full
+HPKE API.
 
 libsignal `fc90b90f` (2026-10-23) locks hpke-rs and hpke-rs-crypto 0.7.0 in its
 `Cargo.lock`. `rust/crypto/src/hpke.rs` uses one suite, `Base_X25519_HkdfSha256_Aes256Gcm`:
@@ -43,7 +45,7 @@ This repository does not include either. `make-ref-shim.sh` builds the work tree
 `ref-shim/` from a clone of the fork and `patches/hpke-spec.patch`.
 
 The `Ref/` tree comes from the fork. Its sequence counter is a `U64`, and `CtxRel` and
-`KsRel` in `Sim/KeySchedule/Lemmas.lean` use `U64` as well.
+`KsRel` in `Sim/KeySchedule/Defs.lean` use `U64` as well.
 
 ## 2. Full refinement: what is missing
 
@@ -60,23 +62,28 @@ The reference extraction starts from `KeySchedule`, `HpkeSeal` and `HpkeOpen`
 (`ref-extract.sh`), so the single-shot API is in Lean. The real extraction covers the whole
 public surface (section 3).
 
-Full refinement of base-mode HPKE needs these results:
+Full refinement of single-shot base-mode HPKE needed these results. All are done:
 
-1. Extraction of the reference API. Done for `HpkeSeal` and `HpkeOpen`. No theorem
-   uses it yet.
-2. The KEM. Done for DHKEM(X25519, HKDF-SHA256) (section 4). The shared X25519 model plays
+1. Extraction of the reference API, for `HpkeSeal` and `HpkeOpen`.
+2. The KEM, for DHKEM(X25519, HKDF-SHA256) (section 4). The shared X25519 model plays
    the same role as the shared HKDF model. The reference calls it through the cryptolib
    model, and the real side through the premises `DhIsShared` and `PkIsShared`.
-3. The setup. Done for base mode with DHKEM(X25519, HKDF-SHA256) and HKDF-SHA256
-   (section 4). It chains the KEM and the key schedule.
-4. The context. `seal` and `open` change the sequence number, and `export` reads the
-   exporter secret. They need a
-   forward simulation: a relation between the two contexts that holds at the start and
-   that every call keeps. `KsRel`, the relation of the key schedule theorem, gives the
-   start.
-5. The AEAD. It is opaque on both sides, like HMAC. The theorem can use a shared AEAD
-   model, with premises on the provider, as it does for HKDF.
-6. Composition. The theorems for `seal` and `open` chain the results of all layers.
+3. The setup, for base mode with DHKEM(X25519, HKDF-SHA256) and HKDF-SHA256 (section 4).
+   It chains the KEM and the key schedule.
+4. The AEAD. It is opaque on both sides, like HMAC. Both sides use the shared AEAD model
+   (`lean/Shared/Aead.lean`). The reference calls it through the cryptolib model, and the
+   real side through the premises `SealIsShared` and `OpenIsShared`.
+5. The context at sequence number 0, the only one that single-shot `seal` and `open` use.
+   The real `Context::seal` and `Context::open` compute the nonce as the base nonce xor
+   zero bytes, and then increment the sequence number from 0 to 1.
+6. Composition. `seal_base_refines` and `open_base_refines` chain the results of all
+   layers (section 4).
+
+The context API needs more. Repeated `seal` and `open` on one context change the sequence
+number, and `export` reads the exporter secret. They need a forward simulation: a relation
+between the two contexts that holds at the start and that every call keeps. `KsRel`, the
+relation of the key schedule theorem, gives the start. Secret export, single-shot and from
+a context, is not proved.
 
 The other modes need more. The key schedule theorem covers base mode with an empty PSK
 only. The PSK, Auth and AuthPSK modes need the same chain, with their own setup functions
@@ -234,9 +241,9 @@ all zero.
 `lean/Sim/Provider.lean` states the premises on the provider for base-mode seal and
 open. The DHKEM theorems use `DhIsShared`, `PkIsShared`, `RngYields` and the HKDF premises
 on the base-mode domains. The setup theorems use `SetupSpec`, and the sender side also uses
+`RngYields`. The seal and open theorems use `ProviderSpec`, and seal also uses
 `RngYields`. The witness theorem `Sim.Witness.real_key_schedule_instance`
-uses the HKDF, length and PRNG fields of `ProviderSpec`. No theorem uses the AEAD premises
-yet.
+uses the HKDF, length and PRNG fields of `ProviderSpec`.
 
 1. `DhIsShared`: `dh` of X25519 on two 32-byte keys returns the shared `x25519`, and an
    error for the all-zero output, and only then.
@@ -262,6 +269,42 @@ with an all-zero PRNG output, for the suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA
 AES-128-GCM, with empty shared secret, `info`, PSK and PSK identifier.
 `Sim.Witness.real_key_schedule_instance` applies the real half to `instR rand`, with the
 premises taken from `providerSpec`.
+
+The seal and open theorems (`lean/Sim/SealOpen/Proofs.lean`) have the same form, against
+`sealBase m pkR info aad pt rand` and `openBase m enc skR info aad ct` of `Sim.RefPure`.
+These run `setupBaseS` or `setupBaseR` for the AEAD `.seal m`, then `ctxSeal` or `ctxOpen`
+at sequence number 0, which call `aeadSeal m` or `aeadOpen m` with the key and the base
+nonce of the context. `m` is one of the three AEADs of `Shared.Aead`.
+
+1. `ref_seal_base_spec`: for `refAead a = .seal m`, a 32-byte `pkR`,
+   `19 + |rand| ≤ Usize.max`, `200 + |info| ≤ Usize.max` and `|pt| + 16 ≤ Usize.max`,
+   `HpkeSeal (mode_base, DHKEM_X25519_HKDF_SHA256, HKDF_SHA256, a) pkR info aad pt none
+   none none rand` agrees with `sealBase m pkR info aad pt rand`: equal `enc` and equal
+   ciphertext.
+2. `ref_open_base_spec`: for `refAead a = .seal m`, a 32-byte `enc` and `skR` and
+   `200 + |info| ≤ Usize.max`, `HpkeOpen` on the ciphertext `(enc, ct)` agrees with
+   `openBase m enc skR info aad ct`.
+3. `real_seal_base_spec`: for base mode, `DhKem25519`, `HkdfSha256`,
+   `realAead self.aead_id = .seal m`, `ProviderSpec inst self.aead_id m D`,
+   `RngYields inst self.prng rand`, a 32-byte `pkR`, the two bounds on `info`,
+   `|pt| + 16 ≤ Usize.max` and `D |aad| |pt|`, `Hpke::seal` with no PSK, no PSK identifier
+   and no sender key agrees with `sealBase m pkR info aad pt rand`.
+4. `real_open_base_spec`: for 32-byte `enc` and `skR`, the same premises without
+   `RngYields`, and `D |aad| (|ct| - 16)`, `Hpke::open` agrees with
+   `openBase m enc skR info aad ct`.
+
+`seal_base_refines` and `open_base_refines` follow from them with `rel_of_specs`, for
+`AeadRel a self.aead_id`. The inputs have equal bytes, and the reference randomness is the
+`rand` of the real generator. `SealRel` states that both sides return `Ok` with equal `enc`
+and ciphertext bytes, or both sides return an error. `OpenRel` states the same for the
+plaintext. Both sides return an error exactly when the X25519 output is all zero or the
+shared AEAD has no value.
+
+`sealBase` and `openBase` take a `Shared.Aead`, so they do not exist for the export-only
+AEAD. Four one-sided lemmas cover it. `real_seal_export_only` and `real_open_export_only`
+state that `Hpke::seal` and `Hpke::open` return an error for `self.aead_id = HpkeExport`,
+under the premises of the setup theorems. `ref_seal_export_only` and
+`ref_open_export_only` state the same for `HpkeSeal` and `HpkeOpen` with `Export_only`.
 
 ## 5. Trusted base
 
@@ -298,6 +341,15 @@ on the base-mode domains (`ExtractIsSharedOn` and `ExpandIsSharedOn` for HKDF-SH
 (section 4). Their keys have 32 bytes, and the inputs of the two sides have equal bytes.
 They do not take premises 3 to 8: no condition on the mode, the PSK, `info` or the shared
 secret applies to them.
+
+The seal and open theorems take `ProviderSpec inst self.aead_id m D`: premises 1 and 2 on
+the base-mode domains, premises 3 and 4, `DhIsShared`, `PkIsShared`, and the AEAD premises
+`SealIsShared` and `OpenIsShared` on the AEAD domain `D`. Seal also takes `RngYields`.
+They take premises 5 to 7 and the bound `|info| ≤ maxInfoLen`, 32-byte keys, equal bytes
+on both sides, matching identifiers and an AEAD other than export-only. Seal also takes
+`|pt| + 16 ≤ Usize.max` and `D |aad| |pt|`, and open takes `D |aad| (|ct| - 16)`. The
+theorems say nothing outside `D`. `D` is a parameter: the plan of this track gives a value
+for each named provider, and no theorem fixes it.
 
 The HKDF premises cover only the suite's KDF, only PRKs of hash length, and any error
 value. Their unrestricted form still asks for every input length, which no real provider
@@ -336,9 +388,9 @@ Trusted definitions. `#print axioms` does not show them.
     panics in `aead_decrypt`, as `ciphertext.len() - 16` does. The model differs from
     hacspec in two ways. hacspec returns `UNSUPPORTED_ALGORITHM` for AES-256-GCM, and the
     model uses the shared AEAD. A failure of the shared seal is `CRYPTO_ERROR`, but hacspec
-    never fails there. No theorem covers the AEAD yet. The real side calls the provider.
-    `SealIsShared` and `OpenIsShared` (section 4) tie the provider's AEAD to the same
-    shared model for a later theorem. The
+    never fails there. The real side calls the provider. `SealIsShared` and `OpenIsShared`
+    (section 4) tie the provider's AEAD to the same shared model, and the seal and open
+    theorems use them. The
     other groups stay opaque (`Ref.ecdhOther`,
     `Ref.secretToPublicOther`, `valid_private_key`, `parse_public_key`). They are
     `opaque` declarations, not axioms, so `#print axioms` does not show them. The KEM
@@ -370,18 +422,27 @@ depends on all of them:
 - `propext`, `Classical.choice`, `Quot.sound`.
 - 2 formatting axioms, `Str.Insts.CoreFmtDisplay.fmt` and
   `hpke_rs_crypto.error.Error.Insts.CoreFmtDisplay.fmt`. They come from the real
-  extraction (`lean/Real/FunsExternal.lean`). They occur only on error paths. Each is a
-  function into an inhabited type, so they are consistent.
+  extraction (`lean/Real/FunsExternal.lean`), where Aeneas declares each function without
+  a translated body as an `axiom`. The first is `impl Display for str` of Rust `core`
+  (`core/src/fmt/mod.rs`), and the second is `impl Display for Error` of hpke-rs-crypto
+  (`traits/src/error.rs`, line 55). hpke-rs passes them to `to_string` and `format` when
+  it maps an error to an `HpkeError`. The models of `to_string` and `format` (item 12) do
+  not call them. They occur only on error paths. Each is a function into an inhabited
+  type, so they are consistent.
 
 `#print axioms` gives the same list for `key_schedule_base_refines_on`,
 `key_schedule_base_refines_base`, `real_key_schedule_base_spec_on`, `real_key_schedule_base_spec`,
 `real_setup_sender_spec`, `real_setup_receiver_spec`, `setup_sender_refines`,
-`setup_receiver_refines`, `Sim.Witness.key_schedule_instance` and
+`setup_receiver_refines`, `real_seal_base_spec`, `real_open_base_spec`,
+`seal_base_refines`, `open_base_refines`, `real_seal_export_only`,
+`real_open_export_only`, `Sim.Witness.key_schedule_instance` and
 `Sim.Witness.real_key_schedule_instance`.
 `real_encap_spec` and `encap_refines` depend on the three standard axioms and
 `Str.Insts.CoreFmtDisplay.fmt`. `ref_key_schedule_base_spec`, the three KDF theorems,
 `ref_encap_spec`, `ref_decap_spec`, `real_decap_spec`, `decap_refines`,
-`ref_setup_base_s_spec`, `ref_setup_base_r_spec`, `Sim.Witness.providerSpec` and `Sim.Witness.rngYields` depend on the three standard axioms
+`ref_setup_base_s_spec`, `ref_setup_base_r_spec`, `ref_seal_base_spec`,
+`ref_open_base_spec`, `ref_seal_export_only`, `ref_open_export_only`,
+`Sim.Witness.providerSpec` and `Sim.Witness.rngYields` depend on the three standard axioms
 only.
 
 Before M3, the cryptolib model declared the 4 functions for the other groups with `axiom`.
@@ -396,9 +457,10 @@ type, which `#print axioms` does not show. `toStr` in the generated `Real` code 
 `native_decide` and gave 11 auxiliary axioms. It now uses `decide +kernel`. Each label
 lemma `Sim.str_*` gave 2 auxiliary axioms. It now uses `decide +kernel` and gives none.
 
-The definitions that the statements of the published theorems use are in seven modules that
+The definitions that the statements of the published theorems use are in eight modules that
 prove nothing: `Sim/Kdf/Defs.lean`, `Sim/KeySchedule/Defs.lean`, `Sim/KeySchedule/SpecDefs.lean`,
-`Sim/Provider.lean`, `Sim/DhKem/Defs.lean`, `Sim/Setup/Defs.lean` and `Sim/Witness/Defs.lean`. The `lake comparator` challenge imports them and no proof of
+`Sim/Provider.lean`, `Sim/DhKem/Defs.lean`, `Sim/Setup/Defs.lean`, `Sim/SealOpen/Defs.lean`
+and `Sim/Witness/Defs.lean`. The `lake comparator` challenge imports them and no proof of
 the theorems.
 
 ## 6. Proof structure
@@ -455,6 +517,24 @@ of section 5. The reference passes an empty PSK and PSK identifier from
 `default_psk` and `default_psk_id`. The reference half showed that `Sim.RefPure.setupBaseS`
 and `Sim.RefPure.setupBaseR` compute what hpke-spec computes.
 
+The seal and open halves (`lean/Sim/SealOpen/Proofs.lean`) join the setup half of each side
+with one AEAD call. They need no new model, premise or axiom. Four steps are new. First,
+`sealBase_eq` and `openBase_eq` rewrite the spec at sequence number 0: `computeNonce_zero`
+gives the base nonce, and `seq < maxSeq` holds at 0. Second, the real `compute_nonce` at
+sequence number 0 xors the base nonce with the zero bytes of `to_be_bytes 0`, extended to
+the nonce length. `xor_zero` proves that this gives the base nonce
+(`real_compute_nonce_zero`). Third, the real `increment_seq` at 0 compares with
+`2^96 - 1` and adds 1 without overflow (`real_increment_seq_zero`). The reference does not
+compute a nonce or increment a counter in single-shot mode. Fourth, the reference
+`AeadOpen` returns `OpenError` for a ciphertext shorter than 16 bytes. The shared
+`aeadOpen` has no value there, because its result type asks for a plaintext of length
+`|ct| - 16` (`aeadOpen_short`). The real side passes the short ciphertext to the provider,
+and `OpenIsShared` gives an error. So both sides return an error. The export-only lemmas
+follow the setup halves: the real `Context::seal` and `Context::open` return
+`InvalidConfig`, and the reference `alg_for_aead` returns `UnsupportedAlgorithm`. The
+reference half showed that `Sim.RefPure.sealBase` and `Sim.RefPure.openBase` compute what
+hpke-spec computes, with no change to `Sim.RefPure`.
+
 The KEM theorems assume 32-byte keys, but a caller can pass keys of another length. No
 theorem covers that case. hpke-spec `Decap` returns `DeserializeError` for an `enc` that
 does not have 32 bytes. hpke-spec `DH` returns `ValidationError` for a `pkR` or an `skR`
@@ -474,7 +554,7 @@ only `L > 65535` and leaves the rest to the provider.
 
 1. `lake build` in `lean/` passes. No file in `lean/Sim/` or `lean/Shared/` has a `sorry`
    or sets `maxHeartbeats`.
-2. `lake comparator --config comparator.json` in `lean/` accepts the 25 theorems that
+2. `lake comparator --config comparator.json` in `lean/` accepts the 35 theorems that
    `lean/comparator.json` lists. It fails if a statement differs from the challenge
    `lean/comparator/ComparatorChallenge.lean`, or if a proof uses an axiom outside the
    list of section 5. Run `lake build ComparatorChallenge ComparatorSolution` first.
