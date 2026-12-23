@@ -75,7 +75,8 @@ Full refinement of single-shot base-mode HPKE needed these results. All are done
    real side through the premises `SealIsShared` and `OpenIsShared`.
 5. The context at sequence number 0, the only one that single-shot `seal` and `open` use.
    The real `Context::seal` and `Context::open` compute the nonce as the base nonce xor
-   zero bytes, and then increment the sequence number from 0 to 1.
+   zero bytes. If the AEAD call succeeds, they increment the sequence number from 0 to 1.
+   If it fails, they return the error and leave the context unchanged.
 6. Composition. `seal_base_refines` and `open_base_refines` chain the results of all
    layers (section 4).
 
@@ -348,8 +349,33 @@ the base-mode domains, premises 3 and 4, `DhIsShared`, `PkIsShared`, and the AEA
 They take premises 5 to 7 and the bound `|info| ≤ maxInfoLen`, 32-byte keys, equal bytes
 on both sides, matching identifiers and an AEAD other than export-only. Seal also takes
 `|pt| + 16 ≤ Usize.max` and `D |aad| |pt|`, and open takes `D |aad| (|ct| - 16)`. The
-theorems say nothing outside `D`. `D` is a parameter: the plan of this track gives a value
-for each named provider, and no theorem fixes it.
+theorems say nothing outside `D`. `D` is a parameter, and no theorem fixes it.
+
+`ProviderSpec` and `hD` can be met for a real provider when its AEAD computes the shared
+model on `D`. The table gives `D` for the two named providers. Each value is the largest
+bound at which the provider returns a value without a panic. If the provider accepts more
+than NIST SP 800-38D allows, the value is the NIST bound. No theorem proves these values,
+because neither provider extracts.
+
+| Provider | AEAD | `D aadLen ptLen` |
+|---|---|---|
+| RustCrypto (hpke-rs `rust_crypto_provider`) | AES-128-GCM, AES-256-GCM | `ptLen ≤ 2^36 - 32` and `aadLen ≤ 2^36` |
+| RustCrypto | ChaCha20-Poly1305 | `ptLen ≤ 2^38 - 128` |
+| libsignal `fc90b90f` | AES-256-GCM | `ptLen ≤ 2^36 - 48` and `aadLen ≤ 2^61 - 1` |
+
+Outside `D`, the providers act as follows.
+
+1. RustCrypto AES-GCM: `aes-gcm` 0.10.3 accepts up to `2^36` bytes, which is above the NIST
+   bound. The bound is a condition on the caller, and the code does not enforce it.
+2. RustCrypto ChaCha20-Poly1305: from `2^38 - 127` to `2^38 - 65` bytes, seal panics. Open
+   panics only after a valid tag, and a wrong tag gives an error. From `2^38 - 64` bytes on,
+   both return an error.
+3. libsignal: above `2^36 - 48` bytes, the keystream call panics. The AAD bound comes from
+   `8 * self.ad_len as u64` (`rust/crypto/src/aes_gcm.rs`, line 96), which overflows for
+   `aadLen ≥ 2^61`.
+
+The other fields of `ProviderSpec` are the premises of the setup theorems. The next
+paragraph gives the conditions under which a real provider meets them.
 
 The HKDF premises cover only the suite's KDF, only PRKs of hash length, and any error
 value. Their unrestricted form still asks for every input length, which no real provider

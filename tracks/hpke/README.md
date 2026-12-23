@@ -152,7 +152,8 @@ The seal and open theorems (`lean/Sim/SealOpen/Proofs.lean`) have the same form,
 `sealBase m pkR info aad pt rand` and `openBase m enc skR info aad ct`. Each half joins the
 setup half of its side and one AEAD call. The context is at sequence number 0, so the nonce
 is the base nonce. The real side goes through `Context::seal` and `Context::open`, which
-compute the nonce with `xor_bytes` and then increment the sequence number. The reference
+compute the nonce with `xor_bytes`. They increment the sequence number only after a
+successful AEAD call. The reference
 calls `AeadSeal` and `AeadOpen` with the base nonce directly. Both sides return an error
 when the X25519 output is all zero or when the AEAD model has no value. The reference
 `AeadOpen` also returns an error for a ciphertext shorter than the 16-byte tag, and the
@@ -270,6 +271,8 @@ argument close the proved layers:
    `RngYields`. The AEAD premises hold only on the AEAD domain `D` of the provider, the
    lengths of AAD and plaintext where the provider computes the model without a panic. The
    theorems say nothing outside `D`. The witness provider meets all of them for AES-128-GCM.
+   [Appendix section 4](appendix.md#4-statements) gives `D` for the RustCrypto and
+   libsignal providers.
 2. The HKDF model (`lean/Shared/Hkdf.lean`). Only HMAC, on a key normalized to the block
    size and a message of any length, and the padded hash of a key longer than a block are
    opaque. The theorem
