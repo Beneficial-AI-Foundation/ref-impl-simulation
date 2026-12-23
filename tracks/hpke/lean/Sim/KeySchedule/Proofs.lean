@@ -243,7 +243,7 @@ theorem ref_key_schedule_base_spec (k : Ref.hpke_kem.KEM) (d : Ref.hpke_kdf.KDF)
   -- exporter secret
   apply spec_bind ref_exp_label; intro l6 hl6
   apply spec_bind (ref_Nh _ _ hd); intro n6 hn6; subst hn6
-  apply spec_bind (ref_labeled_expand _ rfl rs _ l6 c2 _ (stdNh_le _ _ hd)
+  apply spec_bind (ref_labeled_expand _ rfl rs _ l6 c2 _ (stdNh_le _ _)
     (by simp [hsl, hl6, hc2l, lExp, hpkeV1]; omega))
   intro x6 hx6
   obtain ⟨v6, hv6, rfl⟩ := ref_expand_ok (L := (stdNh .HkdfSha256).val) hx6 (by simp [stdNh])

@@ -83,15 +83,12 @@ theorem ref_version_label :
   intro v hv
   simp [alloc.vec.Vec.val, ← hv, hpkeV1, Array.to_slice]
 
-/-- In the `Result` monad, `List.mapM` of `pure` over a list `l` returns `pure l`. -/
-theorem mapM_pure' {α : Type} (l : List α) : List.mapM (m := Result) (fun x => pure x) l = pure l := by
+/-- In the `Result` monad, `List.mapM` of `ok` over a list `l` returns `ok l`. -/
+theorem mapM_ok {α : Type} (l : List α) : List.mapM (m := Result) (fun x => ok x) l = ok l := by
+  change List.mapM (m := Result) (fun x => pure x) l = pure l
   induction l with
   | nil => rfl
   | cons x xs ih => simp [List.mapM_cons, ih]
-
-/-- In the `Result` monad, `List.mapM` of `ok` over a list `l` returns `ok l`. -/
-theorem mapM_ok {α : Type} (l : List α) : List.mapM (m := Result) (fun x => ok x) l = ok l :=
-  mapM_pure' l
 
 /-- The model of `Borrow::borrow` on a shared reference returns `ok x` for every `x`. -/
 theorem borrow_eq {T : Type} : (Shared0T.Insts.CoreBorrowBorrow.borrow : T → Result T) = fun x => ok x := by

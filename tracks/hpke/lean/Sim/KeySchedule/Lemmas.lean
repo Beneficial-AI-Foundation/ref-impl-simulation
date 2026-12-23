@@ -319,10 +319,10 @@ theorem stdNk_le (d : Ref.hpke_kdf.KDF) (ra) : (stdNk ra).val ≤ 255 * nhRef d 
 `255 · Nh`, where `Nh = nhRef d`. -/
 theorem stdNn_le (d : Ref.hpke_kdf.KDF) (ra) : (stdNn ra).val ≤ 255 * nhRef d := by
   cases ra <;> cases d <;> simp [stdNn, nhRef]
-/-- If the reference KDF `d` and the real KDF `rd` are related by `KdfIdRel`, then the hash
-length `stdNh rd` is at most `255 · Nh`, where `Nh = nhRef d`. -/
-theorem stdNh_le (d : Ref.hpke_kdf.KDF) (rd) (h : KdfIdRel d rd) : (stdNh rd).val ≤ 255 * nhRef d := by
-  cases h <;> simp [stdNh, nhRef]
+/-- For every KDF `d` and every real KDF `rd`, the hash length `stdNh rd` is at most
+`255 · Nh`, where `Nh = nhRef d`. -/
+theorem stdNh_le (d : Ref.hpke_kdf.KDF) (rd) : (stdNh rd).val ≤ 255 * nhRef d := by
+  cases rd <;> cases d <;> simp [stdNh, nhRef]
 
 /-! ### Helpers for the key schedule proofs -/
 
