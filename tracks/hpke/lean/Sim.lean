@@ -10,3 +10,5 @@ public import Sim.KeyScheduleSpec
 public import Sim.Provider
 public import Sim.WitnessDefs
 public import Sim.Witness
+public import Sim.DhKemDefs
+public import Sim.DhKem

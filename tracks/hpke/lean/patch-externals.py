@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Turn FunsExternal_Template.lean into FunsExternal.lean.
-Replaces selected `axiom` blocks with definitions (shared HKDF model, std models).
-All other axioms stay as generated."""
+Replaces selected `axiom` blocks with definitions (shared HKDF model, std models) or with
+`opaque` declarations. All other axioms stay as generated."""
 import re, sys, pathlib
 
 ROOT = pathlib.Path(__file__).parent
@@ -95,10 +95,11 @@ def Ref.aeadNk : hacspec_cryptolib.AeadAlgorithm → Nat
   | .Chacha20Poly1305 => 32
 
 /-- ECDH and public-key derivation for the groups other than X25519. These stay opaque:
-base mode with DHKEM(X25519, HKDF-SHA256) does not reach them. -/
-axiom Ref.ecdhOther : hacspec_cryptolib.NamedGroup → hacspec_lib.Seq Std.U8 →
+base mode with DHKEM(X25519, HKDF-SHA256) does not reach them. `opaque`, not `axiom`: an
+uninterpreted function of an inhabited type needs no axiom. -/
+opaque Ref.ecdhOther : hacspec_cryptolib.NamedGroup → hacspec_lib.Seq Std.U8 →
   hacspec_lib.Seq Std.U8 → Result (core.result.Result (hacspec_lib.Seq Std.U8) Std.U8)
-axiom Ref.secretToPublicOther : hacspec_cryptolib.NamedGroup → hacspec_lib.Seq Std.U8 →
+opaque Ref.secretToPublicOther : hacspec_cryptolib.NamedGroup → hacspec_lib.Seq Std.U8 →
   Result (core.result.Result (hacspec_lib.Seq Std.U8) Std.U8)
 
 /-- The reference hash enum mapped to the shared model. As in the original
@@ -109,6 +110,16 @@ def Ref.hashOf : hacspec_cryptolib.HashAlgorithm → Shared.Hash
   | .SHA384 => .sha384
   | .SHA512 => .sha512
 '''
+
+REF.update({
+"hacspec_cryptolib.valid_private_key": '''-- Model: opaque. Only `DeriveKeyPair` for the NIST curves calls it, not X25519.
+opaque hacspec_cryptolib.valid_private_key
+  : hacspec_cryptolib.NamedGroup → hacspec_lib.Seq Std.U8 → Result Bool''',
+"hacspec_cryptolib.parse_public_key": '''-- Model: opaque. Only `DeserializePublicKey` for the NIST curves calls it, not X25519.
+opaque hacspec_cryptolib.parse_public_key
+  : hacspec_cryptolib.NamedGroup → hacspec_lib.Seq Std.U8 →
+    Result (core.result.Result (hacspec_lib.Seq Std.U8) Std.U8)''',
+})
 
 REAL = {
 "Shared0T.Insts.CoreBorrowBorrow.borrow": '''def Shared0T.Insts.CoreBorrowBorrow.borrow {T : Type} (x : T) : Result T := ok x''',

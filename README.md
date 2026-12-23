@@ -38,7 +38,7 @@ cost.
 |---|---|---|---|
 | [A](tracks/chacha20poly1305/README.md) | RFC 8439 (ChaCha20) | unit: the block core of libcrux | two premises on the buffer and the state, no models, no extra axioms |
 | [B](tracks/x25519/README.md) | RFC 7748 (X25519) | full refinement: x25519-dalek 2.0.1 `x25519`, the three `diffie_hellman` methods, and `was_contributory` after `diffie_hellman` | a plain-Rust port of the reference, a field model, 10 `subtle` and `zeroize` models, a dalek copy edited for extraction |
-| [C](tracks/hpke/README.md) | RFC 9180 (HPKE) | unit: the hpke-rs key schedule, base mode, HKDF-SHA256 | premises on the crypto provider, an HKDF model, a library shim, 11 hand-written models, 2 extra axioms |
+| [C](tracks/hpke/README.md) | RFC 9180 (HPKE) | unit: the hpke-rs key schedule, base mode, HKDF-SHA256, and the KEM `encaps` and `decaps`, DHKEM(X25519, HKDF-SHA256), on 32-byte keys | premises on the crypto provider, an HKDF model, an X25519 model, a library shim, 11 hand-written models, 2 extra axioms |
 | [D](tracks/ristretto/README.md) | RFC 9496 (ristretto255) | full refinement: curve25519-dalek 4.2.0 `decompress` on all inputs, `compress` on points whose limbs are below `2^53` | a plain-Rust port of the reference, a field model, 7 `subtle` models, the dalek copy of track B |
 | [fork](tracks/fork/README.md) | RFC 7748, RFC 9496 | the B and D references against curve25519-dalek 5.0.0 and x25519-dalek 3.0.0, the versions in libsignal, through the proofs of curve25519-dalek-fork | the fork's definitions, its translation patches and its 3 axioms on `core`, `subtle` and `zeroize`, plus the ports and models of tracks B and D |
 

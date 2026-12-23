@@ -5,4 +5,5 @@ Solution for `lake comparator`: the modules that prove the theorems of
 module
 public import Sim.Kdf
 public import Sim.KeyScheduleSpec
+public import Sim.DhKem
 public import Sim.Witness

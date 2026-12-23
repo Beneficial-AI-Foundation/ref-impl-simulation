@@ -1,7 +1,7 @@
 /-
 Challenge for `lake comparator`: the trusted statements of the published track C
-theorems, proved with `sorry`: the relational theorems, the two halves of the key schedule
-and the witness theorems. The module imports no module that proves one of them.
+theorems, proved with `sorry`: the relational theorems, the halves of the key schedule and
+of the DHKEM, and the witness theorems. The module imports no module that proves one of them.
 `lake comparator` checks that the solution proves the same statements, about the same
 definitions, with the permitted axioms of `comparator.json` only. If you change one of
 these statements in `Sim/`, change it here too.
@@ -12,6 +12,7 @@ public import Sim.KdfDefs
 public import Sim.KeyScheduleDefs
 public import Sim.KeyScheduleSpecDefs
 public import Sim.WitnessDefs
+public import Sim.DhKemDefs
 @[expose] public section
 open Aeneas Aeneas.Std Result WP
 
@@ -155,6 +156,60 @@ theorem key_schedule_base_refines_base {C P E1 E2 : Type}
     (hss : ss.val.length ≤ 64) (hinfo' : info.val.length ≤ 2 ^ 61 - 91) :
     rel (Real.Hpke.key_schedule inst self ss info psk psk_id)
         (Ref.KeySchedule (.mode_base, k, d, a) rss rinfo rpsk rpsk_id) KsRel := sorry
+
+theorem ref_encap_spec (rpkR rrand : Ref.hacspec_lib.Seq U8) (hpk : rpkR.b.val.length = 32)
+    (hrand : 19 + rrand.b.val.length ≤ Usize.max) :
+    Ref.hpke_kem.Encap .DHKEM_X25519_HKDF_SHA256 rpkR rrand ⦃ s =>
+      Agrees s (encap ⟨rpkR.b.val, hpk⟩ rrand.b.val)
+        (fun q v => q.1.b.val = v.1.val ∧ q.2.b.val = v.2.val) ⦄ := sorry
+
+theorem ref_decap_spec (renc rskR : Ref.hacspec_lib.Seq U8) (henc : renc.b.val.length = 32)
+    (hsk : rskR.b.val.length = 32) :
+    Ref.hpke_kem.Decap .DHKEM_X25519_HKDF_SHA256 renc rskR ⦃ s =>
+      Agrees s (decap ⟨renc.b.val, henc⟩ ⟨rskR.b.val, hsk⟩) (fun q v => q.b.val = v.val) ⦄ := sorry
+
+theorem real_encap_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (hpke : Real.Hpke C P E1 E2) (hkem : hpke.kem_id = .DhKem25519)
+    (hX : ExtractIsSharedOn inst .HkdfSha256 baseExtractDom)
+    (hE : ExpandIsSharedOn inst .HkdfSha256 baseExpandDom)
+    (hdh : DhIsShared inst) (hpk : PkIsShared inst)
+    (rand : List U8) (hR : RngYields inst hpke.prng rand)
+    (pkR : Slice U8) (hpkR : pkR.val.length = 32) :
+    Real.kem.encaps inst hpke pkR ⦃ r =>
+      Agrees r.1 (encap ⟨pkR.val, hpkR⟩ rand)
+        (fun a v => a.1.val = v.1.val ∧ a.2.val = v.2.val) ∧
+      r.2.mode = hpke.mode ∧ r.2.kem_id = hpke.kem_id ∧ r.2.kdf_id = hpke.kdf_id ∧
+      r.2.aead_id = hpke.aead_id ⦄ := sorry
+
+theorem real_decap_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (hX : ExtractIsSharedOn inst .HkdfSha256 baseExtractDom)
+    (hE : ExpandIsSharedOn inst .HkdfSha256 baseExpandDom)
+    (hdh : DhIsShared inst) (hpk : PkIsShared inst)
+    (enc skR : Slice U8) (henc : enc.val.length = 32) (hsk : skR.val.length = 32) :
+    Real.kem.decaps inst .DhKem25519 enc skR ⦃ r =>
+      Agrees r (decap ⟨enc.val, henc⟩ ⟨skR.val, hsk⟩) (fun a v => a.val = v.val) ⦄ := sorry
+
+theorem encap_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (hpke : Real.Hpke C P E1 E2) (hkem : hpke.kem_id = .DhKem25519)
+    (hX : ExtractIsSharedOn inst .HkdfSha256 baseExtractDom)
+    (hE : ExpandIsSharedOn inst .HkdfSha256 baseExpandDom)
+    (hdh : DhIsShared inst) (hpk : PkIsShared inst)
+    (rand : List U8) (hR : RngYields inst hpke.prng rand)
+    (pkR : Slice U8) (rpkR rrand : Ref.hacspec_lib.Seq U8)
+    (h1 : rpkR.b.val = pkR.val) (h2 : rrand.b.val = rand) (hpkR : pkR.val.length = 32) :
+    rel (Real.kem.encaps inst hpke pkR)
+      (Ref.hpke_kem.Encap .DHKEM_X25519_HKDF_SHA256 rpkR rrand) (fun r s => EncapRel r.1 s) :=
+  sorry
+
+theorem decap_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (hX : ExtractIsSharedOn inst .HkdfSha256 baseExtractDom)
+    (hE : ExpandIsSharedOn inst .HkdfSha256 baseExpandDom)
+    (hdh : DhIsShared inst) (hpk : PkIsShared inst)
+    (enc skR : Slice U8) (renc rskR : Ref.hacspec_lib.Seq U8)
+    (h1 : renc.b.val = enc.val) (h2 : rskR.b.val = skR.val)
+    (henc : enc.val.length = 32) (hsk : skR.val.length = 32) :
+    rel (Real.kem.decaps inst .DhKem25519 enc skR)
+      (Ref.hpke_kem.Decap .DHKEM_X25519_HKDF_SHA256 renc rskR) DecapRel := sorry
 
 end Sim
 
