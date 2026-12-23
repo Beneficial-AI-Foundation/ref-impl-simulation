@@ -67,14 +67,16 @@ Full refinement of base-mode HPKE needs these results:
 2. The KEM. Done for DHKEM(X25519, HKDF-SHA256) (section 4). The shared X25519 model plays
    the same role as the shared HKDF model. The reference calls it through the cryptolib
    model, and the real side through the premises `DhIsShared` and `PkIsShared`.
-3. The context. `seal` and `open` change the sequence number, and `export` reads the
+3. The setup. Done for base mode with DHKEM(X25519, HKDF-SHA256) and HKDF-SHA256
+   (section 4). It chains the KEM and the key schedule.
+4. The context. `seal` and `open` change the sequence number, and `export` reads the
    exporter secret. They need a
    forward simulation: a relation between the two contexts that holds at the start and
    that every call keeps. `KsRel`, the relation of the key schedule theorem, gives the
    start.
-4. The AEAD. It is opaque on both sides, like HMAC. The theorem can use a shared AEAD
+5. The AEAD. It is opaque on both sides, like HMAC. The theorem can use a shared AEAD
    model, with premises on the provider, as it does for HKDF.
-5. Composition. The theorems for `seal` and `open` chain the results of all layers.
+6. Composition. The theorems for `seal` and `open` chain the results of all layers.
 
 The other modes need more. The key schedule theorem covers base mode with an empty PSK
 only. The PSK, Auth and AuthPSK modes need the same chain, with their own setup functions
@@ -202,9 +204,37 @@ equal bytes, and the reference randomness is the `rand` of the real generator. `
 and `DecapRel` state that both sides return `Ok` with the same bytes, or both sides return
 an error. Both sides return an error exactly when the X25519 output is all zero.
 
+The setup theorems (`lean/Sim/Setup.lean`) have the same form, against
+`setupBaseS a pkR info rand` and `setupBaseR a enc skR info` of `Sim.RefPure`. These run
+`encap` or `decap`, then `keyScheduleBase ⟨x25519, a⟩` on the shared secret. Both sides
+use the suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and any AEAD `a`.
+
+1. `ref_setup_base_s_spec`: for a 32-byte `pkR`, `19 + |rand| ≤ Usize.max` and
+   `200 + |info| ≤ Usize.max`, `SetupBaseS (mode_base, DHKEM_X25519_HKDF_SHA256,
+   HKDF_SHA256, a) pkR info rand` agrees with `setupBaseS (refAead a) pkR info rand`:
+   equal `enc` and `refCtx` of the context equal to the spec context.
+2. `ref_setup_base_r_spec`: for a 32-byte `enc` and `skR` and the same bound on `info`,
+   `SetupBaseR` agrees with `setupBaseR (refAead a) enc skR info`.
+3. `real_setup_sender_spec`: for base mode, `DhKem25519`, `HkdfSha256`, `SetupSpec inst`,
+   `RngYields inst self.prng rand`, a 32-byte `pkR`, `200 + |info| ≤ Usize.max` and
+   `|info| ≤ maxInfoLen`, `Hpke::setup_sender` with no PSK, no PSK identifier and no sender
+   key agrees with `setupBaseS (realAead self.aead_id) pkR info rand`. The context keeps
+   the mode and the three algorithms of `self`.
+4. `real_setup_receiver_spec`: for 32-byte `enc` and `skR` and the same premises without
+   `RngYields`, `Hpke::setup_receiver` agrees with `setupBaseR (realAead self.aead_id) enc
+   skR info`. The context keeps the mode and the three algorithms of `self`.
+
+`setup_sender_refines` and `setup_receiver_refines` follow from them with `rel_of_specs`,
+for `AeadRel a self.aead_id`. The inputs have equal bytes, and the reference randomness is
+the `rand` of the real generator. `SetupSRel` and `SetupRRel` state that both sides return
+`Ok` with contexts that satisfy `CtxRel` (and on the sender side the same `enc` bytes), or
+both sides return an error. Both sides return an error exactly when the X25519 output is
+all zero.
+
 `lean/Sim/Provider.lean` states the premises on the provider for base-mode seal and
 open. The DHKEM theorems use `DhIsShared`, `PkIsShared`, `RngYields` and the HKDF premises
-on the base-mode domains. The witness theorem `Sim.Witness.real_key_schedule_instance`
+on the base-mode domains. The setup theorems use `SetupSpec`, and the sender side also uses
+`RngYields`. The witness theorem `Sim.Witness.real_key_schedule_instance`
 uses the HKDF, length and PRNG fields of `ProviderSpec`. No theorem uses the AEAD premises
 yet.
 
@@ -345,11 +375,13 @@ depends on all of them:
 
 `#print axioms` gives the same list for `key_schedule_base_refines_on`,
 `key_schedule_base_refines_base`, `real_key_schedule_base_spec_on`, `real_key_schedule_base_spec`,
-`Sim.Witness.key_schedule_instance` and `Sim.Witness.real_key_schedule_instance`.
+`real_setup_sender_spec`, `real_setup_receiver_spec`, `setup_sender_refines`,
+`setup_receiver_refines`, `Sim.Witness.key_schedule_instance` and
+`Sim.Witness.real_key_schedule_instance`.
 `real_encap_spec` and `encap_refines` depend on the three standard axioms and
 `Str.Insts.CoreFmtDisplay.fmt`. `ref_key_schedule_base_spec`, the three KDF theorems,
 `ref_encap_spec`, `ref_decap_spec`, `real_decap_spec`, `decap_refines`,
-`Sim.Witness.providerSpec` and `Sim.Witness.rngYields` depend on the three standard axioms
+`ref_setup_base_s_spec`, `ref_setup_base_r_spec`, `Sim.Witness.providerSpec` and `Sim.Witness.rngYields` depend on the three standard axioms
 only.
 
 Before M3, the cryptolib model declared the 4 functions for the other groups with `axiom`.
@@ -364,9 +396,9 @@ type, which `#print axioms` does not show. `toStr` in the generated `Real` code 
 `native_decide` and gave 11 auxiliary axioms. It now uses `decide +kernel`. Each label
 lemma `Sim.str_*` gave 2 auxiliary axioms. It now uses `decide +kernel` and gives none.
 
-The definitions that the statements of the published theorems use are in six modules that
+The definitions that the statements of the published theorems use are in seven modules that
 prove nothing: `Sim/KdfDefs.lean`, `Sim/KeyScheduleDefs.lean`, `Sim/KeyScheduleSpecDefs.lean`,
-`Sim/Provider.lean`, `Sim/DhKemDefs.lean` and `Sim/WitnessDefs.lean`. The `lake comparator` challenge imports them and no proof of
+`Sim/Provider.lean`, `Sim/DhKemDefs.lean`, `Sim/SetupDefs.lean` and `Sim/WitnessDefs.lean`. The `lake comparator` challenge imports them and no proof of
 the theorems.
 
 ## 6. Proof structure
@@ -408,6 +440,19 @@ provider, and `DhIsShared` states the same check. The real `Hpke::random` fills 
 `DeriveKeyPair` directly. The reference half showed that `Sim.RefPure.encap` and
 `Sim.RefPure.decap` compute what hpke-spec computes, with no change to `Sim.RefPure`.
 
+The setup halves (`lean/Sim/Setup.lean`) join the DHKEM half and the key schedule half of
+each side with `spec_bind`. They need no new model: the real path calls
+`Vec::as_slice`, `Option::unwrap_or_default` and `Default` for `&[u8]`, which have models
+from M1. Three steps are new. The real `Hpke::clone` gives the key schedule a copy of
+`self` with a new PRNG from `inst.prng`, so it needs the PRNG premise of `SetupSpec`
+(`real_clone`). `unwrap_or_default` of `none` gives the empty PSK and PSK identifier
+(`real_unwrap_none`). On the error path, hpke-rs converts the KEM error into an
+`HpkeError`, and `real_from_error` proves that this conversion always returns. The
+conversion formats some errors as strings, so the real setup theorems depend on both
+formatting axioms of section 5. The reference passes an empty PSK and PSK identifier from
+`default_psk` and `default_psk_id`. The reference half showed that `Sim.RefPure.setupBaseS`
+and `Sim.RefPure.setupBaseR` compute what hpke-spec computes.
+
 The KEM theorems assume 32-byte keys, but a caller can pass keys of another length. No
 theorem covers that case. hpke-spec `Decap` returns `DeserializeError` for an `enc` that
 does not have 32 bytes. hpke-spec `DH` returns `ValidationError` for a `pkR` or an `skR`
@@ -427,7 +472,7 @@ only `L > 65535` and leaves the rest to the provider.
 
 1. `lake build` in `lean/` passes. No file in `lean/Sim/` or `lean/Shared/` has a `sorry`
    or sets `maxHeartbeats`.
-2. `lake comparator --config comparator.json` in `lean/` accepts the 19 theorems that
+2. `lake comparator --config comparator.json` in `lean/` accepts the 25 theorems that
    `lean/comparator.json` lists. It fails if a statement differs from the challenge
    `lean/comparator/ComparatorChallenge.lean`, or if a proof uses an axiom outside the
    list of section 5. Run `lake build ComparatorChallenge ComparatorSolution` first.

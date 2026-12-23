@@ -24,6 +24,15 @@ real `kem::decaps` and the reference `Decap` return the same shared secret, or b
 an error. Both sides use one shared X25519 model, which is opaque. The proof goes through `Sim.RefPure.encap` and `Sim.RefPure.decap`, in the same
 way as for the key schedule.
 
+Track C also proves the setup of base mode, which chains the KEM and the key schedule. Take
+the suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and any AEAD, 32-byte keys, and a
+provider that meets `SetupSpec`. On the sender side, also give the reference the bytes of
+the real generator. Then the real `Hpke::setup_sender` and the reference `SetupBaseS`
+return the same `enc` and equal contexts, or both return an error. The real
+`Hpke::setup_receiver` and the reference `SetupBaseR` return equal contexts, or both
+return an error. The proof goes through `Sim.RefPure.setupBaseS` and
+`Sim.RefPure.setupBaseR`.
+
 ## What is proved
 
 | Real (hpke-rs 0.6.1) | Reference (hpke-spec) | Theorem |
@@ -36,6 +45,10 @@ way as for the key schedule.
 | `kem::decaps`, DHKEM(X25519, HKDF-SHA256) | `Decap` | `Sim.decap_refines` |
 | `kem::encaps`, `kem::decaps` against `Sim.RefPure` | | `Sim.real_encap_spec`, `Sim.real_decap_spec` |
 | | `Encap`, `Decap` against `Sim.RefPure` | `Sim.ref_encap_spec`, `Sim.ref_decap_spec` |
+| `Hpke::setup_sender`, base mode | `SetupBaseS` | `Sim.setup_sender_refines` |
+| `Hpke::setup_receiver`, base mode | `SetupBaseR` | `Sim.setup_receiver_refines` |
+| `Hpke::setup_sender`, `Hpke::setup_receiver` against `Sim.RefPure` | | `Sim.real_setup_sender_spec`, `Sim.real_setup_receiver_spec` |
+| | `SetupBaseS`, `SetupBaseR` against `Sim.RefPure` | `Sim.ref_setup_base_s_spec`, `Sim.ref_setup_base_r_spec` |
 | `kdf::labeled_extract` | `LabeledExtract` | `Sim.labeled_extract_refines` |
 | `kdf::labeled_extract` with salt `[0x00]` | `LabeledExtract` with the empty salt | `Sim.labeled_extract_refines_zero_salt` |
 | `kdf::labeled_expand` | `LabeledExpand` | `Sim.labeled_expand_refines` |
@@ -82,14 +95,23 @@ side draws `rand` from its generator (`RngYields`), and the reference takes `ran
 input. The relations `EncapRel` and `DecapRel` of `encap_refines` and `decap_refines` have
 two cases: both sides return `Ok` with equal bytes, or both sides return an error.
 
-`lake comparator`, the Lean audit tool, checks the 19 theorems of the track: the
+The setup theorems (`lean/Sim/Setup.lean`) have the same form, against
+`setupBaseS a pkR info rand` and `setupBaseR a enc skR info`. Each half joins the DHKEM half
+and the key schedule half of its side. The real side calls `setup_sender` and
+`setup_receiver` with no PSK, no PSK identifier and no sender key. The real half also
+states that the context keeps the mode and the algorithms of `self`. The relations
+`SetupSRel` and `SetupRRel` have two cases: both sides return `Ok` with equal `enc` bytes
+and contexts that satisfy `CtxRel`, or both sides return an error.
+
+`lake comparator`, the Lean audit tool, checks the 25 theorems of the track: the
 relational theorems of the table above, the key schedule halves with
-`key_schedule_base_refines_on`, the DHKEM halves, and the 4 witness theorems.
+`key_schedule_base_refines_on`, the DHKEM halves, the setup halves, and the 4 witness
+theorems.
 `lean/comparator/ComparatorChallenge.lean` states them with `sorry` and imports only
 modules that prove none of them: the translations, `Sim/Rel.lean`, `Sim/RefPure.lean` and
 the definition modules `Sim/KdfDefs.lean`, `Sim/KeyScheduleDefs.lean`,
-`Sim/KeyScheduleSpecDefs.lean`, `Sim/Provider.lean`, `Sim/DhKemDefs.lean` and
-`Sim/WitnessDefs.lean`. Comparator makes sure that the
+`Sim/KeyScheduleSpecDefs.lean`, `Sim/Provider.lean`, `Sim/DhKemDefs.lean`,
+`Sim/SetupDefs.lean` and `Sim/WitnessDefs.lean`. Comparator makes sure that the
 proofs have these statements and use only the axioms that `lean/comparator.json` permits.
 The statements of the relational theorems do not mention the pure reference `Sim.RefPure`,
 so they do not depend on it. The statements of the halves do. The tool runs in a `bwrap`
@@ -116,7 +138,7 @@ reference calls the AEAD directly.
 | Layer | Reference (`lean/Ref`) | Real (`lean/Real`) | Status |
 |---|---|---|---|
 | Single-shot API | `HpkeSeal`, `HpkeOpen` | `Hpke::seal`, `Hpke::open` | both sides extracted |
-| Setup, base mode | `SetupBaseS`, `SetupBaseR` | `Hpke::setup_sender`, `Hpke::setup_receiver` | both sides extracted |
+| Setup, base mode | `SetupBaseS`, `SetupBaseR` | `Hpke::setup_sender`, `Hpke::setup_receiver` | proved for DHKEM(X25519, HKDF-SHA256) and HKDF-SHA256, each side against `Sim.RefPure` |
 | KEM | `Encap`, `Decap` | `kem::encaps`, `kem::decaps` | proved for DHKEM(X25519, HKDF-SHA256), each side against `Sim.RefPure` |
 | Key schedule (the unit) | `KeySchedule` | `Hpke::key_schedule` | proved for base mode and HKDF-SHA256, each side against `Sim.RefPure` |
 | Labeled KDF | `LabeledExtract`, `LabeledExpand` | `kdf::labeled_extract`, `kdf::labeled_expand` | proved |
@@ -128,15 +150,15 @@ argument close the proved layers:
 
 1. One side at a time. hpke-rs groups calls into helpers, maps errors after each primitive
    and joins slices in one `concat`, so the control flows do not match call for call. The
-   proof steps each side alone against `Sim.RefPure.keyScheduleBase`, `encap` and `decap`
-   (`lean/Sim/RefPure.lean`). The reference half proves that hpke-spec computes this
+   proof steps each side alone against `Sim.RefPure.keyScheduleBase`, `encap`, `decap`,
+   `setupBaseS` and `setupBaseR` (`lean/Sim/RefPure.lean`). The reference half proves that hpke-spec computes this
    function, so it adds no trust. The sides meet only there.
 2. Representation lemmas. Five gaps need a lemma: the HKDF salt (`[0x00]` against the
    empty string), big-endian encoding, identifiers, lengths and byte-string types.
 3. Bounds. Each HKDF-Expand in the key schedule and the KEM asks for at most 255 times the
    hash length, so the model cannot fail there. For this reason `KsRel` has no error case.
-   The KEM relations have one error case, the all-zero X25519 output, which both sides
-   reject.
+   The KEM and setup relations have one error case, the all-zero X25519 output, which
+   both sides reject.
 
 [Appendix section 6](appendix.md#6-proof-structure) explains the proof, and
 [section 3](appendix.md#3-translation) the translation.
@@ -157,7 +179,8 @@ argument close the proved layers:
    premises: X25519 (`DhIsShared`, `PkIsShared`), the AEAD on a length domain
    (`SealIsShared`, `OpenIsShared`) and the PRNG output (`RngYields`). `SetupSpec` and
    `ProviderSpec` group all of them except `RngYields`. The DHKEM theorems use the X25519
-   premises, `RngYields` and the HKDF premises on the base-mode domains. The AEAD premises
+   premises, `RngYields` and the HKDF premises on the base-mode domains. The setup
+   theorems use `SetupSpec`, and the sender side also uses `RngYields`. The AEAD premises
    are for a later theorem on seal and open. The witness provider meets all of them.
 2. The HKDF model (`lean/Shared/Hkdf.lean`). Only HMAC, on a key normalized to the block
    size and a message of any length, and the padded hash of a key longer than a block are
@@ -183,23 +206,22 @@ The theorem also assumes HKDF-SHA256, base mode with an empty PSK (pre-shared ke
 empty PSK identifiers on both sides, equal shared secrets and `info` bytes, matching
 algorithm identifiers, and a bound on the length of `info`. The KEM theorems assume 32-byte
 keys and equal key bytes on both sides, and the reference randomness is the output of the
-real generator. [Appendix section
+real generator. The setup theorems assume both, and the real side passes no PSK, no PSK
+identifier and no sender key. [Appendix section
 5](appendix.md#5-trusted-base) gives the details.
 
 ## What is not covered
 
-The theorems cover the key schedule in base mode and the KEM without authentication, with
-one KDF. The KEM theorems do not cover `AuthEncap` and `AuthDecap`. Both sides
-are extracted up to `seal` and `open`. Full refinement of base-mode HPKE needs four more
-results:
+The theorems cover the key schedule and the setup in base mode and the KEM without
+authentication, with one KDF. The KEM theorems do not cover `AuthEncap` and `AuthDecap`.
+Both sides are extracted up to `seal` and `open`. Full refinement of base-mode HPKE needs
+three more results:
 
-1. Setup: `setup_sender` and `setup_receiver` against `SetupBaseS` and `SetupBaseR`, which
-   chain the KEM and the key schedule.
-2. The context. `seal` and `open` change the sequence number, and `export` reads the
+1. The context. `seal` and `open` change the sequence number, and `export` reads the
    exporter secret. They need a forward simulation, a relation that every call keeps.
    `KsRel` gives its start.
-3. The AEAD (authenticated encryption), with a shared model as for HKDF.
-4. Composition of all layers into theorems for `seal` and `open`.
+2. The AEAD (authenticated encryption), with a shared model as for HKDF.
+3. Composition of all layers into theorems for `seal` and `open`.
 
 The PSK, Auth and AuthPSK modes need the same chain with their own setup functions. For
 HKDF-SHA384 and HKDF-SHA512 the reference returns an error, so a theorem with the current
@@ -210,7 +232,7 @@ relation `KsRel`, which needs `Ok` on both sides, cannot relate the two sides.
 
 libsignal `fc90b90f` encrypts with hpke-rs 0.7.0 in base mode with the suite
 DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-256-GCM, through its own provider. The theorems
-cover hpke-rs 0.6.1 and its key schedule and KEM only. The translated commit `e1a4b12d` and the
+cover hpke-rs 0.6.1 and its key schedule, KEM and setup only. The translated commit `e1a4b12d` and the
 0.7.0 release differ in two places that are not on the path of seal or open. One is a line
 of a `test_util` helper, and the other is a formatting change in hpke-rs-crypto. `compare-hpke-rs-0.7.0.sh`
 checks this against the crate files whose checksums libsignal's `Cargo.lock` records. No

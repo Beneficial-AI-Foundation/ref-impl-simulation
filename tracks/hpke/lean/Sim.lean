@@ -12,3 +12,5 @@ public import Sim.WitnessDefs
 public import Sim.Witness
 public import Sim.DhKemDefs
 public import Sim.DhKem
+public import Sim.SetupDefs
+public import Sim.Setup

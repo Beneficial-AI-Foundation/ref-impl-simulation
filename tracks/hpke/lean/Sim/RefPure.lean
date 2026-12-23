@@ -11,9 +11,10 @@ function here, and a second theorem proves that the translation of hpke-rs compu
 The relational theorem follows from the two. If a function here differs from hpke-spec,
 the reference theorem fails. So the relational theorems do not trust this file.
 
-Only `keyScheduleBase` and the functions that it calls have a reference theorem so far
-(`ref_key_schedule_base_spec`). The DHKEM, context, seal and open functions get one in
-milestones M3 to M5. Until then, nothing ties them to hpke-spec. The RFC sections in the
+`keyScheduleBase`, `encap`, `decap`, `setupBaseS`, `setupBaseR` and the functions that they
+call have a reference theorem (`ref_key_schedule_base_spec`, `ref_encap_spec`,
+`ref_decap_spec`, `ref_setup_base_s_spec`, `ref_setup_base_r_spec`). The context, seal and
+open functions get one in milestone M5. Until then, nothing ties them to hpke-spec. The RFC sections in the
 docstrings help to find the matching hpke-spec function.
 
 Design rules:
@@ -275,6 +276,20 @@ def keyScheduleBase (s : Suite) (ss info : List U8) : Ctx :=
   ⟨(labeledExpand s.id secret (ascii "key") ksCtx s.Nk s.Nk_le).val,
    (labeledExpand s.id secret (ascii "base_nonce") ksCtx s.Nn s.Nn_le).val, 0,
    (labeledExpand s.id secret (ascii "exp") ksCtx 32 (by decide)).val⟩
+
+/-! ## Setup, base mode (RFC 9180 §5.1.1) -/
+
+/-- `SetupBaseS(pkR, info)` (RFC 9180 §5.1.1) for DHKEM(X25519, HKDF-SHA256) and the AEAD
+`a`, with the randomness of `Encap` as the explicit input `ikmE`. Returns `(enc, ctx)`. -/
+def setupBaseS (a : AeadId) (pkR : B32) (info ikmE : List U8) : Option (B32 × Ctx) := do
+  let (ss, enc) ← encap pkR ikmE
+  pure (enc, keyScheduleBase ⟨.x25519, a⟩ ss.val info)
+
+/-- `SetupBaseR(enc, skR, info)` (RFC 9180 §5.1.1) for DHKEM(X25519, HKDF-SHA256) and the
+AEAD `a`. -/
+def setupBaseR (a : AeadId) (enc skR : B32) (info : List U8) : Option Ctx := do
+  let ss ← decap enc skR
+  pure (keyScheduleBase ⟨.x25519, a⟩ ss.val info)
 
 /-- `ComputeNonce(seq)` (RFC 9180 §5.2). `Nn` is the length of the base nonce. -/
 def computeNonce (x : Ctx) : List U8 := xorBytes x.baseNonce (i2osp x.seq x.baseNonce.length)
