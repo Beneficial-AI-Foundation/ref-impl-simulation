@@ -6,7 +6,7 @@ Both sides bottom out in the shared HKDF model `Shared.*`.
 module
 public import Ref
 public import Real
-public import Sim.KdfDefs
+public import Sim.Kdf.Defs
 @[expose] public section
 open Aeneas Aeneas.Std Result WP
 
@@ -97,7 +97,7 @@ theorem real_concat (values : Slice (Slice U8))
   simp only [empty_to_slice_val, intercalate_nil_sep]
   exact vecOfList_spec _ h
 
-/-! ## Relations and the shared-primitive hypothesis (definitions in `Sim/KdfDefs.lean`) -/
+/-! ## Relations and the shared-primitive hypothesis (definitions in `Sim/Kdf/Defs.lean`) -/
 
 theorem ExtractIsShared.on {C P E1 E2 : Type} {inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2}
     {alg} (h : ExtractIsShared inst alg) (D : Nat → Nat → Prop) : ExtractIsSharedOn inst alg D :=

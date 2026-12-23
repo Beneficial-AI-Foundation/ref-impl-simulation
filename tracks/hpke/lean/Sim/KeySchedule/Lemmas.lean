@@ -3,8 +3,8 @@ Pilot, part 2: the HPKE key schedule (RFC 9180 §5.1) in base mode.
 Reference `Ref.KeySchedule` against real `Real.Hpke.key_schedule`.
 -/
 module
-public import Sim.Kdf
-public import Sim.KeyScheduleDefs
+public import Sim.Kdf.Proofs
+public import Sim.KeySchedule.Defs
 public import Sim.Rel
 import all Aeneas.Std.String
 @[expose] public section
@@ -119,7 +119,7 @@ theorem ref_verify_base (k : Ref.hpke_kem.KEM) (d : Ref.hpke_kdf.KDF) (a : Ref.h
   unfold Ref.VerifyPSKInputs
   simp [Ref.hacspec_lib.Seq.len, alloc.vec.Vec.len, h1, h2, Ref.Mode.Insts.CoreCmpPartialEqMode.eq, Ref.Mode.read_discriminant]
 
-/-! ### Configuration relation (definitions in `Sim/KeyScheduleDefs.lean`) -/
+/-! ### Configuration relation (definitions in `Sim/KeySchedule/Defs.lean`) -/
 
 theorem KdfIdRel.kdfRel {d rd} (h : KdfIdRel d rd) : KdfRel d rd := by
   cases h <;> rfl
@@ -238,7 +238,7 @@ theorem stdNn_le (d : Ref.hpke_kdf.KDF) (ra) : (stdNn ra).val ≤ 255 * nhRef d 
 theorem stdNh_le (d : Ref.hpke_kdf.KDF) (rd) (h : KdfIdRel d rd) : (stdNh rd).val ≤ 255 * nhRef d := by
   cases h <;> simp [stdNh, nhRef]
 
-/-! ### The key schedule (`CtxRel` and `KsRel` are in `Sim/KeyScheduleDefs.lean`) -/
+/-! ### The key schedule (`CtxRel` and `KsRel` are in `Sim/KeySchedule/Defs.lean`) -/
 
 @[simp] theorem monad_bind_ok {α β : Type} (x : α) (f : α → Result β) : (ok x >>= f) = f x := bind_ok x f
 

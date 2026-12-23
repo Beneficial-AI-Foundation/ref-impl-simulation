@@ -4,7 +4,7 @@ sender setup and of the receiver setup. This module proves nothing, so a `lake c
 challenge can import it.
 -/
 module
-public import Sim.DhKemDefs
+public import Sim.DhKem.Defs
 @[expose] public section
 open Aeneas Aeneas.Std Result WP
 

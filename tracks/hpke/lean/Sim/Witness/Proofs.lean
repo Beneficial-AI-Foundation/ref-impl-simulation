@@ -6,9 +6,9 @@ yields `rand`. It meets `ProviderSpec` for AES-128-GCM on every AEAD domain, and
 theorems apply to the suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-128-GCM.
 -/
 module
-public import Sim.KeyScheduleSpec
+public import Sim.KeySchedule.Proofs
 public import Sim.Provider
-public import Sim.WitnessDefs
+public import Sim.Witness.Defs
 @[expose] public section
 open Aeneas Aeneas.Std Result
 

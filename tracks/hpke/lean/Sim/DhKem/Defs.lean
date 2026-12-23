@@ -4,7 +4,7 @@ with a spec value, and the output relations of encapsulation and decapsulation. 
 module proves nothing, so a `lake comparator` challenge can import it.
 -/
 module
-public import Sim.KeyScheduleSpecDefs
+public import Sim.KeySchedule.SpecDefs
 public import Sim.Provider
 @[expose] public section
 open Aeneas Aeneas.Std Result WP

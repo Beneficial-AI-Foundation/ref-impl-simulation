@@ -5,8 +5,8 @@ the key schedule half of the same side. The relational theorems follow as coroll
 through `rel_of_specs`.
 -/
 module
-public import Sim.DhKem
-public import Sim.SetupDefs
+public import Sim.DhKem.Proofs
+public import Sim.Setup.Defs
 @[expose] public section
 open Aeneas Aeneas.Std Result WP
 set_option linter.unusedSimpArgs false

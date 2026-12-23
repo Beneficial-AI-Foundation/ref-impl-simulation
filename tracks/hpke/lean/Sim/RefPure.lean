@@ -11,11 +11,13 @@ function here, and a second theorem proves that the translation of hpke-rs compu
 The relational theorem follows from the two. If a function here differs from hpke-spec,
 the reference theorem fails. So the relational theorems do not trust this file.
 
-`keyScheduleBase`, `encap`, `decap`, `setupBaseS`, `setupBaseR` and the functions that
-they call have a reference theorem (`ref_key_schedule_base_spec`, `ref_encap_spec`,
-`ref_decap_spec`, `ref_setup_base_s_spec`, `ref_setup_base_r_spec`). The context, seal
-and open functions get one in milestone M5. Until then, nothing ties them to hpke-spec.
-The RFC sections in the docstrings help to find the matching hpke-spec function.
+`keyScheduleBase`, `encap`, `decap`, `setupBaseS`, `setupBaseR`, `sealBase`, `openBase`
+and the functions that they call have a reference theorem (`ref_key_schedule_base_spec`,
+`ref_encap_spec`, `ref_decap_spec`, `ref_setup_base_s_spec`, `ref_setup_base_r_spec`,
+`ref_seal_base_spec`, `ref_open_base_spec`). These theorems use `ctxSeal`, `ctxOpen` and
+`computeNonce` at sequence number 0 only. At other sequence numbers nothing ties them to
+hpke-spec. The RFC sections in the docstrings help to find the matching hpke-spec
+function.
 
 Design rules:
 1. `dh` rejects the all-zero X25519 output on the sender and on the recipient side.
