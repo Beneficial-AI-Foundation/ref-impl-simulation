@@ -207,8 +207,11 @@ The theorem also assumes HKDF-SHA256, base mode with an empty PSK (pre-shared ke
 empty PSK identifiers on both sides, equal shared secrets and `info` bytes, matching
 algorithm identifiers, and a bound on the length of `info`. The KEM theorems assume 32-byte
 keys and equal key bytes on both sides, and the reference randomness is the output of the
-real generator. The setup theorems assume both, and the real side passes no PSK, no PSK
-identifier and no sender key. [Appendix section
+real generator. The setup theorems assume HKDF-SHA256, base mode, equal key and `info`
+bytes, matching algorithm identifiers, the bounds on `info` and 32-byte keys. For the
+sender, the reference randomness is the output of the real generator. The real side passes
+no PSK, no PSK identifier and no sender key. The setup theorems take no shared secret as an
+input: the KEM computes it on both sides. [Appendix section
 5](appendix.md#5-trusted-base) gives the details.
 
 ## What is not covered
