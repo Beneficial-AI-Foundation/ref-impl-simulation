@@ -544,7 +544,9 @@ of section 5. The reference passes an empty PSK and PSK identifier from
 and `Sim.RefPure.setupBaseR` compute what hpke-spec computes.
 
 The seal and open halves (`lean/Sim/SealOpen/Proofs.lean`) join the setup half of each side
-with one AEAD call. They need no new model, premise or axiom. Four steps are new. First,
+with one AEAD call. They need no new model or axiom. Beyond the setup premises, they take
+the AEAD premises of `ProviderSpec`, the domain hypothesis on `D` and, for seal, the bound
+`|pt| + 16 ≤ Usize.max`. Four steps are new. First,
 `sealBase_eq` and `openBase_eq` rewrite the spec at sequence number 0: `computeNonce_zero`
 gives the base nonce, and `seq < maxSeq` holds at 0. Second, the real `compute_nonce` at
 sequence number 0 xors the base nonce with the zero bytes of `to_be_bytes 0`, extended to

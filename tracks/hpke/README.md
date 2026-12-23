@@ -271,7 +271,7 @@ argument close the proved layers:
    `RngYields`. The AEAD premises hold only on the AEAD domain `D` of the provider, the
    lengths of AAD and plaintext where the provider computes the model without a panic. The
    theorems say nothing outside `D`. The witness provider meets all of them for AES-128-GCM.
-   [Appendix section 4](appendix.md#4-statements) gives `D` for the RustCrypto and
+   [Appendix section 5](appendix.md#5-trusted-base) gives `D` for the RustCrypto and
    libsignal providers.
 2. The HKDF model (`lean/Shared/Hkdf.lean`). Only HMAC, on a key normalized to the block
    size and a message of any length, and the padded hash of a key longer than a block are
