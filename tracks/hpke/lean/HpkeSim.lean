@@ -22,6 +22,8 @@ public import HpkeSim.SealOpen.Defs
 public import HpkeSim.SealOpen.Proofs
 -- Multi-shot contexts: lemmas about the pure spec (RFC 9180 §5.2).
 public import HpkeSim.Context.SpecLemmas
+-- Secret export, base mode (RFC 9180 §5.3, §6.2).
+public import HpkeSim.Export.Proofs
 -- Seal and open for keys of every length.
 public import HpkeSim.KeyLen.Proofs
 -- A provider that meets the premises.
