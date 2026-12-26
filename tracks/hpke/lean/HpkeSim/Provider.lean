@@ -19,6 +19,7 @@ domain. The AEAD methods return an error exactly when the model has no value. `d
 error exactly when the X25519 output is all zero. `secret_to_public` always returns `Ok`.
 `RngYields` fixes the bytes of the generator. `SetupSpec` and `ProviderSpec` group the X25519
 and AEAD premises with the HKDF premises, `LengthsStd` and the premise that `prng` succeeds.
+`ExportSpec` adds the HKDF-Expand premise on the wider length domain of secret export.
 -/
 
 @[expose] public section
@@ -110,6 +111,21 @@ structure SetupSpec {C P E1 E2 : Type} (inst : HpkeCrypto C P E1 E2) : Prop wher
   prng : ∃ p, inst.prng = ok p
   dh : DhIsShared inst
   pk : PkIsShared inst
+
+/-- The length domain of HKDF-Expand for secret export: an info of `n ≤ 2^61 - 98` bytes and
+an output of `L ≤ 65535` bytes. It contains `baseExpandDom`.
+
+hpke-rs rejects `L > 65535` itself and passes every smaller `L` to the provider. Above
+`255 · 32 = 8160` the shared model `Shared.expand` has no value, so on this domain the
+premise says that the provider returns an error for `8160 < L ≤ 65535`. -/
+def exportExpandDom (n L : Nat) : Prop := n ≤ 2 ^ 61 - 98 ∧ L ≤ 65535
+
+/-- The premises of base-mode secret export: `SetupSpec`, and HKDF-SHA256 Expand computes the
+shared model on the wider domain `exportExpandDom`. The second premise implies the field
+`expand` of `SetupSpec`, which only covers `baseExpandDom`. -/
+structure ExportSpec {C P E1 E2 : Type} (inst : HpkeCrypto C P E1 E2) : Prop
+    extends SetupSpec inst where
+  expandExport : ExpandIsSharedOn inst .HkdfSha256 exportExpandDom
 
 /-- The premises of base-mode seal and open: `SetupSpec`, and the AEAD `a` computes the
 shared AEAD `m` on the domain `D`. -/
