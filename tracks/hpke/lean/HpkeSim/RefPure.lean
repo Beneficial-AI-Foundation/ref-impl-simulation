@@ -137,6 +137,10 @@ theorem ascii_baseNonce : ascii "base_nonce" = [98#u8, 97#u8, 115#u8, 101#u8, 95
 theorem ascii_exp : ascii "exp" = [101#u8, 120#u8, 112#u8] := by
   decide
 
+/-- The bytes of `"sec"` (RFC 9180 §5.3). -/
+theorem ascii_sec : ascii "sec" = [115#u8, 101#u8, 99#u8] := by
+  decide
+
 /-! ## Suite and code points -/
 
 /-- The AEAD identifier: one AEAD of the shared model, or export-only (RFC 9180 §7.3). -/
@@ -341,6 +345,48 @@ def ctxSeal (m : Aead) (x : Ctx) (aad pt : List U8) : Option (List U8 × Ctx) :=
 def ctxOpen (m : Aead) (x : Ctx) (aad ct : List U8) : Option (List U8 × Ctx) := do
   let p ← aeadOpen m x.key (computeNonce x) aad ct
   if x.seq < Suite.maxSeq ⟨.x25519, .seal m⟩ then pure (p.val, {x with seq := x.seq + 1})
+  else none
+
+/-- What one seal or open step for the AEAD `m` needs of a context `x`: the key has `Nk`
+bytes, the base nonce has 12 bytes and `seq ≤ maxSeq`. Unlike `Ctx.Wf`, it says nothing about
+the exporter secret. -/
+def CtxLen (m : Aead) (x : Ctx) : Prop :=
+  x.key.length = Suite.Nk ⟨.x25519, .seal m⟩ ∧ x.baseNonce.length = 12 ∧
+  x.seq ≤ Suite.maxSeq ⟨.x25519, .seal m⟩
+
+/-- One call on a context: `seal aad pt` is `ContextS.Seal(aad, pt)`, and `open_ aad ct` is
+`ContextR.Open(aad, ct)` (RFC 9180 §5.2). -/
+inductive Op
+  | seal (aad pt : List U8)
+  | open_ (aad ct : List U8)
+
+/-- One call `op` on the context `x` for the AEAD `m`. It returns the output and the new
+context. On `none` the context stays as it was, as in hpke-rs and as RFC 9180 §5.2 asks of a
+failed `Open`. -/
+def ctxStep (m : Aead) (x : Ctx) : Op → Option (List U8) × Ctx
+  | .seal aad pt =>
+    match ctxSeal m x aad pt with
+    | some (c, x') => (some c, x')
+    | none => (none, x)
+  | .open_ aad ct =>
+    match ctxOpen m x aad ct with
+    | some (p, x') => (some p, x')
+    | none => (none, x)
+
+/-- The calls `ops` on the context `x` for the AEAD `m`, one after the other. It returns the
+output of each call and the last context. A failed call does not stop the run. -/
+def ctxRun (m : Aead) (x : Ctx) : List Op → List (Option (List U8)) × Ctx
+  | [] => ([], x)
+  | op :: ops =>
+    let r := ctxStep m x op
+    let rs := ctxRun m r.2 ops
+    (r.1 :: rs.1, rs.2)
+
+/-- `Context.Export(exporter_context, L)` of RFC 9180 §5.3 for suite `s`:
+`LabeledExpand(exporter_secret, "sec", exporter_context, L)`. It returns `none` when
+`L > 255 · Nh = 8160`, where HKDF-Expand fails. -/
+def ctxExport (s : Suite) (x : Ctx) (expCtx : List U8) (L : Nat) : Option (List U8) :=
+  if hL : L ≤ 8160 then some (labeledExpand s.id x.exporter (ascii "sec") expCtx L hL).val
   else none
 
 /-! ## Single-shot API, base mode (RFC 9180 §6.1) -/
