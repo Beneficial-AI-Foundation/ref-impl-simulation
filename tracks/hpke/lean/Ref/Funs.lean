@@ -41,6 +41,14 @@ def hacspec_lib.U8 (x : Std.U8) : Result Std.U8 := do
 def hacspec_lib.U16 (x : Std.U16) : Result Std.U16 := do
   ok x
 
+/-- [hacspec_lib::U64]:
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 23:0-23:25
+    Name pattern: [hacspec_lib::U64]
+    Visibility: public -/
+@[rust_fun "hacspec_lib::U64"]
+def hacspec_lib.U64 (x : Std.U64) : Result Std.U64 := do
+  ok x
+
 /-- [hacspec_lib::{impl hacspec_lib::Equal for u8}::equal]:
     Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 33:4-33:37
     Name pattern: [hacspec_lib::{hacspec_lib::Equal<u8>}::equal]
@@ -159,6 +167,29 @@ def hacspec_lib.Seq.new
   let v ← alloc.vec.from_elem_global corecloneCloneInst t len
   ok { b := v }
 
+/-- [hacspec_lib::{hacspec_lib::Seq<T>}::update_slice]:
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 77:4-77:102
+    Name pattern: [hacspec_lib::{hacspec_lib::Seq<@T>}::update_slice]
+    Visibility: public -/
+@[rust_fun "hacspec_lib::{hacspec_lib::Seq<@T>}::update_slice"]
+def hacspec_lib.Seq.update_slice
+  {T : Type _} (coremarkerCopyInst : core.marker.Copy T)
+  (self : hacspec_lib.Seq T) (start_out : Std.Usize) (v : hacspec_lib.Seq T)
+  (start_in : Std.Usize) (len : Std.Usize) :
+  Result (hacspec_lib.Seq T)
+  := do
+  let i ← start_out + len
+  let (s, index_mut_back) ←
+    alloc.vec.Vec.index_mut (core.slice.index.SliceIndexRangeUsizeSlice T)
+      self.b { start := start_out, «end» := i }
+  let i1 ← start_in + len
+  let s1 ←
+    alloc.vec.Vec.index (core.slice.index.SliceIndexRangeUsizeSlice T) 
+      v.b { start := start_in, «end» := i1 }
+  let s2 ← core.slice.Slice.copy_from_slice coremarkerCopyInst s s1
+  let v1 := index_mut_back s2
+  ok { b := v1 }
+
 /-- [hacspec_lib::{impl core::ops::index::Index<usize, T> for hacspec_lib::Seq<T>}::index]:
     Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 85:4-85:35
     Name pattern: [hacspec_lib::{core::ops::index::Index<hacspec_lib::Seq<@T>, usize, @T>}::index]
@@ -186,6 +217,68 @@ def hacspec_lib.Seq.Insts.CoreOpsIndexIndexMutUsizeT.index_mut
               ({ b := v } : hacspec_lib.Seq T)
   ok (t, back)
 
+/-- [hacspec_lib::{impl core::ops::bit::BitXor<hacspec_lib::Seq<u8>, hacspec_lib::Seq<u8>> for hacspec_lib::Seq<u8>}::bitxor]: loop body 0:
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 101:8-104:9
+    Name pattern: [hacspec_lib::{core::ops::bit::BitXor<hacspec_lib::Seq<u8>, hacspec_lib::Seq<u8>, hacspec_lib::Seq<u8>>}::bitxor]
+    Visibility: public -/
+@[rust_loop_body, rust_fun
+  "hacspec_lib::{core::ops::bit::BitXor<hacspec_lib::Seq<u8>, hacspec_lib::Seq<u8>, hacspec_lib::Seq<u8>>}::bitxor"]
+def hacspec_lib.SeqU8.Insts.CoreOpsBitBitXorSeqU8SeqU8.bitxor_loop.body
+  (rhs : hacspec_lib.Seq Std.U8) (out : hacspec_lib.Seq Std.U8) (i : Std.Usize)
+  :
+  Result (ControlFlow ((hacspec_lib.Seq Std.U8) × Std.Usize) (alloc.vec.Vec
+    Std.U8))
+  := do
+  let i1 := alloc.vec.Vec.len out.b
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) 
+        out.b i
+    let i3 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) 
+        rhs.b i
+    let (_, index_mut_back) ←
+      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U8)
+        out.b i
+    let i4 ← lift (i2 ^^^ i3)
+    let i5 ← i + 1#usize
+    let v := index_mut_back i4
+    ok (cont ({ b := v }, i5))
+  else ok (done out.b)
+
+/-- [hacspec_lib::{impl core::ops::bit::BitXor<hacspec_lib::Seq<u8>, hacspec_lib::Seq<u8>> for hacspec_lib::Seq<u8>}::bitxor]: loop 0:
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 101:8-104:9
+    Name pattern: [hacspec_lib::{core::ops::bit::BitXor<hacspec_lib::Seq<u8>, hacspec_lib::Seq<u8>, hacspec_lib::Seq<u8>>}::bitxor]
+    Visibility: public -/
+@[rust_loop, rust_fun
+  "hacspec_lib::{core::ops::bit::BitXor<hacspec_lib::Seq<u8>, hacspec_lib::Seq<u8>, hacspec_lib::Seq<u8>>}::bitxor"]
+def hacspec_lib.SeqU8.Insts.CoreOpsBitBitXorSeqU8SeqU8.bitxor_loop
+  (rhs : hacspec_lib.Seq Std.U8) (out : hacspec_lib.Seq Std.U8) (i : Std.Usize)
+  :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  loop
+    (fun (out1, i1) =>
+      hacspec_lib.SeqU8.Insts.CoreOpsBitBitXorSeqU8SeqU8.bitxor_loop.body rhs
+      out1 i1)
+    (out, i)
+
+/-- [hacspec_lib::{impl core::ops::bit::BitXor<hacspec_lib::Seq<u8>, hacspec_lib::Seq<u8>> for hacspec_lib::Seq<u8>}::bitxor]:
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 98:4-98:44
+    Name pattern: [hacspec_lib::{core::ops::bit::BitXor<hacspec_lib::Seq<u8>, hacspec_lib::Seq<u8>, hacspec_lib::Seq<u8>>}::bitxor]
+    Visibility: public -/
+@[rust_fun
+  "hacspec_lib::{core::ops::bit::BitXor<hacspec_lib::Seq<u8>, hacspec_lib::Seq<u8>, hacspec_lib::Seq<u8>>}::bitxor"]
+def hacspec_lib.SeqU8.Insts.CoreOpsBitBitXorSeqU8SeqU8.bitxor
+  (self : hacspec_lib.Seq Std.U8) (rhs : hacspec_lib.Seq Std.U8) :
+  Result (hacspec_lib.Seq Std.U8)
+  := do
+  let v ←
+    hacspec_lib.SeqU8.Insts.CoreOpsBitBitXorSeqU8SeqU8.bitxor_loop rhs self
+      0#usize
+  ok { b := v }
+
 /-- [hacspec_lib::U16_to_be_bytes]:
     Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 109:0-109:41
     Name pattern: [hacspec_lib::U16_to_be_bytes]
@@ -199,6 +292,38 @@ def hacspec_lib.U16_to_be_bytes
   let i2 ← lift (UScalar.cast .U8 x)
   let b1 ← alloc.vec.Vec.push b i2
   ok { b := b1 }
+
+/-- [hacspec_lib::U64_to_be_bytes]:
+    Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 125:0-125:41
+    Name pattern: [hacspec_lib::U64_to_be_bytes]
+    Visibility: public -/
+@[rust_fun "hacspec_lib::U64_to_be_bytes"]
+def hacspec_lib.U64_to_be_bytes
+  (x : Std.U64) : Result (hacspec_lib.Seq Std.U8) := do
+  let i ← x >>> 56#i32
+  let i1 ← lift (UScalar.cast .U8 i)
+  let b ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.U8) i1
+  let i2 ← x >>> 48#i32
+  let i3 ← lift (UScalar.cast .U8 i2)
+  let b1 ← alloc.vec.Vec.push b i3
+  let i4 ← x >>> 40#i32
+  let i5 ← lift (UScalar.cast .U8 i4)
+  let b2 ← alloc.vec.Vec.push b1 i5
+  let i6 ← x >>> 32#i32
+  let i7 ← lift (UScalar.cast .U8 i6)
+  let b3 ← alloc.vec.Vec.push b2 i7
+  let i8 ← x >>> 24#i32
+  let i9 ← lift (UScalar.cast .U8 i8)
+  let b4 ← alloc.vec.Vec.push b3 i9
+  let i10 ← x >>> 16#i32
+  let i11 ← lift (UScalar.cast .U8 i10)
+  let b5 ← alloc.vec.Vec.push b4 i11
+  let i12 ← x >>> 8#i32
+  let i13 ← lift (UScalar.cast .U8 i12)
+  let b6 ← alloc.vec.Vec.push b5 i13
+  let i14 ← lift (UScalar.cast .U8 x)
+  let b7 ← alloc.vec.Vec.push b6 i14
+  ok { b := b7 }
 
 /-- [hacspec_lib::byte_vec]:
     Source: '/home/lacra/git_repos/baif/ref-impl-simulation/tracks/hpke/shim/hacspec-lib/src/lib.rs', lines 145:0-145:37
@@ -1367,6 +1492,14 @@ def exp_label : Result (hacspec_lib.Seq Std.U8) := do
   let v ← hacspec_lib.byte_vec s
   hacspec_lib.Seq.from_vec core.clone.CloneU8 v
 
+/-- [hpke::sec_label]:
+    Source: 'hpke/src/hpke.rs', lines 103:0-105:1 -/
+def sec_label : Result (hacspec_lib.Seq Std.U8) := do
+  let s ←
+    lift (Array.to_slice (Array.make 3#usize [ 115#u8, 101#u8, 99#u8 ]))
+  let v ← hacspec_lib.byte_vec s
+  hacspec_lib.Seq.from_vec core.clone.CloneU8 v
+
 /-- [hpke::hpke_mode_label]:
     Source: 'hpke/src/hpke.rs', lines 110:0-117:1 -/
 def hpke_mode_label (mode : Mode) : Result (hacspec_lib.Seq Std.U8) := do
@@ -1843,6 +1976,138 @@ def SetupAuthPSKR
       (hacspec_lib.Seq Std.U8)) (core.convert.FromSame hpke_errors.HpkeError)
       residual
 
+/-- [hpke::ComputeNonce]:
+    Source: 'hpke/src/hpke.rs', lines 645:0-654:1
+    Visibility: public -/
+def ComputeNonce
+  (aead_id : hpke_aead.AEAD) (base_nonce : hacspec_lib.Seq Std.U8)
+  (seq : Std.U64) :
+  Result (hacspec_lib.Seq Std.U8)
+  := do
+  let i ← hacspec_lib.U64 seq
+  let seq1 ← hacspec_lib.U64_to_be_bytes i
+  let Nn ← hpke_aead.Nn aead_id
+  let seq_bytes ←
+    hacspec_lib.Seq.new core.clone.CloneU8 core.default.DefaultU8 Nn
+  let seq_bytes1 ←
+    if Nn >= 8#usize
+    then
+      do
+      let i1 ← Nn - 8#usize
+      hacspec_lib.Seq.update_slice core.marker.CopyU8 seq_bytes i1 seq1 0#usize
+        8#usize
+    else ok seq_bytes
+  let s ←
+    hacspec_lib.Seq.Insts.CoreCloneClone.clone core.clone.CloneU8 base_nonce
+  hacspec_lib.SeqU8.Insts.CoreOpsBitBitXorSeqU8SeqU8.bitxor s seq_bytes1
+
+/-- [hpke::IncrementSeq]:
+    Source: 'hpke/src/hpke.rs', lines 771:0-777:1
+    Visibility: public -/
+def IncrementSeq
+  (aead_id : hpke_aead.AEAD) (seq : Std.U64) :
+  Result (core.result.Result Std.U64 hpke_errors.HpkeError)
+  := do
+  let i ← lift (UScalar.cast .U128 seq)
+  let i1 ← hpke_aead.Nn aead_id
+  let i2 ← 8#usize * i1
+  let i3 ← 1#u128 <<< i2
+  let i4 ← i3 - 1#u128
+  if i >= i4
+  then
+    ok (core.result.Result.Err hpke_errors.HpkeError.MessageLimitReachedError)
+  else
+    if seq = 18446744073709551615#u64
+    then
+      ok (core.result.Result.Err
+        hpke_errors.HpkeError.MessageLimitReachedError)
+    else let i5 ← seq + 1#u64
+         ok (core.result.Result.Ok i5)
+
+/-- [hpke::ContextS_Seal]:
+    Source: 'hpke/src/hpke.rs', lines 714:0-725:1
+    Visibility: public -/
+def ContextS_Seal
+  (aead_id : hpke_aead.AEAD)
+  (context : ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U64
+  × (hacspec_lib.Seq Std.U8))) (aad : hacspec_lib.Seq Std.U8)
+  (pt : hacspec_lib.Seq Std.U8) :
+  Result (core.result.Result ((hacspec_lib.Seq Std.U8) × ((hacspec_lib.Seq
+    Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U64 × (hacspec_lib.Seq
+    Std.U8))) hpke_errors.HpkeError)
+  := do
+  let (key, base_nonce, seq, exp) := context
+  let nonce ← ComputeNonce aead_id base_nonce seq
+  let r ← hpke_aead.AeadSeal aead_id key nonce aad pt
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let r1 ← IncrementSeq aead_id seq
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      ok (core.result.Result.Ok (val, (key, base_nonce, val1, exp)))
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ((hacspec_lib.Seq Std.U8) × ((hacspec_lib.Seq Std.U8) ×
+        (hacspec_lib.Seq Std.U8) × Std.U64 × (hacspec_lib.Seq Std.U8)))
+        (core.convert.FromSame hpke_errors.HpkeError) residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      ((hacspec_lib.Seq Std.U8) × ((hacspec_lib.Seq Std.U8) ×
+      (hacspec_lib.Seq Std.U8) × Std.U64 × (hacspec_lib.Seq Std.U8)))
+      (core.convert.FromSame hpke_errors.HpkeError) residual
+
+/-- [hpke::ContextR_Open]:
+    Source: 'hpke/src/hpke.rs', lines 742:0-753:1
+    Visibility: public -/
+def ContextR_Open
+  (aead_id : hpke_aead.AEAD)
+  (context : ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U64
+  × (hacspec_lib.Seq Std.U8))) (aad : hacspec_lib.Seq Std.U8)
+  (ct : hacspec_lib.Seq Std.U8) :
+  Result (core.result.Result ((hacspec_lib.Seq Std.U8) × ((hacspec_lib.Seq
+    Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U64 × (hacspec_lib.Seq
+    Std.U8))) hpke_errors.HpkeError)
+  := do
+  let (key, base_nonce, seq, exp) := context
+  let nonce ← ComputeNonce aead_id base_nonce seq
+  let r ← hpke_aead.AeadOpen aead_id key nonce aad ct
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let r1 ← IncrementSeq aead_id seq
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      ok (core.result.Result.Ok (val, (key, base_nonce, val1, exp)))
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ((hacspec_lib.Seq Std.U8) × ((hacspec_lib.Seq Std.U8) ×
+        (hacspec_lib.Seq Std.U8) × Std.U64 × (hacspec_lib.Seq Std.U8)))
+        (core.convert.FromSame hpke_errors.HpkeError) residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      ((hacspec_lib.Seq Std.U8) × ((hacspec_lib.Seq Std.U8) ×
+      (hacspec_lib.Seq Std.U8) × Std.U64 × (hacspec_lib.Seq Std.U8)))
+      (core.convert.FromSame hpke_errors.HpkeError) residual
+
+/-- [hpke::Context_Export]:
+    Source: 'hpke/src/hpke.rs', lines 807:0-823:1
+    Visibility: public -/
+def Context_Export
+  (config : HPKEConfig)
+  (context : ((hacspec_lib.Seq Std.U8) × (hacspec_lib.Seq Std.U8) × Std.U64
+  × (hacspec_lib.Seq Std.U8))) (exporter_context : hacspec_lib.Seq Std.U8)
+  (L : Std.Usize) :
+  Result (core.result.Result (hacspec_lib.Seq Std.U8) hpke_errors.HpkeError)
+  := do
+  let (_, _, _, exporter_secret) := context
+  let (_, _, kdf_id, _) := config
+  let s ← suite_id config
+  let s1 ← sec_label
+  hpke_kdf.LabeledExpand kdf_id s exporter_secret s1 exporter_context L
+
 /-- [hpke::or_empty]:
     Source: 'hpke/src/hpke.rs', lines 830:0-835:1 -/
 def or_empty
@@ -1943,6 +2208,93 @@ def HpkeOpen
       core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
         (hacspec_lib.Seq Std.U8) (core.convert.FromSame hpke_errors.HpkeError)
         residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      (hacspec_lib.Seq Std.U8) (core.convert.FromSame hpke_errors.HpkeError)
+      residual
+
+/-- [hpke::SendExport]:
+    Source: 'hpke/src/hpke.rs', lines 943:0-978:1
+    Visibility: public -/
+def SendExport
+  (config : HPKEConfig) (pkR : hacspec_lib.Seq Std.U8)
+  (info : hacspec_lib.Seq Std.U8) (exporter_context : hacspec_lib.Seq Std.U8)
+  (L : Std.Usize) (psk : Option (hacspec_lib.Seq Std.U8))
+  (psk_id : Option (hacspec_lib.Seq Std.U8))
+  (skS : Option (hacspec_lib.Seq Std.U8)) (randomness : hacspec_lib.Seq Std.U8)
+  :
+  Result (core.result.Result HPKECiphertext hpke_errors.HpkeError)
+  := do
+  let (mode, _, _, _) := config
+  let r ←
+    match mode with
+    | Mode.mode_base => SetupBaseS config pkR info randomness
+    | Mode.mode_psk =>
+      do
+      let s ← or_empty psk
+      let s1 ← or_empty psk_id
+      SetupPSKS config pkR info s s1 randomness
+    | Mode.mode_auth =>
+      do
+      let s ← or_empty skS
+      SetupAuthS config pkR info s randomness
+    | Mode.mode_auth_psk =>
+      do
+      let s ← or_empty psk
+      let s1 ← or_empty psk_id
+      let s2 ← or_empty skS
+      SetupAuthPSKS config pkR info s s1 s2 randomness
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (enc, ctx) := val
+    let r1 ← Context_Export config ctx exporter_context L
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      ok (core.result.Result.Ok (enc, val1))
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        HPKECiphertext (core.convert.FromSame hpke_errors.HpkeError) residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      HPKECiphertext (core.convert.FromSame hpke_errors.HpkeError) residual
+
+/-- [hpke::ReceiveExport]:
+    Source: 'hpke/src/hpke.rs', lines 987:0-1016:1
+    Visibility: public -/
+def ReceiveExport
+  (config : HPKEConfig) (ctxt : HPKECiphertext) (skR : hacspec_lib.Seq Std.U8)
+  (info : hacspec_lib.Seq Std.U8) (exporter_context : hacspec_lib.Seq Std.U8)
+  (L : Std.Usize) (psk : Option (hacspec_lib.Seq Std.U8))
+  (psk_id : Option (hacspec_lib.Seq Std.U8))
+  (pkS : Option (hacspec_lib.Seq Std.U8)) :
+  Result (core.result.Result (hacspec_lib.Seq Std.U8) hpke_errors.HpkeError)
+  := do
+  let (mode, _, _, _) := config
+  let (enc, _) := ctxt
+  let r ←
+    match mode with
+    | Mode.mode_base => SetupBaseR config enc skR info
+    | Mode.mode_psk =>
+      do
+      let s ← or_empty psk
+      let s1 ← or_empty psk_id
+      SetupPSKR config enc skR info s s1
+    | Mode.mode_auth =>
+      do
+      let s ← or_empty pkS
+      SetupAuthR config enc skR info s
+    | Mode.mode_auth_psk =>
+      do
+      let s ← or_empty psk
+      let s1 ← or_empty psk_id
+      let s2 ← or_empty pkS
+      SetupAuthPSKR config enc skR info s s1 s2
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    Context_Export config val exporter_context L
   | core.ops.control_flow.ControlFlow.Break residual =>
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
       (hacspec_lib.Seq Std.U8) (core.convert.FromSame hpke_errors.HpkeError)
