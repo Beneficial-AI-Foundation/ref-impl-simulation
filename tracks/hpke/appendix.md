@@ -619,13 +619,14 @@ only `L > 65535` and leaves the rest to the provider.
    binds to a different declaration from the crate-level one
    (Aeneas issue #1458). The script reads text and does not elaborate.
 6. `cargo test --release` in `edit-check/` passes. These are tests, not a proof. They give
-   evidence that the two source edits of section 3 keep the behavior. Each test runs the
-   upstream hpke-rs at `e1a4b12d` and the edited copy in `real-work/` on the same inputs.
-   It then checks that the results are equal byte for byte, errors included. The tests
-   cover these calls:
+   evidence that the two source edits of section 3 keep the behavior. Six of the 7 tests run
+   the upstream hpke-rs at `e1a4b12d` and the edited copy in `real-work/` on the same
+   inputs. They then check that the results are equal byte for byte, errors included. The
+   seventh test checks that the two trees have the same trait crate and provider, which
+   the upstream side takes from `real-work/`. The six tests cover these calls:
    - `derive_key_pair` for P-256, P-384, secp256k1 and X25519, on 500 inputs per KEM.
    - The key schedule in all four modes, with 3 KDFs and 3 AEADs, followed by export and
-     seal.
+     seal. In each mode, some inputs pass the PSK check, and the test fails if none does.
    - `setup_receiver` in all four modes, followed by export and open.
    - The loop of `derive_key_pair`, with a mock provider. It stops the loop at each
      counter from 0 to 255, and it makes the loop fail after counter 255. A real provider

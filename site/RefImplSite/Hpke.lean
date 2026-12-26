@@ -59,17 +59,11 @@ the code and the theorems.
 :::heading "1. The two programs"
 :::
 
-The reference is `HpkeSeal` and `HpkeOpen` of the
-[fork of hpke-spec](https://github.com/Beneficial-AI-Foundation/hpke-spec/tree/50f1ca614fbf54f9625633ea2bad2c44c841548b)
-at commit `50f1ca61`. The fork fixes places where the original
-[`cryspen/hpke-spec`](https://github.com/cryspen/hpke-spec/tree/85429a9ab519ca6eb5b286294203cefe75399223)
-deviates from RFC 9180.
-
-The implementation is hpke-rs at commit `e1a4b12d`. On the path of `seal` and `open`, its
-source is the same as hpke-rs 0.7.0, which libsignal uses (section 9). hpke-rs is generic
-over the trait `HpkeCrypto`, which supplies HKDF, Diffie-Hellman, the AEAD and the random
-generator. In this chapter, a _provider_ is an instance of `HpkeCrypto`. In the Lean
-translation, each function of hpke-rs takes a provider as an argument.
+On the path of `seal` and `open`, the source of hpke-rs is the same as hpke-rs 0.7.0, which
+libsignal uses (section 9). hpke-rs is generic over the trait `HpkeCrypto`, which supplies
+HKDF, Diffie-Hellman, the AEAD and the random generator. In this chapter, a _provider_ is an
+instance of `HpkeCrypto`. In the Lean translation, each function that is generic over
+`HpkeCrypto` takes a provider as an argument.
 
 :::heading "Limitations" (level := 3)
 :::
@@ -97,18 +91,26 @@ conclusion is $`R_{out}`.
 
 {definition "Sim.rel"}
 
-*Seal.* Let the `Hpke` value of hpke-rs be in base mode with DHKEM(X25519, HKDF-SHA256),
-HKDF-SHA256 and an AEAD whose shared model is `m`, and let the reference AEAD `a` correspond
-to it. Let the provider meet `ProviderSpec` for this AEAD on the domain `D`, and let its
-generator yield the 32 bytes `rand`. Let both sides get the same `pkR`, `info`, `aad` and
-`pt`, with no PSK, no PSK identifier and no sender key, and let the reference get `rand` as
-its randomness. Let `|pkR| = 32`, `200 + |info| ≤ Usize.max`, `|info| ≤ 2^61 - 91`,
-`|pt| + 16 ≤ Usize.max` and `D |aad| |pt|`. Then both programs return, and both return `Ok`
-with the same `enc` and the same ciphertext, or both return an error.
+*Seal.* `seal_base_refines` has these premises.
 
-*Open.* Under the same premises without the generator, with 32-byte `enc` and `skR` and
-`D |aad| (|ct| - 16)`, both programs return, and both return `Ok` with the same plaintext, or
-both return an error.
+* Suite: the `Hpke` value of hpke-rs is in base mode with DHKEM(X25519, HKDF-SHA256),
+  HKDF-SHA256 and an AEAD whose shared model is `m`. The reference AEAD `a` corresponds
+  to it.
+* Provider: the provider meets `ProviderSpec` for this AEAD on the domain `D`. Its
+  generator yields the 32 bytes `rand`.
+* Inputs: both sides get the same `pkR`, `info`, `aad` and `pt`, with no PSK, no PSK
+  identifier and no sender key. The reference gets `rand` as its randomness.
+* Lengths: `|pkR| = 32`, `200 + |info| ≤ Usize.max`, `|info| ≤ 2^61 - 91`,
+  `|pt| + 16 ≤ Usize.max` and `D |aad| |pt|`.
+
+Then both programs return. Both return `Ok` with the same `enc` and the same ciphertext,
+or both return an error.
+
+*Open.* `open_base_refines` has the same suite and provider premises, but no generator.
+Both sides get the same `enc`, `ct`, `skR`, `info` and `aad`, again with no PSK, no PSK
+identifier and no sender key. The length premises are `|enc| = 32`, `|skR| = 32`, the two
+bounds on `|info|` and `D |aad| (|ct| - 16)`. Then both programs return. Both return `Ok`
+with the same plaintext, or both return an error.
 
 Both sides return an error exactly when the X25519 output is all zero or the shared AEAD
 has no value.

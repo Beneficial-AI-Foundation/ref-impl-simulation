@@ -8,8 +8,10 @@
 //!    secp256k1 leaves with `break Ok(..)` / `break Err(..)` and a `?` after the loop, in
 //!    place of `break PrivateKey(..)` and a `return Err(..)` inside the loop.
 //!
-//! Each test runs the same public call on both crates and checks that the results are
-//! equal: the same bytes on success, the same error on failure. A mock provider drives
+//! Each test but `shared_crates_are_identical` runs the same public call on both crates and
+//! checks that the results are equal: the same bytes on success, the same error on failure.
+//! `shared_crates_are_identical` checks that the two trees have the same trait crate and
+//! provider. A mock provider drives
 //! the loop of edit 2 through every exit, including the error exit that a real provider
 //! reaches with negligible probability.
 
@@ -139,7 +141,7 @@ fn shared_crates_are_identical() {
 // ---------------------------------------------------------------------------------------
 // Real provider
 
-/// Edit 2 and edit 1 (labels "dkp_prk", "candidate", "sk"), with RustCrypto.
+/// Edit 2 and edit 1 (`labeled_expand` with the labels "candidate" and "sk"), with RustCrypto.
 #[test]
 fn derive_key_pair_matches() {
     let mut g = Gen(1);
@@ -153,19 +155,25 @@ fn derive_key_pair_matches() {
     }
 }
 
-/// Edit 1 on the key schedule (labels "psk_id_hash", "info_hash", "secret", "key",
-/// "base_nonce", "exp", "sec"), with valid and invalid PSK inputs.
+/// Edit 1 on the key schedule (`labeled_expand` with the labels "key", "base_nonce", "exp"
+/// and, in `export`, "sec"), with valid and invalid PSK inputs. In the Base and Auth modes,
+/// each case has the empty PSK inputs that these modes need with probability at least one
+/// half. The test fails if a mode has no case where both sides succeed.
 #[test]
 fn key_schedule_matches() {
     let mut g = Gen(2);
+    let mut ok = [0usize; 4];
     for mode in MODES {
         for kdf in KDFS {
             for aead in AEADS {
                 for _ in 0..40 {
                     let ss = g.bytes(32);
                     let info = g.bytes_upto(64);
-                    let psk = g.bytes_upto(40);
-                    let psk_id = g.bytes_upto(40);
+                    let (psk, psk_id) = if (mode == 0 || mode == 2) && g.next() % 2 == 0 {
+                        (Vec::new(), Vec::new())
+                    } else {
+                        (g.bytes_upto(40), g.bytes_upto(40))
+                    };
                     let msg = g.bytes_upto(100);
                     let aad = g.bytes_upto(20);
                     let kem = KemAlgorithm::DhKem25519;
@@ -178,6 +186,7 @@ fn key_schedule_matches() {
                         .map_err(|e| format!("{e:?}"));
                     match (a, b) {
                         (Ok(mut a), Ok(mut b)) => {
+                            ok[mode as usize] += 1;
                             assert_eq!(a.export(&info, 64).unwrap(), b.export(&info, 64).unwrap());
                             let ca = a.seal(&aad, &msg).map_err(|e| format!("{e:?}"));
                             let cb = b.seal(&aad, &msg).map_err(|e| format!("{e:?}"));
@@ -189,6 +198,9 @@ fn key_schedule_matches() {
                 }
             }
         }
+    }
+    for mode in MODES {
+        assert!(ok[mode as usize] > 0, "mode {mode}: no case where both sides succeed");
     }
 }
 
