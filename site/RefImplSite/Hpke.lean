@@ -411,7 +411,8 @@ libsignal provider or fixes its domain `D`.
 7. No theorem proves `ProviderSpec` or `RngYields` for a real provider.
 8. On a 32-bit target, the SHA-256 of hacspec overflows for a message of `2^29` bytes or
    more. The base-mode HKDF domains exclude only the 64-bit limit `2^61`.
-9. CI does not build track C. The checks run by hand.
+9. CI builds the Lean proofs of track C, because the site imports `HpkeSim`. The other
+   checks run by hand, for example comparator and the Rust tests.
 
 The proof found three differences between hpke-rs and the reference. hpke-rs passes the
 salt `[0x00]` where the RFC passes the empty string, which gives the same key. In the PSK

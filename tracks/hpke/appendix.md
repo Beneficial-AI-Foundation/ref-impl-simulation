@@ -657,7 +657,8 @@ only `L > 65535` and leaves the rest to the provider.
    If the loop bound in `real-work` changes from `u8::MAX` to 254, 3 of the 7 tests fail.
    The upstream hpke-rs tests `test_hpke` and `test_hpke_kat` also pass on `real-work`.
    `test_hpke_kat` runs the RFC 9180 test vectors.
-7. CI does not run these checks. They run by hand.
+7. The docs workflow builds the modules of `lean/HpkeSim`, because the site imports them.
+   The other checks run by hand.
 
 ## 8. Reproduce
 

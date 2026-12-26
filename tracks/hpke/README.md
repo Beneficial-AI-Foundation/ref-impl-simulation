@@ -164,8 +164,9 @@ each theorem, and `D` for the RustCrypto and libsignal providers.
     ([appendix section 5](appendix.md#5-trusted-base)).
 14. libsignal. A source comparison, not a proof, relates `e1a4b12d` to the hpke-rs 0.7.0
     of libsignal ([Relation to libsignal](#relation-to-libsignal)).
-15. No CI. CI does not build track C. The checks of
-    [appendix section 7](appendix.md#7-checks) run by hand.
+15. Partial CI. The docs workflow builds the Lean proofs of track C, because the site
+    imports `HpkeSim`. The other checks of [appendix section 7](appendix.md#7-checks) run
+    by hand.
 
 ## Relation to libsignal
 
