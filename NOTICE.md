@@ -22,6 +22,11 @@ unchanged. Copyright (c) 2016 IETF Trust and the persons identified as the docum
 authors. The IETF Trust Legal Provisions allow copies of the full text without changes.
 `site/scripts/check-rfc-chapter.py` checks the quotes of the site against it.
 
+`site/rfc9180.txt` is the text of RFC 9180 from https://www.rfc-editor.org/rfc/rfc9180.txt,
+unchanged. Copyright (c) 2022 IETF Trust and the persons identified as the document
+authors. The IETF Trust Legal Provisions allow copies of the full text without changes.
+`site/scripts/check-rfc-chapter.py` checks the quotes of the site against it.
+
 The reference of track C is `Beneficial-AI-Foundation/hpke-spec`
 (`50f1ca614fbf54f9625633ea2bad2c44c841548b`), a fork of `cryspen/hpke-spec` under the
 Apache License 2.0. This repository does not include a copy of it. The fork pins
