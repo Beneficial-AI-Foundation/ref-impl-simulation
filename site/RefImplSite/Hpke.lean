@@ -338,9 +338,9 @@ like every other theorem, so they add work, not trust.
 :::heading "7. The comparator check"
 :::
 
-`lake comparator`, the Lean audit tool, checks 40 theorems: the relational theorems, their
-halves, the four export-only lemmas, the two theorems for keys of every length and the seven
-witness theorems. The challenge
+`lake comparator`, the Lean audit tool, checks 66 theorems: the relational theorems, their
+halves, the export-only lemmas, the two theorems for keys of every length, three lemmas about
+the spec of a context and the eight witness theorems. The challenge
 `ComparatorChallenge.lean` states them with `sorry` and imports only the translations,
 `HpkeSim/Rel.lean`, `HpkeSim/RefPure.lean` and the `HpkeSim` modules that prove nothing. Comparator checks
 that the proofs have these statements and use only the permitted axioms:
@@ -397,9 +397,18 @@ libsignal provider or fixes its domain `D`.
 :::heading "10. What is not covered"
 :::
 
-1. Single-shot only. Repeated `seal` and `open` on one context, sequence numbers other than
-   0 and the counter limit are not proved. They need a forward simulation of the context.
-2. No secret export, single-shot or from a context.
+1. Multi-shot contexts are now proved, in base mode for the three AEADs with a key.
+   `context_seal_refines`, `context_open_refines` and `run_refines` cover `seal` and `open`
+   at every sequence number and runs of these calls on one context, under `LengthsStd`, the
+   AEAD premises and a simulation invariant on the two contexts. `setup_sender_run_refines`
+   and `setup_receiver_run_refines` join them with the setup. Under the premises of the step
+   halves, both programs return an error at the counter limit `2^64 - 1`. This follows from
+   the step halves and `ctxStep_at_limit`. Round trips are not proved, and for
+   the export-only AEAD only the reference side has a lemma.
+2. Secret export is now proved, in base mode for every AEAD identifier and every `L`:
+   `context_export_refines`, `send_export_refines` and `receiver_export_refines`. They take
+   the premise `ExportSpec`, HKDF-SHA256 Expand on `L ≤ 65535`. For `8160 < L ≤ 65535` it
+   says that the provider returns an error.
 3. Base mode only. The PSK, Auth and AuthPSK modes, `AuthEncap` and `AuthDecap` are not
    proved.
 4. One KEM and one KDF: DHKEM(X25519, HKDF-SHA256) and HKDF-SHA256. For HKDF-SHA384 and
@@ -418,7 +427,8 @@ The proof found three differences between hpke-rs and the reference. hpke-rs pas
 salt `[0x00]` where the RFC passes the empty string, which gives the same key. In the PSK
 modes, hpke-rs rejects a PSK shorter than 32 bytes, and the reference accepts any nonempty
 PSK. In `LabeledExpand`, hpke-rs checks `L > 65535` where the reference rejects
-`L > 255 * Nh`. The theorems exclude the last two by their premises.
+`L > 255 * Nh`. The seal and open theorems exclude the last two by their premises. The export
+theorems cover the last one with the premise `ExportSpec`.
 
 The
 [track README](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/hpke/README.md)
