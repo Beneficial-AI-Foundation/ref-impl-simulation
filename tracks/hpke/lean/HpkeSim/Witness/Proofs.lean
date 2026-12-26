@@ -77,6 +77,14 @@ theorem providerSpec (rand : List U8) (D : AeadDomain) :
     · have : p.val.length ≤ Usize.max := by have := p.property; have := ct.property; omega
       simp [this, alloc.vec.Vec.from_val]
 
+/-- `dh` of `instR rand` rejects X25519 keys that do not have 32 bytes. -/
+theorem dhRejectsLen (rand : List U8) : DhRejectsLen (instR rand) := by
+  intro pk sk h
+  by_cases hp : pk.val.length = 32
+  · have hs : ¬ sk.val.length = 32 := by omega
+    exact ⟨.KemInvalidSecretKey, by simp [instR, dhModel, hp, hs]⟩
+  · exact ⟨.KemInvalidPublicKey, by simp [instR, dhModel, hp]⟩
+
 /-- The PRNG of `instR rand` yields `rand`, for any 32-byte `rand`. -/
 theorem rngYields (rand : List U8) (h : rand.length = 32) : RngYields (instR rand) () rand := by
   refine ⟨h, fun s _ => ?_⟩

@@ -33,8 +33,11 @@
     "Sim.ref_open_export_only",
     "Sim.real_seal_export_only",
     "Sim.real_open_export_only",
+    "Sim.seal_base_refines_any_key",
+    "Sim.open_base_refines_any_key",
     "Sim.Witness.providerSpec",
     "Sim.Witness.rngYields",
+    "Sim.Witness.dhRejectsLen",
     "Sim.Witness.key_schedule_instance",
     "Sim.Witness.real_key_schedule_instance"
   ],

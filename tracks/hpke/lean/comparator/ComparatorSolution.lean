@@ -11,6 +11,7 @@ public import HpkeSim.KeySchedule.Proofs
 public import HpkeSim.DhKem.Proofs
 public import HpkeSim.Setup.Proofs
 public import HpkeSim.SealOpen.Proofs
+public import HpkeSim.KeyLen.Proofs
 public import HpkeSim.Witness.Proofs
 
 /-!

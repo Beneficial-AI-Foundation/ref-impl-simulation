@@ -395,6 +395,41 @@ theorem real_open_export_only {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.Hpk
     (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen) :
     Real.Hpke.open inst self enc skR info aad ct none none none ⦃ r => ∃ e, r = .Err e ⦄ := sorry
 
+theorem seal_base_refines_any_key {C P E1 E2 : Type}
+    (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
+    (hkdf : self.kdf_id = .HkdfSha256) (m : Shared.Aead) (hma : realAead self.aead_id = .seal m)
+    (D : AeadDomain) (hP : ProviderSpec inst self.aead_id m D) (hdl : DhRejectsLen inst)
+    (rand : List U8) (hR : RngYields inst self.prng rand)
+    (a : Ref.hpke_aead.AEAD) (ha : AeadRel a self.aead_id)
+    (pkR : Real.HpkePublicKey) (info aad pt : Slice U8)
+    (rpkR rinfo raad rpt rrand : Ref.hacspec_lib.Seq U8)
+    (h1 : rpkR.b.val = pkR.value.val) (h2 : rinfo.b.val = info.val) (h3 : raad.b.val = aad.val)
+    (h4 : rpt.b.val = pt.val) (h5 : rrand.b.val = rand)
+    (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen)
+    (hpt : pt.val.length + 16 ≤ Usize.max) (hD : D aad.val.length pt.val.length) :
+    rel (Real.Hpke.seal inst self pkR info aad pt none none none)
+      (Ref.HpkeSeal (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) rpkR rinfo raad rpt
+        none none none rrand)
+      (fun r s => SealRel r.1 s) := sorry
+
+theorem open_base_refines_any_key {C P E1 E2 : Type}
+    (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
+    (hkdf : self.kdf_id = .HkdfSha256) (m : Shared.Aead) (hma : realAead self.aead_id = .seal m)
+    (D : AeadDomain) (hP : ProviderSpec inst self.aead_id m D) (hdl : DhRejectsLen inst)
+    (a : Ref.hpke_aead.AEAD) (ha : AeadRel a self.aead_id)
+    (enc : Slice U8) (skR : Real.HpkePrivateKey) (info aad ct : Slice U8)
+    (renc rct rskR rinfo raad : Ref.hacspec_lib.Seq U8)
+    (h1 : renc.b.val = enc.val) (h2 : rct.b.val = ct.val) (h3 : rskR.b.val = skR.value.val)
+    (h4 : rinfo.b.val = info.val) (h5 : raad.b.val = aad.val)
+    (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen)
+    (hD : D aad.val.length (ct.val.length - 16)) :
+    rel (Real.Hpke.open inst self enc skR info aad ct none none none)
+      (Ref.HpkeOpen (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) (renc, rct) rskR
+        rinfo raad none none none)
+      OpenRel := sorry
+
 end Sim
 
 namespace Sim.Witness
@@ -404,6 +439,8 @@ theorem providerSpec (rand : List U8) (D : AeadDomain) :
     ProviderSpec (instR rand) .Aes128Gcm .aes128gcm D := sorry
 
 theorem rngYields (rand : List U8) (h : rand.length = 32) : RngYields (instR rand) () rand := sorry
+
+theorem dhRejectsLen (rand : List U8) : DhRejectsLen (instR rand) := sorry
 
 theorem key_schedule_instance :
     rel (Real.Hpke.key_schedule inst self0 emptyS emptyS emptyS emptyS)

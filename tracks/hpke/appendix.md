@@ -57,7 +57,8 @@ whole public surface (section 3). These results are missing:
    `AuthDecap`.
 4. The KDFs HKDF-SHA384 and HKDF-SHA512. The reference returns an error for them (section
    5, item 5), and `KsRel` needs `Ok` on both sides, so no current relation applies.
-5. Keys of another length than 32 bytes (section 6).
+5. Keys of another length than 32 bytes in the KEM and setup theorems (section 6). The seal
+   and open theorems cover them (section 4).
 
 ## 3. Translation
 
@@ -248,7 +249,8 @@ that computes HKDF, X25519 and AES-128-GCM with the shared models, has the RFC l
 has a PRNG that yields `rand` when `|rand| ≤ Usize.max`. It fails on the other operations.
 In `lean/HpkeSim/Witness/Proofs.lean`, `Sim.Witness.providerSpec` proves
 `ProviderSpec (instR rand) .Aes128Gcm .aes128gcm D` for every domain `D`, and
-`Sim.Witness.rngYields` proves `RngYields` for every 32-byte `rand`.
+`Sim.Witness.rngYields` proves `RngYields` for every 32-byte `rand`, and
+`Sim.Witness.dhRejectsLen` proves `DhRejectsLen (instR rand)`.
 `Sim.Witness.key_schedule_instance` applies the relational theorem to `inst`, the provider
 with an all-zero PRNG output, for the suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256,
 AES-128-GCM, with empty shared secret, `info`, PSK and PSK identifier.
@@ -291,6 +293,15 @@ AEAD. Four one-sided lemmas cover it. `real_seal_export_only` and `real_open_exp
 state that `Hpke::seal` and `Hpke::open` return an error for `self.aead_id = HpkeExport`,
 under the premises of the setup theorems. `ref_seal_export_only` and
 `ref_open_export_only` state the same for `HpkeSeal` and `HpkeOpen` with `Export_only`.
+
+`seal_base_refines_any_key` and `open_base_refines_any_key`
+(`lean/HpkeSim/KeyLen/Proofs.lean`) drop the 32-byte conditions on `pkR`, `enc` and `skR`.
+They take the premises of `seal_base_refines` and `open_base_refines` and one more,
+`DhRejectsLen inst`: `dh` of X25519 returns an error when `pk` or `sk` does not have 32
+bytes. If all keys have 32 bytes, they are the existing theorems. Otherwise both sides
+return an error. The reference returns `DeserializeError` or `ValidationError` before the
+X25519 call with the bad key. hpke-rs passes the key to `dh`, which returns an error by
+`DhRejectsLen`.
 
 ## 5. Trusted base
 
@@ -335,6 +346,8 @@ They take premises 5 to 7 and the bound `|info| ≤ maxInfoLen`, 32-byte keys, e
 on both sides, matching identifiers and an AEAD other than export-only. Seal also takes
 `|pt| + 16 ≤ Usize.max` and `D |aad| |pt|`, and open takes `D |aad| (|ct| - 16)`. The
 theorems say nothing outside `D`. `D` is a parameter, and no theorem fixes it.
+`seal_base_refines_any_key` and `open_base_refines_any_key` take the same premises without
+the 32-byte keys, and add `DhRejectsLen`.
 
 `ProviderSpec` and `hD` can be met for a real provider when its AEAD computes the shared
 model on `D`. The table gives `D` for the two named providers. Each value is the largest
@@ -584,12 +597,15 @@ reference half proves that `Sim.RefPure.sealBase` and `Sim.RefPure.openBase` com
 hpke-spec computes.
 
 The KEM theorems assume 32-byte keys, but a caller can pass keys of another length. No
-theorem covers that case. hpke-spec `Decap` returns `DeserializeError` for an `enc` that
+relational KEM or setup theorem covers that case. `lean/HpkeSim/KeyLen/Proofs.lean` proves
+one-sided lemmas: both KEM sides and the reference setup return an error for such a key.
+The seal and open theorems for keys of every length use them (section 4). hpke-spec `Decap` returns `DeserializeError` for an `enc` that
 does not have 32 bytes. hpke-spec `DH` returns `ValidationError` for a `pkR` or an `skR`
 that does not have 32 bytes. hpke-rs `encaps` and `decaps` pass `pkR`, `enc` and `skR` to
 the provider without a length check. The RustCrypto provider at `e1a4b12d` and the
 libsignal provider at `fc90b90f` return an error for such a key, so in these cases both
 sides return an error. `DhIsShared` and `PkIsShared` say nothing about these inputs.
+`DhRejectsLen` states the behavior of `dh` on them.
 hpke-rs `encaps` also checks with `debug_assert_eq!` that the randomness has the private
 key length. A debug build panics otherwise. `Hpke::random` always passes 32 bytes for X25519.
 
@@ -602,7 +618,7 @@ only `L > 65535` and leaves the rest to the provider.
 
 1. `lake build` in `lean/` passes. No file in `lean/HpkeSim/` or `lean/Shared/` has a `sorry`
    or sets `maxHeartbeats`, and no proof uses `native_decide`.
-2. `lake comparator --config comparator.json` in `lean/` accepts the 35 theorems that
+2. `lake comparator --config comparator.json` in `lean/` accepts the 38 theorems that
    `lean/comparator.json` lists. It fails if a statement differs from the challenge
    `lean/comparator/ComparatorChallenge.lean`, or if a proof uses an axiom outside the
    list of section 5. Run `lake build ComparatorChallenge ComparatorSolution` first. The

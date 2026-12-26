@@ -9,7 +9,8 @@ The main result has these conditions:
 
 - The provider meets `ProviderSpec`, the premises on HKDF, X25519, the AEAD, the lengths and
   the PRNG.
-- The keys have 32 bytes.
+- The keys have 32 bytes. `seal_base_refines_any_key` and `open_base_refines_any_key` drop
+  this condition, with one more premise on the provider (limitation 5).
 - The inputs of the two sides have the same bytes.
 - The AEAD input lengths are in the domain `D` of the provider.
 - `|info| ≤ maxInfoLen` and `200 + |info| ≤ Usize.max`. For seal, also
@@ -64,18 +65,19 @@ Each layer below the API, from the setup down to the labeled KDF, has its own re
 theorem ([appendix section 6](appendix.md#6-proof-structure)). Each relational theorem from
 the key schedule up is a corollary of two halves, one per side, against a pure Lean form of
 hpke-spec in `Sim.RefPure`. Four lemmas show that seal and open with the export-only AEAD
-return an error on both sides. The 4 witness theorems of `lean/HpkeSim/Witness/Proofs.lean` show
+return an error on both sides. Two more theorems cover keys of every length. The 5 witness theorems of `lean/HpkeSim/Witness/Proofs.lean` show
 that the premises can hold together. [Appendix section 4](appendix.md#4-statements) gives
 every statement.
 
 ## Check
 
-`lake comparator`, the Lean audit tool, checks 35 theorems: the relational theorems, the
-halves, the export-only lemmas and the witness theorems. The challenge
+`lake comparator`, the Lean audit tool, checks 38 theorems: the relational theorems, the
+halves, the export-only lemmas, the two theorems for keys of every length and the witness
+theorems. The challenge
 `lean/comparator/ComparatorChallenge.lean` states them with `sorry` and imports only the
 translations, `HpkeSim/Rel.lean`, `HpkeSim/RefPure.lean` and the `HpkeSim` modules that prove nothing.
 The two named modules prove only generic rules and lemmas about their own definitions, none
-of the 35 theorems. Comparator makes sure that the proofs have these statements and use
+of the 38 theorems. Comparator makes sure that the proofs have these statements and use
 only the axioms that `lean/comparator.json` permits. The tool runs in a `bwrap` sandbox,
 on Linux only. In `tracks/hpke/lean`, after `lake build`, run:
 
@@ -91,7 +93,8 @@ change the challenge too.
 1. Premises on the provider. `ProviderSpec` groups eight premises: HKDF-Extract and
    HKDF-Expand on the base-mode domains, the RFC lengths (`LengthsStd`), a PRNG that
    succeeds, X25519 (`DhIsShared`, `PkIsShared`) and the AEAD on the domain `D`
-   (`SealIsShared`, `OpenIsShared`). Seal also takes `RngYields`. The lower layers take
+   (`SealIsShared`, `OpenIsShared`). Seal also takes `RngYields`. The theorems for keys of
+   every length also take `DhRejectsLen`. The lower layers take
    subsets, except for their HKDF premises. `key_schedule_base_refines` and the three KDF
    theorems take their HKDF premises on all inputs, for Expand on every PRK of the hash
    length, which is stronger than any real provider allows. `key_schedule_base_refines_on` and
@@ -129,8 +132,10 @@ each theorem, and `D` for the RustCrypto and libsignal providers.
    the cryptolib model computes the shared AEAD, but hacspec returns an error. The model
    seal can also fail, but hacspec seal never fails
    ([appendix section 5](appendix.md#5-trusted-base)).
-5. 32-byte X25519 keys only. No theorem covers an X25519 private key, a public key or an
-   `enc` of another length
+5. Keys of another length. `seal_base_refines_any_key` and `open_base_refines_any_key` cover
+   a `pkR`, `enc` or `skR` of every length. They take one more premise, `DhRejectsLen`:
+   `dh` of X25519 returns an error when a key does not have 32 bytes. For such a key, both
+   sides return an error. The KEM and setup theorems still take 32-byte keys
    ([appendix section 6](appendix.md#6-proof-structure)).
 6. The AEAD domain `D` and the length premises. The seal and open theorems say nothing
    outside `D`, and no theorem fixes `D` for a real provider

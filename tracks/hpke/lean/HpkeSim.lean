@@ -20,6 +20,8 @@ public import HpkeSim.Setup.Proofs
 -- Single-shot seal and open, base mode (RFC 9180 §6.1).
 public import HpkeSim.SealOpen.Defs
 public import HpkeSim.SealOpen.Proofs
+-- Seal and open for keys of every length.
+public import HpkeSim.KeyLen.Proofs
 -- A provider that meets the premises.
 public import HpkeSim.Witness.Defs
 public import HpkeSim.Witness.Proofs

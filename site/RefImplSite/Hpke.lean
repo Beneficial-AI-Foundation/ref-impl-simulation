@@ -242,6 +242,10 @@ matching identifiers, `200 + |info| ≤ Usize.max` so that no concatenation over
 `|info| ≤ 2^61 - 91` (`maxInfoLen`, RFC 9180, section 7.2.1) and, for seal,
 `|pt| + 16 ≤ Usize.max`.
 
+`seal_base_refines_any_key` and `open_base_refines_any_key` drop the 32-byte keys. They take
+one more premise, `DhRejectsLen`: `dh` of X25519 returns an error when a key does not have
+32 bytes. RustCrypto and libsignal meet it. For such a key, both sides return an error.
+
 :::fold "ProviderSpec, SetupSpec and RngYields in Lean"
 {definition "Sim.ProviderSpec"}
 
@@ -286,7 +290,7 @@ all inputs, for Expand on every key of the hash length. No real provider meets t
 AES-128-GCM with the shared models, has the RFC lengths, and has a generator that yields
 `rand`. It fails on the other operations. `providerSpec` proves that it meets `ProviderSpec`
 for AES-128-GCM and every domain `D`, and `rngYields` proves `RngYields` for every 32-byte
-`rand`. So the premises of seal and open are consistent. The witness is a model, not a
+`rand`. `dhRejectsLen` proves `DhRejectsLen`. So the premises of seal and open are consistent. The witness is a model, not a
 provider of hpke-rs.
 
 :::fold "The witness in Lean"
@@ -329,8 +333,9 @@ like every other theorem, so they add work, not trust.
 :::heading "7. The comparator check"
 :::
 
-`lake comparator`, the Lean audit tool, checks 35 theorems: the relational theorems, their
-halves, the four export-only lemmas and the four witness theorems. The challenge
+`lake comparator`, the Lean audit tool, checks 38 theorems: the relational theorems, their
+halves, the four export-only lemmas, the two theorems for keys of every length and the five
+witness theorems. The challenge
 `ComparatorChallenge.lean` states them with `sorry` and imports only the translations,
 `HpkeSim/Rel.lean`, `HpkeSim/RefPure.lean` and the `HpkeSim` modules that prove nothing. Comparator checks
 that the proofs have these statements and use only the permitted axioms:
@@ -394,8 +399,9 @@ libsignal provider or fixes its domain `D`.
    proved.
 4. One KEM and one KDF: DHKEM(X25519, HKDF-SHA256) and HKDF-SHA256. For HKDF-SHA384 and
    HKDF-SHA512 the reference returns an error.
-5. 32-byte X25519 keys only. No theorem covers a private key, a public key or an `enc` of
-   another length.
+5. Keys of another length. `seal_base_refines_any_key` and `open_base_refines_any_key`
+   cover them under one more premise, `DhRejectsLen`, and both sides return an error. The
+   KEM and setup theorems still take 32-byte keys.
 6. Outside the domain `D` and the length premises, the theorems say nothing.
 7. No theorem proves `ProviderSpec` or `RngYields` for a real provider.
 8. On a 32-bit target, the SHA-256 of hacspec overflows for a message of `2^29` bytes or
