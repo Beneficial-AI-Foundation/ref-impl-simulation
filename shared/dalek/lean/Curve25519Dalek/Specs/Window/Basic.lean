@@ -16,6 +16,9 @@ Port note (ref-impl-simulation, Aeneas d119a474): curve25519-dalek-lean-verify p
 instance, and defines the instances in `Specs/Window/LookupTable/From.lean`. The specs of
 `from` and `select` use both. This file holds copies of these items only, under the same
 names, so that the two specs share one copy and their proofs do not change.
+
+On Aeneas ab0f217, `next` unfolds to `Std.bind`, so its `simp only` calls also use
+`bind_ok`.
 -/
 
 open Aeneas Aeneas.Std Result Aeneas.Std.WP
@@ -35,13 +38,13 @@ theorem next_spec (range : core.ops.range.Range Usize) :
     show core.iter.range.StepUsize.partialOrdInst.lt range.start range.end
       = ok (decide (range.start.val < range.end.val)) from rfl,
     show core.iter.range.StepUsize.cloneInst.clone range.start = ok range.start from rfl,
-    bind_tc_ok]
+    bind_tc_ok, bind_ok]
   by_cases hlt : range.start.val < range.end.val
   · rw [if_pos (by simp [hlt])]
     simp only [core.iter.range.StepUsize, core.iter.range.UScalarStep,
       core.iter.range.UScalarStep.forward_checked,
       show range.start.val + (1#usize).val ≤ UScalar.max UScalarTy.Usize from by scalar_tac,
-      ↓reduceDIte, bind_tc_ok]
+      ↓reduceDIte, bind_tc_ok, bind_ok]
     refine ⟨_, _, rfl, ?_, ?_⟩
     · intro h; exact absurd hlt h
     · intro _; refine ⟨rfl, ?_, rfl⟩; simp [UScalar.ofNatCore_val_eq]

@@ -27,6 +27,9 @@ there, and the instances for `Array U64 5` and `FieldElement51` are dropped. Arr
 lengths come from `Array.property`, because an array is no longer a pair. `bind_tc_ok` becomes
 `Std.bind_ok`. The empty-range case closes with `spec_ok`, because `simp` does not reduce the
 `let` of the pair on this pin.
+
+On Aeneas ab0f217, `agrind` no longer closes the final goal of `from_spec`, so the proof
+gives it from the postcondition of `from_loop`.
 -/
 
 open Aeneas Aeneas.Std Result Aeneas.Std.WP
@@ -196,7 +199,7 @@ theorem from_spec (P : EdwardsPoint) (hP : P.IsValid) :
     simp only [Array.repeat_val]
     rw [pnp_post7]
     simp
-  agrind
+  exact ⟨points1_post1, points1_post2⟩
 
 end window.LookupTableProjectiveNielsPoint.Insts.CoreConvertFromSharedAEdwardsPoint
 end curve25519_dalek

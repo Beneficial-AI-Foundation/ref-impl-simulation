@@ -9,7 +9,8 @@ line. On the Ref side, the definitions use the shared HKDF, X25519 and AEAD mode
 the hpke-rs function `util::xor_bytes`.
 All other axioms stay as Aeneas generates them. If a named axiom is not in its template,
 the script exits with an error. It also copies Real/TypesExternal_Template.lean to
-Real/TypesExternal.lean unchanged."""
+Real/TypesExternal.lean. In both Real files, it moves the externals of `REAL_PREFIXED` into
+the namespace `Real`."""
 import re, sys, pathlib
 
 ROOT = pathlib.Path(__file__).parent
@@ -200,6 +201,27 @@ opaque Real.fmtString : String
 def Real.vecOfList {T : Type} (l : List T) : Result (alloc.vec.Vec T) :=
   if h : l.length ≤ Usize.max then ok (alloc.vec.Vec.from l h) else fail .panic
 '''
+# The externals of the `subtle` and `zeroize` crates. The shared dalek library declares the
+# same names, so the site, which imports both, needs them in the namespace `Real`. The code of
+# `Real/Funs.lean` and `Real/Types.lean` is in that namespace and finds them there.
+REAL_PREFIXED = ["subtle.Choice", "Bool.Insts.CoreConvertFromChoice.from",
+                 "Slice.Insts.SubtleConstantTimeEq.ct_eq", "U8.Insts.SubtleConstantTimeEq.ct_eq",
+                 "zeroize.Zeroize.Blanket.zeroize"]
+
+def prefix_real(path):
+    s = (ROOT / path).read_text()
+    for name in REAL_PREFIXED:
+        s = re.sub(r'^axiom ' + re.escape(name) + r'\b', 'axiom Real.' + name, s, flags=re.M)
+    (ROOT / path).write_text(s)
+
 patch("Real/FunsExternal_Template.lean", "Real/FunsExternal.lean", REAL, REAL_PRE)
 import shutil
 shutil.copy(ROOT / "Real/TypesExternal_Template.lean", ROOT / "Real/TypesExternal.lean")
+for f in ["Real/FunsExternal.lean", "Real/TypesExternal.lean"]:
+    prefix_real(f)
+missing = [n for n in REAL_PREFIXED
+           if not any(re.search(r'^axiom Real\.' + re.escape(n) + r'\b',
+                                (ROOT / f).read_text(), re.M)
+                      for f in ["Real/FunsExternal.lean", "Real/TypesExternal.lean"])]
+if missing:
+    sys.exit(f"externals not found: {missing}")

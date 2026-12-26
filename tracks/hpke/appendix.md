@@ -35,7 +35,7 @@ all-zero checks in `DH`, a length check in `DeserializePublicKey` and in `AeadOp
 panic on a missing PSK. It is under the Apache License 2.0. The original has no license.
 This repository does not include either. `make-ref-shim.sh` builds the work tree
 `ref-shim/` from a clone of the fork and `patches/hpke-spec.patch`. Because the fork's
-counter is a `U64`, `CtxRel` and `KsRel` in `Sim/KeySchedule/Defs.lean` use `U64` as well.
+counter is a `U64`, `CtxRel` and `KsRel` in `HpkeSim/KeySchedule/Defs.lean` use `U64` as well.
 
 ## 2. Full refinement: what is missing
 
@@ -57,15 +57,16 @@ whole public surface (section 3). These results are missing:
    `AuthDecap`.
 4. The KDFs HKDF-SHA384 and HKDF-SHA512. The reference returns an error for them (section
    5, item 5), and `KsRel` needs `Ok` on both sides, so no current relation applies.
-5. Keys of another length than 32 bytes (section 6).
+5. Keys of another length than 32 bytes in the KEM and setup theorems (section 6). The seal
+   and open theorems cover them (section 4).
 
 ## 3. Translation
 
 Both programs go through Charon and Aeneas into one Lake project (`lean/`), in the
 namespaces `Ref` and `Real`. This track uses Aeneas `nightly-2026.12.17-ab0f217`, Charon
 `0.1.343`, Rust `nightly-2026-11-25` and Lean `v4.36.0`, the versions of the SPQR bridge.
-The other tracks stay on Aeneas `nightly-2026.10.12-d119a47` and Lean `v4.31.0`. The
-release bundle goes in `.aeneas-2026.12.17/` at the repository root.
+Tracks B and D use the same versions. Track A stays on Aeneas `nightly-2026.10.12-d119a47`
+and Lean `v4.31.0`. The release bundle goes in `.aeneas-2026.12.17/` at the repository root.
 
 Reference. Aeneas fails on the original `hacspec_lib`, because of the supertraits of
 `SeqTrait` (Aeneas issue #1164). A plain-Rust shim with the same names replaces it
@@ -81,10 +82,12 @@ removes the 5 per-crate toolchain files and adds a lockfile.
 
 Real. hpke-rs is generic over the trait `HpkeCrypto`, which supplies the primitives. Aeneas
 turns the trait into a structure, so every function takes an instance as a parameter. Two
-source edits keep the behavior. `label: &'static str` became `label: &str`
-(`real-work/src/kdf.rs`). In `dh_kem::derive_key_pair`, the edited P-curve loop leaves with
-`break Ok(..)` and `break Err(..)`, followed by `?`, in place of a `return` inside the loop,
-which Aeneas rejects (`real-work/src/dh_kem.rs`). `util::xor_bytes` is opaque.
+source edits change the code. `label: &'static str` became `label: &str`
+(`real-work/src/kdf.rs`). Aeneas rejects a `return` inside a loop. So in
+`dh_kem::derive_key_pair` (`real-work/src/dh_kem.rs`), the P-curve loop now leaves with
+`break Ok(..)` and `break Err(..)`, and a `?` follows the loop. No proof shows that the
+edits keep the behavior. Differential tests in `edit-check/` give evidence that they do
+(section 7, item 6). `util::xor_bytes` is opaque.
 `real-extract.sh` extracts the whole public surface and the types of the trait crate
 (`--include hpke_rs_crypto::types`), so the key lengths, the KDF conversion and the AEAD
 equality are translated code. The
@@ -102,11 +105,13 @@ One `sed` line in `ref-extract.sh` removes a `discriminant` attribute that clash
 instance name on the real side. No reference code reads that discriminant.
 `lean/patch-externals.py` copies `Real/TypesExternal_Template.lean` to
 `Real/TypesExternal.lean`, which keeps 2 type axioms (`core.fmt.builders.DebugStruct`,
-`subtle.Choice`).
+`Real.subtle.Choice`). The script moves the 5 externals of the `subtle` and `zeroize` crates
+into the namespace `Real`, because the shared dalek library declares the same names and the
+site imports both.
 
 ## 4. Statements
 
-`lean/Sim/Rel.lean` defines a relational triple over two Aeneas programs:
+`lean/HpkeSim/Rel.lean` defines a relational triple over two Aeneas programs:
 
 ```lean
 def rel (m₁ : Result α) (m₂ : Result β) (R : α → β → Prop) : Prop :=
@@ -117,7 +122,7 @@ def rel (m₁ : Result α) (m₂ : Result β) (R : α → β → Prop) : Prop :=
 `m₁` returns `ok a`, the reference `m₂` returns `ok b`, and `R a b` holds. A panic, an overflow
 or divergence on either side makes it false.
 
-The key schedule theorem (`lean/Sim/KeySchedule/Proofs.lean`):
+The key schedule theorem (`lean/HpkeSim/KeySchedule/Proofs.lean`):
 
 ```lean
 theorem key_schedule_base_refines (inst : HpkeCrypto C P E1 E2)
@@ -140,7 +145,7 @@ base nonce, sequence number and exporter secret. The relation does not compare t
 value with a fresh PRNG that the real context also carries.
 
 The relational key schedule theorems are corollaries of two unary theorems against
-`Sim.RefPure.keyScheduleBase s ss info` (`lean/Sim/RefPure.lean`). This function is a pure
+`Sim.RefPure.keyScheduleBase s ss info` (`lean/HpkeSim/RefPure.lean`). This function is a pure
 Lean form of the hpke-spec `KeySchedule`, not a second reading of RFC 9180. The reference
 theorem proves that hpke-spec computes it, so the relational theorems do not trust it.
 `realCtx` and `refCtx` read the key, the base nonce, the sequence number and the exporter
@@ -162,16 +167,16 @@ secret of a context as a spec `Ctx`. The suite `s` comes from the configuration,
 3. `real_key_schedule_base_spec`: item 2 with the premises on `baseExtractDom` and
    `baseExpandDom`, for `|ss| ≤ 64` and `|info| ≤ maxInfoLen`.
 
-`rel_of_specs` (`lean/Sim/Rel.lean`) turns two unary triples and a pointwise implication
+`rel_of_specs` (`lean/HpkeSim/Rel.lean`) turns two unary triples and a pointwise implication
 into a relational triple. `key_schedule_base_refines_on` follows from items 1 and 2 with
 it. `key_schedule_base_refines` and `key_schedule_base_refines_base` are its instances.
 
-Three lemma-level theorems in `lean/Sim/Kdf/Proofs.lean` have the same form:
+Three lemma-level theorems in `lean/HpkeSim/Kdf/Proofs.lean` have the same form:
 `labeled_extract_refines`, `labeled_extract_refines_zero_salt` (real salt `[0x00]` against
 reference salt empty) and `labeled_expand_refines`. Their relation `OkRel` states that both
 sides return `Ok` with equal bytes.
 
-The DHKEM theorems (`lean/Sim/DhKem/Proofs.lean`) have the same form, against `encap pkR rand`
+The DHKEM theorems (`lean/HpkeSim/DhKem/Proofs.lean`) have the same form, against `encap pkR rand`
 and `decap enc skR` of `Sim.RefPure`. `Agrees r o same` states that the program result
 `r` agrees with the spec value `o`. If `o` is `some v`, then `r` is `Ok a` with
 `same a v`. If `o` is `none`, then `r` is an error.
@@ -195,7 +200,7 @@ equal bytes, and the reference randomness is the `rand` of the real generator. `
 and `DecapRel` state that both sides return `Ok` with the same bytes, or both sides return
 an error. Both sides return an error exactly when the X25519 output is all zero.
 
-The setup theorems (`lean/Sim/Setup/Proofs.lean`) have the same form, against
+The setup theorems (`lean/HpkeSim/Setup/Proofs.lean`) have the same form, against
 `setupBaseS a pkR info rand` and `setupBaseR a enc skR info` of `Sim.RefPure`. These run
 `encap` or `decap`, then `keyScheduleBase ⟨x25519, a⟩` on the shared secret. Both sides
 use the suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and any AEAD `a`.
@@ -222,7 +227,7 @@ the `rand` of the real generator. `SetupSRel` and `SetupRRel` state that both si
 both sides return an error. Both sides return an error exactly when the X25519 output is
 all zero.
 
-`lean/Sim/Provider.lean` states the other premises on the provider. Section 5 says which
+`lean/HpkeSim/Provider.lean` states the other premises on the provider. Section 5 says which
 theorem takes which premise.
 
 1. `DhIsShared`: `dh` of X25519 on two 32-byte keys returns the shared `x25519`, and an
@@ -239,19 +244,25 @@ theorem takes which premise.
    premise that the PRNG constructor succeeds, `DhIsShared` and `PkIsShared`.
    `ProviderSpec inst a m D` adds the two AEAD premises.
 
-The premises can hold together. `lean/Sim/Witness/Defs.lean` defines a provider `instR rand`
-that computes HKDF, X25519 and AES-128-GCM with the shared models, has the RFC lengths, and
-has a PRNG that yields `rand` when `|rand| ≤ Usize.max`. It fails on the other operations.
-In `lean/Sim/Witness/Proofs.lean`, `Sim.Witness.providerSpec` proves
-`ProviderSpec (instR rand) .Aes128Gcm .aes128gcm D` for every domain `D`, and
-`Sim.Witness.rngYields` proves `RngYields` for every 32-byte `rand`.
+The premises can hold together. `lean/HpkeSim/Witness/Defs.lean` defines a provider `instR rand`
+that computes HKDF, X25519 and the three AEADs with the shared models, has the RFC lengths, and
+has a PRNG that yields `rand` when `|rand| ≤ Usize.max`. Its AEAD methods return an error for
+export-only. It fails on the other operations.
+In `lean/HpkeSim/Witness/Proofs.lean`, `Sim.Witness.providerSpec` proves
+`ProviderSpec (instR rand) a m D` for every AEAD `a` with `realAead a = .seal m` and every
+domain `D`. `Sim.Witness.rngYields` proves `RngYields` for every 32-byte `rand`, and
+`Sim.Witness.dhRejectsLen` proves `DhRejectsLen (instR rand)`.
 `Sim.Witness.key_schedule_instance` applies the relational theorem to `inst`, the provider
 with an all-zero PRNG output, for the suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256,
 AES-128-GCM, with empty shared secret, `info`, PSK and PSK identifier.
 `Sim.Witness.real_key_schedule_instance` applies the real half to `instR rand`, with the
 premises taken from `providerSpec`.
+`Sim.Witness.seal_instance` and `Sim.Witness.open_instance` apply `seal_base_refines_any_key`
+and `open_base_refines_any_key` to `inst` for the suite DHKEM(X25519, HKDF-SHA256),
+HKDF-SHA256, AES-256-GCM, with 32-byte keys equal to `x25519Base` and empty `info`, AAD and
+plaintext or ciphertext.
 
-The seal and open theorems (`lean/Sim/SealOpen/Proofs.lean`) have the same form, against
+The seal and open theorems (`lean/HpkeSim/SealOpen/Proofs.lean`) have the same form, against
 `sealBase m pkR info aad pt rand` and `openBase m enc skR info aad ct` of `Sim.RefPure`.
 These run `setupBaseS` or `setupBaseR` for the AEAD `.seal m`, then `ctxSeal` or `ctxOpen`
 at sequence number 0, which call `aeadSeal m` or `aeadOpen m` with the key and the base
@@ -266,13 +277,13 @@ nonce of the context. `m` is one of the three AEADs of `Shared.Aead`.
    `200 + |info| ≤ Usize.max`, `HpkeOpen` on the ciphertext `(enc, ct)` agrees with
    `openBase m enc skR info aad ct`.
 3. `real_seal_base_spec`: for base mode, `DhKem25519`, `HkdfSha256`,
-   `realAead self.aead_id = .seal m`, `ProviderSpec inst self.aead_id m D`,
+   `realAead self.aead_id = .seal m`, `SetupSpec inst`, `SealIsShared inst self.aead_id m D`,
    `RngYields inst self.prng rand`, a 32-byte `pkR`, the two bounds on `info`,
    `|pt| + 16 ≤ Usize.max` and `D |aad| |pt|`, `Hpke::seal` with no PSK, no PSK identifier
    and no sender key agrees with `sealBase m pkR info aad pt rand`.
 4. `real_open_base_spec`: for 32-byte `enc` and `skR`, the same premises without
-   `RngYields`, `|pt| + 16 ≤ Usize.max` and `D |aad| |pt|`, and with
-   `D |aad| (|ct| - 16)`, `Hpke::open` with no PSK, no PSK identifier and no sender key
+   `RngYields`, `SealIsShared`, `|pt| + 16 ≤ Usize.max` and `D |aad| |pt|`, and with
+   `OpenIsShared` and `D |aad| (|ct| - 16)`, `Hpke::open` with no PSK, no PSK identifier and no sender key
    agrees with `openBase m enc skR info aad ct`.
 
 `seal_base_refines` and `open_base_refines` follow from them with `rel_of_specs`, for
@@ -287,6 +298,15 @@ AEAD. Four one-sided lemmas cover it. `real_seal_export_only` and `real_open_exp
 state that `Hpke::seal` and `Hpke::open` return an error for `self.aead_id = HpkeExport`,
 under the premises of the setup theorems. `ref_seal_export_only` and
 `ref_open_export_only` state the same for `HpkeSeal` and `HpkeOpen` with `Export_only`.
+
+`seal_base_refines_any_key` and `open_base_refines_any_key`
+(`lean/HpkeSim/KeyLen/Proofs.lean`) drop the 32-byte conditions on `pkR`, `enc` and `skR`.
+They take the premises of `seal_base_refines` and `open_base_refines` and one more,
+`DhRejectsLen inst`: `dh` of X25519 returns an error when `pk` or `sk` does not have 32
+bytes. If all keys have 32 bytes, they are the existing theorems. Otherwise both sides
+return an error. The reference returns `DeserializeError` or `ValidationError` before the
+X25519 call with the bad key. hpke-rs passes the key to `dh`, which returns an error by
+`DhRejectsLen`.
 
 ## 5. Trusted base
 
@@ -324,13 +344,15 @@ on the base-mode domains (`ExtractIsSharedOn` and `ExpandIsSharedOn` for HKDF-SH
 They do not take premises 3 to 8: no condition on the mode, the PSK, `info` or the shared
 secret applies to them.
 
-The seal and open theorems take `ProviderSpec inst self.aead_id m D`: premises 1 and 2 on
-the base-mode domains, premises 3 and 4, `DhIsShared`, `PkIsShared`, and the AEAD premises
-`SealIsShared` and `OpenIsShared` on the AEAD domain `D`. Seal also takes `RngYields`.
+The seal and open theorems take `SetupSpec inst`: premises 1 and 2 on the base-mode
+domains, premises 3 and 4, `DhIsShared` and `PkIsShared`. Seal also takes the AEAD premise
+`SealIsShared` on the AEAD domain `D`, and open takes `OpenIsShared`. Seal also takes `RngYields`.
 They take premises 5 to 7 and the bound `|info| ≤ maxInfoLen`, 32-byte keys, equal bytes
 on both sides, matching identifiers and an AEAD other than export-only. Seal also takes
 `|pt| + 16 ≤ Usize.max` and `D |aad| |pt|`, and open takes `D |aad| (|ct| - 16)`. The
 theorems say nothing outside `D`. `D` is a parameter, and no theorem fixes it.
+`seal_base_refines_any_key` and `open_base_refines_any_key` take the same premises without
+the 32-byte keys, and add `DhRejectsLen`.
 
 `ProviderSpec` and `hD` can be met for a real provider when its AEAD computes the shared
 model on `D`. The table gives `D` for the two named providers. Each value is the largest
@@ -448,25 +470,26 @@ depends on all of them:
 `real_setup_sender_spec`, `real_setup_receiver_spec`, `setup_sender_refines`,
 `setup_receiver_refines`, `real_seal_base_spec`, `real_open_base_spec`,
 `seal_base_refines`, `open_base_refines`, `real_seal_export_only`,
-`real_open_export_only`, `Sim.Witness.key_schedule_instance` and
-`Sim.Witness.real_key_schedule_instance`.
+`real_open_export_only`, `seal_base_refines_any_key`, `open_base_refines_any_key`,
+`Sim.Witness.key_schedule_instance`, `Sim.Witness.real_key_schedule_instance`,
+`Sim.Witness.seal_instance` and `Sim.Witness.open_instance`.
 `real_encap_spec` and `encap_refines` depend on the three standard axioms and
 `Str.Insts.CoreFmtDisplay.fmt`. `ref_key_schedule_base_spec`, the three KDF theorems,
 `ref_encap_spec`, `ref_decap_spec`, `real_decap_spec`, `decap_refines`,
 `ref_setup_base_s_spec`, `ref_setup_base_r_spec`, `ref_seal_base_spec`,
 `ref_open_base_spec`, `ref_seal_export_only`, `ref_open_export_only`,
-`Sim.Witness.providerSpec` and `Sim.Witness.rngYields` depend on the three standard axioms
-only.
+`Sim.Witness.providerSpec`, `Sim.Witness.rngYields` and `Sim.Witness.dhRejectsLen` depend on
+the three standard axioms only.
 
 The definitions that the statements of the published theorems use are in eight modules that
-prove nothing: `Sim/Kdf/Defs.lean`, `Sim/KeySchedule/Defs.lean`, `Sim/KeySchedule/SpecDefs.lean`,
-`Sim/Provider.lean`, `Sim/DhKem/Defs.lean`, `Sim/Setup/Defs.lean`, `Sim/SealOpen/Defs.lean`
-and `Sim/Witness/Defs.lean`. The `lake comparator` challenge imports them and no proof of
+prove nothing: `HpkeSim/Kdf/Defs.lean`, `HpkeSim/KeySchedule/Defs.lean`, `HpkeSim/KeySchedule/SpecDefs.lean`,
+`HpkeSim/Provider.lean`, `HpkeSim/DhKem/Defs.lean`, `HpkeSim/Setup/Defs.lean`, `HpkeSim/SealOpen/Defs.lean`
+and `HpkeSim/Witness/Defs.lean`. The `lake comparator` challenge imports them and no proof of
 the theorems.
 
 ## 6. Proof structure
 
-The proofs are in `lean/Sim/`, one folder per protocol layer in RFC order. In each folder,
+The proofs are in `lean/HpkeSim/`, one folder per protocol layer in RFC order. In each folder,
 `Defs.lean` holds the definitions that the statements use and proves nothing, and
 `Proofs.lean` holds the theorems. The comparator challenge imports directly only `Rel.lean`
 and the `Defs.lean` and `SpecDefs.lean` modules. Through them it also imports
@@ -488,23 +511,23 @@ HKDF-SHA256) and HKDF-SHA256.
 
 | File | Content | RFC 9180 |
 |---|---|---|
-| `Sim/Rel.lean` | relational triple `rel` and `rel_of_specs` | |
-| `Sim/RefPure.lean` | pure form of hpke-spec, the proof intermediate | 4 to 6.1 |
-| `Sim/Provider.lean` | provider premises: X25519, AEAD, PRNG, `SetupSpec`, `ProviderSpec` | |
-| `Sim/Kdf/Defs.lean` | HKDF premises and their base-mode domains, `OkRel` | 4 |
-| `Sim/Kdf/Proofs.lean` | labeled Extract and Expand, both sides, and shared byte lemmas | 4 |
-| `Sim/KeySchedule/Defs.lean` | identifier relations, `LengthsStd`, `CtxRel`, `KsRel` | 5.1 |
-| `Sim/KeySchedule/SpecDefs.lean` | spec values of identifiers and contexts (`realCtx`, `refCtx`) | 5.1 |
-| `Sim/KeySchedule/Lemmas.lean` | closed forms of the key schedule helpers of both sides | 5.1 |
-| `Sim/KeySchedule/Proofs.lean` | key schedule halves and `key_schedule_base_refines` | 5.1 |
-| `Sim/DhKem/Defs.lean` | `Agrees`, `EncapRel`, `DecapRel` | 4.1 |
-| `Sim/DhKem/Proofs.lean` | DHKEM halves, `encap_refines`, `decap_refines` | 4.1, 7.1 |
-| `Sim/Setup/Defs.lean` | `SetupSRel`, `SetupRRel` | 5.1.1 |
-| `Sim/Setup/Proofs.lean` | setup halves, `setup_sender_refines`, `setup_receiver_refines` | 5.1.1 |
-| `Sim/SealOpen/Defs.lean` | `SealRel`, `OpenRel` | 6.1 |
-| `Sim/SealOpen/Proofs.lean` | seal and open halves, `seal_base_refines`, `open_base_refines`, export-only lemmas | 5.2, 6.1 |
-| `Sim/Witness/Defs.lean` | witness provider `instR` and its inputs | |
-| `Sim/Witness/Proofs.lean` | `instR` meets `ProviderSpec` and `RngYields` | |
+| `HpkeSim/Rel.lean` | relational triple `rel` and `rel_of_specs` | |
+| `HpkeSim/RefPure.lean` | pure form of hpke-spec, the proof intermediate | 4 to 6.1 |
+| `HpkeSim/Provider.lean` | provider premises: X25519, AEAD, PRNG, `SetupSpec`, `ProviderSpec` | |
+| `HpkeSim/Kdf/Defs.lean` | HKDF premises and their base-mode domains, `OkRel` | 4 |
+| `HpkeSim/Kdf/Proofs.lean` | labeled Extract and Expand, both sides, and shared byte lemmas | 4 |
+| `HpkeSim/KeySchedule/Defs.lean` | identifier relations, `LengthsStd`, `CtxRel`, `KsRel` | 5.1 |
+| `HpkeSim/KeySchedule/SpecDefs.lean` | spec values of identifiers and contexts (`realCtx`, `refCtx`) | 5.1 |
+| `HpkeSim/KeySchedule/Lemmas.lean` | closed forms of the key schedule helpers of both sides | 5.1 |
+| `HpkeSim/KeySchedule/Proofs.lean` | key schedule halves and `key_schedule_base_refines` | 5.1 |
+| `HpkeSim/DhKem/Defs.lean` | `Agrees`, `EncapRel`, `DecapRel` | 4.1 |
+| `HpkeSim/DhKem/Proofs.lean` | DHKEM halves, `encap_refines`, `decap_refines` | 4.1, 7.1 |
+| `HpkeSim/Setup/Defs.lean` | `SetupSRel`, `SetupRRel` | 5.1.1 |
+| `HpkeSim/Setup/Proofs.lean` | setup halves, `setup_sender_refines`, `setup_receiver_refines` | 5.1.1 |
+| `HpkeSim/SealOpen/Defs.lean` | `SealRel`, `OpenRel` | 6.1 |
+| `HpkeSim/SealOpen/Proofs.lean` | seal and open halves, `seal_base_refines`, `open_base_refines`, export-only lemmas | 5.2, 6.1 |
+| `HpkeSim/Witness/Defs.lean` | witness provider `instR` and its inputs | |
+| `HpkeSim/Witness/Proofs.lean` | `instR` meets `ProviderSpec`, `RngYields` and `DhRejectsLen`, and seal and open apply to it | |
 
 The two control flows do not match call for call. hpke-rs groups calls into helper
 functions, maps errors after each primitive call and joins several slices in one
@@ -512,12 +535,12 @@ functions, maps errors after each primitive call and joins several slices in one
 proof never pairs a real step with a reference step. Each half steps one program with
 `spec_bind` against `Sim.RefPure.keyScheduleBase`, and `rel_of_specs` joins the halves. The
 three KDF theorems use `spec_mono` on the two sides in the same way. The rules
-`rel_bind_left`, `rel_bind_right` and `rel_bind` of `lean/Sim/Rel.lean` are not used. The
+`rel_bind_left`, `rel_bind_right` and `rel_bind` of `lean/HpkeSim/Rel.lean` are not used. The
 proof is manual. Each side needs closed forms of its small functions, and no lockstep tactic
 exists.
 
-In each half, the closed forms of `Sim/Kdf/Proofs.lean` and `Sim/KeySchedule/Lemmas.lean`
-give the bytes of the program. Lemmas in `Sim/KeySchedule/Proofs.lean` turn them into the
+In each half, the closed forms of `HpkeSim/Kdf/Proofs.lean` and `HpkeSim/KeySchedule/Lemmas.lean`
+give the bytes of the program. Lemmas in `HpkeSim/KeySchedule/Proofs.lean` turn them into the
 `Sim.RefPure` terms:
 `be16_cast` (big-endian `u16` to `i2osp`), `suiteBytes_eq` (the suite id bytes),
 `labeledExtract_eq`, `labeledExpand_of_expand`, and one lemma per label.
@@ -535,7 +558,7 @@ Five representation gaps need a lemma or a relation:
 Each HKDF-Expand in the key schedule requests at most 255 times the hash length, so the
 model cannot fail there (`Shared.expand_ne_none`). This is why `KsRel` has no error case.
 
-The DHKEM halves (`lean/Sim/DhKem/Proofs.lean`) reuse the closed forms of the labeled KDF and the
+The DHKEM halves (`lean/HpkeSim/DhKem/Proofs.lean`) reuse the closed forms of the labeled KDF and the
 lemmas above, with one label lemma per DHKEM label. Three steps are new. The reference
 checks the all-zero X25519 output with a loop (`all_zero`). `ref_all_zero` proves with
 `loop.spec_decr_nat` that it computes `Shared.allZero`. The real side checks it inside the
@@ -544,7 +567,7 @@ provider, and `DhIsShared` states the same check. The real `Hpke::random` fills 
 `DeriveKeyPair` directly. The reference half proves that `Sim.RefPure.encap` and
 `Sim.RefPure.decap` compute what hpke-spec computes.
 
-The setup halves (`lean/Sim/Setup/Proofs.lean`) join the DHKEM half and the key schedule half of
+The setup halves (`lean/HpkeSim/Setup/Proofs.lean`) join the DHKEM half and the key schedule half of
 each side with `spec_bind`. They need no further model: the real path calls
 `Vec::as_slice`, `Option::unwrap_or_default` and `Default` for `&[u8]`, which have models
 (section 5, item 12). Three steps are new. The real `Hpke::clone` gives the key schedule a copy of
@@ -559,9 +582,9 @@ of section 5. The reference passes an empty PSK and PSK identifier from
 `default_psk` and `default_psk_id`. The reference half proves that `Sim.RefPure.setupBaseS`
 and `Sim.RefPure.setupBaseR` compute what hpke-spec computes.
 
-The seal and open halves (`lean/Sim/SealOpen/Proofs.lean`) join the setup half of each side
+The seal and open halves (`lean/HpkeSim/SealOpen/Proofs.lean`) join the setup half of each side
 with one AEAD call. They need no further model or axiom. Beyond the setup premises, they take
-the AEAD premises of `ProviderSpec`, the domain hypothesis on `D` and, for seal, the bound
+the AEAD premise of its direction (`SealIsShared` or `OpenIsShared`), the domain hypothesis on `D` and, for seal, the bound
 `|pt| + 16 ≤ Usize.max`. Four steps are new. First,
 `sealBase_eq` and `openBase_eq` rewrite the spec at sequence number 0: `computeNonce_zero`
 gives the base nonce, and `seq < maxSeq` holds at 0. Second, the real `compute_nonce` at
@@ -580,12 +603,15 @@ reference half proves that `Sim.RefPure.sealBase` and `Sim.RefPure.openBase` com
 hpke-spec computes.
 
 The KEM theorems assume 32-byte keys, but a caller can pass keys of another length. No
-theorem covers that case. hpke-spec `Decap` returns `DeserializeError` for an `enc` that
+relational KEM or setup theorem covers that case. `lean/HpkeSim/KeyLen/Proofs.lean` proves
+one-sided lemmas: both KEM sides and the reference setup return an error for such a key.
+The seal and open theorems for keys of every length use them (section 4). hpke-spec `Decap` returns `DeserializeError` for an `enc` that
 does not have 32 bytes. hpke-spec `DH` returns `ValidationError` for a `pkR` or an `skR`
 that does not have 32 bytes. hpke-rs `encaps` and `decaps` pass `pkR`, `enc` and `skR` to
 the provider without a length check. The RustCrypto provider at `e1a4b12d` and the
 libsignal provider at `fc90b90f` return an error for such a key, so in these cases both
 sides return an error. `DhIsShared` and `PkIsShared` say nothing about these inputs.
+`DhRejectsLen` states the behavior of `dh` on them.
 hpke-rs `encaps` also checks with `debug_assert_eq!` that the randomness has the private
 key length. A debug build panics otherwise. `Hpke::random` always passes 32 bytes for X25519.
 
@@ -596,9 +622,9 @@ only `L > 65535` and leaves the rest to the provider.
 
 ## 7. Checks
 
-1. `lake build` in `lean/` passes. No file in `lean/Sim/` or `lean/Shared/` has a `sorry`
+1. `lake build` in `lean/` passes. No file in `lean/HpkeSim/` or `lean/Shared/` has a `sorry`
    or sets `maxHeartbeats`, and no proof uses `native_decide`.
-2. `lake comparator --config comparator.json` in `lean/` accepts the 35 theorems that
+2. `lake comparator --config comparator.json` in `lean/` accepts the 40 theorems that
    `lean/comparator.json` lists. It fails if a statement differs from the challenge
    `lean/comparator/ComparatorChallenge.lean`, or if a proof uses an axiom outside the
    list of section 5. Run `lake build ComparatorChallenge ComparatorSolution` first. The
@@ -614,7 +640,25 @@ only `L > 65535` and leaves the rest to the provider.
 5. `scripts/check-short-names.py` finds no name in `lean/Ref` and `lean/Real` that Lean
    binds to a different declaration from the crate-level one
    (Aeneas issue #1458). The script reads text and does not elaborate.
-6. CI does not run these checks. They run by hand.
+6. `cargo test --release` in `edit-check/` passes. These are tests, not a proof. They give
+   evidence that the two source edits of section 3 keep the behavior. Six of the 7 tests run
+   the upstream hpke-rs at `e1a4b12d` and the edited copy in `real-work/` on the same
+   inputs. They then check that the results are equal byte for byte, errors included. The
+   seventh test checks that the two trees have the same trait crate and provider, which
+   the upstream side takes from `real-work/`. The six tests cover these calls:
+   - `derive_key_pair` for P-256, P-384, secp256k1 and X25519, on 500 inputs per KEM.
+   - The key schedule in all four modes, with 3 KDFs and 3 AEADs, followed by export and
+     seal. In each mode, some inputs pass the PSK check, and the test fails if none does.
+   - `setup_receiver` in all four modes, followed by export and open.
+   - The loop of `derive_key_pair`, with a mock provider. It stops the loop at each
+     counter from 0 to 255, and it makes the loop fail after counter 255. A real provider
+     reaches this error exit with negligible probability.
+
+   If the loop bound in `real-work` changes from `u8::MAX` to 254, 3 of the 7 tests fail.
+   The upstream hpke-rs tests `test_hpke` and `test_hpke_kat` also pass on `real-work`.
+   `test_hpke_kat` runs the RFC 9180 test vectors.
+7. The docs workflow builds the modules of `lean/HpkeSim`, because the site imports them.
+   The other checks run by hand.
 
 ## 8. Reproduce
 
@@ -627,6 +671,13 @@ cd lean && python3 patch-externals.py && lake build
 lake build ComparatorChallenge ComparatorSolution
 lake comparator --config comparator.json
 for d in Ref Real; do ../../../scripts/check-short-names.py $(ls $d/*.lean | grep -v _Template); done
+```
+
+To run the tests of section 7, item 6, run these commands in `tracks/hpke/`:
+
+```bash
+(cd edit-check && cargo test --release)
+(cd real-work && cargo test --features rustcrypto,hpke-test,hazmat --test test_hpke_kat --test test_hpke)
 ```
 
 The extraction scripts overwrite `lean/Ref` and `lean/Real`. The committed files are their

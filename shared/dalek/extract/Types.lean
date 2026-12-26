@@ -11,6 +11,7 @@ set_option linter.unusedVariables false
 set_option linter.style.whitespace false
 set_option linter.style.setOption false
 set_option linter.style.longLine false
+set_option linter.internalConstructors false
 
 /- You can set the `maxHeartbeats` value with the `-max-heartbeats` CLI option -/
 set_option maxHeartbeats 200000
@@ -25,7 +26,7 @@ namespace curve25519_dalek
     Name pattern: [core::ops::arith::Neg]
     Visibility: public -/
 @[rust_trait "core::ops::arith::Neg"]
-structure core.ops.arith.Neg (Self : Type) (Self_Output : Type) where
+structure core.ops.arith.Neg (Self : Type _) (Self_Output : Type _) where
   neg : Self → Result Self_Output
 
 /-- Trait declaration: [subtle::ConstantTimeEq]
@@ -33,7 +34,7 @@ structure core.ops.arith.Neg (Self : Type) (Self_Output : Type) where
     Name pattern: [subtle::ConstantTimeEq]
     Visibility: public -/
 @[rust_trait "subtle::ConstantTimeEq"]
-structure subtle.ConstantTimeEq (Self : Type) where
+structure subtle.ConstantTimeEq (Self : Type _) where
   ct_eq : Self → Self → Result subtle.Choice
 
 /-- Trait declaration: [subtle::ConditionallySelectable]
@@ -42,7 +43,7 @@ structure subtle.ConstantTimeEq (Self : Type) where
     Visibility: public -/
 @[rust_trait "subtle::ConditionallySelectable"
   (parentClauses := ["coremarkerCopyInst"])]
-structure subtle.ConditionallySelectable (Self : Type) where
+structure subtle.ConditionallySelectable (Self : Type _) where
   coremarkerCopyInst : core.marker.Copy Self
   conditional_select : Self → Self → subtle.Choice → Result Self
   conditional_assign : Self → Self → subtle.Choice → Result Self
@@ -54,7 +55,7 @@ structure subtle.ConditionallySelectable (Self : Type) where
     Visibility: public -/
 @[rust_trait "zeroize::DefaultIsZeroes"
   (parentClauses := ["coremarkerCopyInst", "coredefaultDefaultInst"])]
-structure zeroize.DefaultIsZeroes (Self : Type) where
+structure zeroize.DefaultIsZeroes (Self : Type _) where
   coremarkerCopyInst : core.marker.Copy Self
   coredefaultDefaultInst : core.default.Default Self
 
@@ -101,7 +102,7 @@ structure backend.serial.curve_models.ProjectiveNielsPoint where
 /-- Trait declaration: [curve25519_dalek::traits::Identity]
     Source: 'curve25519-dalek/src/traits.rs', lines 26:0-30:1
     Visibility: public -/
-structure traits.Identity (Self : Type) where
+structure traits.Identity (Self : Type _) where
   identity : Result Self
 
 /-- [curve25519_dalek::edwards::EdwardsPoint]
@@ -114,10 +115,10 @@ structure edwards.EdwardsPoint where
   T : backend.serial.u64.field.FieldElement51
 
 /-- [curve25519_dalek::window::LookupTable]
-    Source: 'curve25519-dalek/src/window.rs', lines 48:8-48:51
+    Source: 'curve25519-dalek/src/window.rs', lines 48:8-48:51; this code is generated from a macro invocation at: 'curve25519-dalek/src/window.rs', lines 134:0-140:1
     Visibility: public -/
 @[reducible]
-def window.LookupTable (T : Type) := Array T 8#usize
+def window.LookupTable (T : Type _) := Array T 8#usize
 
 /-- [curve25519_dalek::scalar::Scalar]
     Source: 'curve25519-dalek/src/scalar.rs', lines 195:0-232:1
@@ -126,7 +127,7 @@ structure scalar.Scalar where
   bytes : Array Std.U8 32#usize
 
 /-- [curve25519_dalek::edwards::EdwardsBasepointTable]
-    Source: 'curve25519-dalek/src/edwards.rs', lines 1085:8-1085:68
+    Source: 'curve25519-dalek/src/edwards.rs', lines 1085:8-1085:68; this code is generated from a macro invocation at: 'curve25519-dalek/src/edwards.rs', lines 1208:8-1214:9
     Visibility: public -/
 @[reducible]
 def edwards.EdwardsBasepointTable :=
@@ -140,14 +141,14 @@ def edwards.EdwardsBasepointTable :=
 def montgomery.MontgomeryPoint := Array Std.U8 32#usize
 
 /-- [curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{closure#1}]
-    Source: 'curve25519-dalek/src/edwards.rs', lines 1164:43-1164:57 -/
+    Source: 'curve25519-dalek/src/edwards.rs', lines 1164:43-1164:57; this code is generated from a macro invocation at: 'curve25519-dalek/src/edwards.rs', lines 1208:8-1214:9 -/
 @[reducible]
 def edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure_1
   :=
 Unit
 
 /-- [curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{closure}]
-    Source: 'curve25519-dalek/src/edwards.rs', lines 1158:43-1158:57 -/
+    Source: 'curve25519-dalek/src/edwards.rs', lines 1158:43-1158:57; this code is generated from a macro invocation at: 'curve25519-dalek/src/edwards.rs', lines 1208:8-1214:9 -/
 @[reducible]
 def edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure :=
 Unit

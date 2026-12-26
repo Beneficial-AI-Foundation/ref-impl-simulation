@@ -6,8 +6,8 @@ Authors: Beneficial AI Foundation
 
 module
 
-public import Sim.KeySchedule.Proofs
-public import Sim.DhKem.Defs
+public import HpkeSim.KeySchedule.Proofs
+public import HpkeSim.DhKem.Defs
 import all Aeneas.Std.String
 
 /-!

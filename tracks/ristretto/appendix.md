@@ -120,9 +120,9 @@ external type `subtle.Choice`. `shared/dalek/lean/Curve25519Dalek/FunsExternal.l
 all of them (section 5).
 
 Field proofs. The track uses the field specs of the shared library
-(`shared/dalek/lean/Curve25519Dalek/Specs/`). Track B ported them to Aeneas `d119a474`. The
+(`shared/dalek/lean/Curve25519Dalek/Specs/`). Track B ported them to Aeneas `d119a474`, and then to `ab0f217`. The
 library also has `negate_spec`, copied from `curve25519-dalek-lean-verify` `26d49052` for this
-track. That proof checks on `d119a474` without changes.
+track. That proof checks on `d119a474` and `ab0f217` without changes.
 The other specs of the path are new proofs in `lean/Sim/` (section 6). They do not use the
 `sqrt_ratio_i`, `step_1`, `step_2` or `decompress` specs of `curve25519-dalek-lean-verify`.
 Those specs depend on axioms for `subtle` and on `bv_decide` native code.
@@ -365,7 +365,7 @@ tracks/ristretto/check.sh
 To skip the comparison with 5.0.0, set `SKIP_DALEK5=1`.
 
 The extraction commands of the reference. Run them in `ref-plain/`, with the Aeneas release
-of `.aeneas/` on `PATH`:
+of `.aeneas-2026.12.17/` on `PATH`:
 
 ```bash
 charon cargo --preset=aeneas --start-from crate::decode --start-from crate::encode --start-from crate::edwards::point_mul --opaque crate::field --opaque crate::scalar -- --offline

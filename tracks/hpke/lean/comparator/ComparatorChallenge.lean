@@ -6,14 +6,14 @@ Authors: Beneficial AI Foundation
 
 module
 
-public import Sim.Rel
-public import Sim.Kdf.Defs
-public import Sim.KeySchedule.Defs
-public import Sim.KeySchedule.SpecDefs
-public import Sim.Witness.Defs
-public import Sim.DhKem.Defs
-public import Sim.Setup.Defs
-public import Sim.SealOpen.Defs
+public import HpkeSim.Rel
+public import HpkeSim.Kdf.Defs
+public import HpkeSim.KeySchedule.Defs
+public import HpkeSim.KeySchedule.SpecDefs
+public import HpkeSim.Witness.Defs
+public import HpkeSim.DhKem.Defs
+public import HpkeSim.Setup.Defs
+public import HpkeSim.SealOpen.Defs
 
 /-!
 # Comparator challenge
@@ -24,7 +24,7 @@ seal and open, the export-only lemmas, and the witness theorems. It imports only
 prove none of these theorems.
 `lake comparator` checks that `ComparatorSolution.lean` proves the same statements about the
 same definitions, with only the axioms that `comparator.json` permits. Each statement here
-must match its copy in `Sim/`.
+must match its copy in `HpkeSim/`.
 -/
 
 @[expose] public section
@@ -311,7 +311,7 @@ theorem ref_open_base_spec (m : Shared.Aead) (a : Ref.hpke_aead.AEAD) (ha : refA
 theorem real_seal_base_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
     (hkdf : self.kdf_id = .HkdfSha256) (m : Shared.Aead) (hma : realAead self.aead_id = .seal m)
-    (D : AeadDomain) (hP : ProviderSpec inst self.aead_id m D)
+    (D : AeadDomain) (hS : SetupSpec inst) (hseal : SealIsShared inst self.aead_id m D)
     (rand : List U8) (hR : RngYields inst self.prng rand)
     (pkR : Real.HpkePublicKey) (info aad pt : Slice U8) (hpkR : pkR.value.val.length = 32)
     (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen)
@@ -323,7 +323,7 @@ theorem real_seal_base_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeC
 theorem real_open_base_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
     (hkdf : self.kdf_id = .HkdfSha256) (m : Shared.Aead) (hma : realAead self.aead_id = .seal m)
-    (D : AeadDomain) (hP : ProviderSpec inst self.aead_id m D)
+    (D : AeadDomain) (hS : SetupSpec inst) (hopen : OpenIsShared inst self.aead_id m D)
     (enc : Slice U8) (skR : Real.HpkePrivateKey) (info aad ct : Slice U8)
     (henc : enc.val.length = 32) (hsk : skR.value.val.length = 32)
     (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen)
@@ -335,7 +335,7 @@ theorem real_open_base_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeC
 theorem seal_base_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
     (hkdf : self.kdf_id = .HkdfSha256) (m : Shared.Aead) (hma : realAead self.aead_id = .seal m)
-    (D : AeadDomain) (hP : ProviderSpec inst self.aead_id m D)
+    (D : AeadDomain) (hS : SetupSpec inst) (hseal : SealIsShared inst self.aead_id m D)
     (rand : List U8) (hR : RngYields inst self.prng rand)
     (a : Ref.hpke_aead.AEAD) (ha : AeadRel a self.aead_id)
     (pkR : Real.HpkePublicKey) (info aad pt : Slice U8)
@@ -353,7 +353,7 @@ theorem seal_base_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCry
 theorem open_base_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
     (hkdf : self.kdf_id = .HkdfSha256) (m : Shared.Aead) (hma : realAead self.aead_id = .seal m)
-    (D : AeadDomain) (hP : ProviderSpec inst self.aead_id m D)
+    (D : AeadDomain) (hS : SetupSpec inst) (hopen : OpenIsShared inst self.aead_id m D)
     (a : Ref.hpke_aead.AEAD) (ha : AeadRel a self.aead_id)
     (enc : Slice U8) (skR : Real.HpkePrivateKey) (info aad ct : Slice U8)
     (renc rct rskR rinfo raad : Ref.hacspec_lib.Seq U8)
@@ -395,15 +395,53 @@ theorem real_open_export_only {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.Hpk
     (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen) :
     Real.Hpke.open inst self enc skR info aad ct none none none ⦃ r => ∃ e, r = .Err e ⦄ := sorry
 
+theorem seal_base_refines_any_key {C P E1 E2 : Type}
+    (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
+    (hkdf : self.kdf_id = .HkdfSha256) (m : Shared.Aead) (hma : realAead self.aead_id = .seal m)
+    (D : AeadDomain) (hS : SetupSpec inst) (hseal : SealIsShared inst self.aead_id m D) (hdl : DhRejectsLen inst)
+    (rand : List U8) (hR : RngYields inst self.prng rand)
+    (a : Ref.hpke_aead.AEAD) (ha : AeadRel a self.aead_id)
+    (pkR : Real.HpkePublicKey) (info aad pt : Slice U8)
+    (rpkR rinfo raad rpt rrand : Ref.hacspec_lib.Seq U8)
+    (h1 : rpkR.b.val = pkR.value.val) (h2 : rinfo.b.val = info.val) (h3 : raad.b.val = aad.val)
+    (h4 : rpt.b.val = pt.val) (h5 : rrand.b.val = rand)
+    (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen)
+    (hpt : pt.val.length + 16 ≤ Usize.max) (hD : D aad.val.length pt.val.length) :
+    rel (Real.Hpke.seal inst self pkR info aad pt none none none)
+      (Ref.HpkeSeal (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) rpkR rinfo raad rpt
+        none none none rrand)
+      (fun r s => SealRel r.1 s) := sorry
+
+theorem open_base_refines_any_key {C P E1 E2 : Type}
+    (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
+    (hkdf : self.kdf_id = .HkdfSha256) (m : Shared.Aead) (hma : realAead self.aead_id = .seal m)
+    (D : AeadDomain) (hS : SetupSpec inst) (hopen : OpenIsShared inst self.aead_id m D) (hdl : DhRejectsLen inst)
+    (a : Ref.hpke_aead.AEAD) (ha : AeadRel a self.aead_id)
+    (enc : Slice U8) (skR : Real.HpkePrivateKey) (info aad ct : Slice U8)
+    (renc rct rskR rinfo raad : Ref.hacspec_lib.Seq U8)
+    (h1 : renc.b.val = enc.val) (h2 : rct.b.val = ct.val) (h3 : rskR.b.val = skR.value.val)
+    (h4 : rinfo.b.val = info.val) (h5 : raad.b.val = aad.val)
+    (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen)
+    (hD : D aad.val.length (ct.val.length - 16)) :
+    rel (Real.Hpke.open inst self enc skR info aad ct none none none)
+      (Ref.HpkeOpen (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) (renc, rct) rskR
+        rinfo raad none none none)
+      OpenRel := sorry
+
 end Sim
 
 namespace Sim.Witness
 open Real.hpke_rs_crypto
 
-theorem providerSpec (rand : List U8) (D : AeadDomain) :
-    ProviderSpec (instR rand) .Aes128Gcm .aes128gcm D := sorry
+theorem providerSpec (rand : List U8) (a : types.AeadAlgorithm) (m : Shared.Aead)
+    (ha : realAead a = .seal m) (D : AeadDomain) :
+    ProviderSpec (instR rand) a m D := sorry
 
 theorem rngYields (rand : List U8) (h : rand.length = 32) : RngYields (instR rand) () rand := sorry
+
+theorem dhRejectsLen (rand : List U8) : DhRejectsLen (instR rand) := sorry
 
 theorem key_schedule_instance :
     rel (Real.Hpke.key_schedule inst self0 emptyS emptyS emptyS emptyS)
@@ -417,5 +455,18 @@ theorem real_key_schedule_instance (rand : List U8) :
         (realCtx c).Wf ⟨.x25519, .seal .aes128gcm⟩ ∧
         c.hpke.mode = .Base ∧ c.hpke.kem_id = .DhKem25519 ∧
         c.hpke.kdf_id = .HkdfSha256 ∧ c.hpke.aead_id = .Aes128Gcm ⦄ := sorry
+
+theorem seal_instance :
+    rel (Real.Hpke.seal inst self256 ⟨key32⟩ emptyS emptyS emptyS none none none)
+      (Ref.HpkeSeal (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, .AES_256_GCM) rkey32
+        emptyR emptyR emptyR none none none rzero32)
+      (fun r s => SealRel r.1 s) := sorry
+
+theorem open_instance :
+    rel (Real.Hpke.open inst self256 (alloc.vec.Vec.deref key32) ⟨key32⟩ emptyS emptyS emptyS
+        none none none)
+      (Ref.HpkeOpen (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, .AES_256_GCM)
+        (rkey32, emptyR) rkey32 emptyR emptyR none none none)
+      OpenRel := sorry
 
 end Sim.Witness

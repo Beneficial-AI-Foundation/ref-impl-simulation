@@ -43,9 +43,9 @@ def commentSpans (code : String) : Verso.Output.Html := Id.run do
     let isComment := inBlock || start || t.startsWith "//" || t.startsWith "--"
     if start then inBlock := true
     if inBlock && (t.endsWith "-/") then inBlock := false
-    let line : Verso.Output.Html := .text true l
-    out := out.push (if isComment then .tag "span" #[("class", "cm")] line else line)
-    out := out.push (.text true "\n")
+    let line : Verso.Output.Html := .text l
+    out := out.push (if isComment then .element "span" #[("class", "cm")] line else line)
+    out := out.push (.text "\n")
   return .seq (out.pop)
 
 /-- The lines of the code that are not comments: not `//` or `--` lines, and not in a Lean
@@ -175,12 +175,35 @@ partial def crateOf (file : System.FilePath) : IO (Option (String × String)) :=
 def lineRange (first last : Nat) : String :=
   if first == last then s!"line {first}" else s!"lines {first}–{last}"
 
+/-- The fork of hpke-spec that track C uses as its reference, at the pinned commit.
+`site/bootstrap.sh` clones it into `tracks/hpke/hpke-spec/`, which git does not track. -/
+def hpkeSpecRoot : String := "tracks/hpke/hpke-spec"
+def hpkeSpecDir : String := hpkeSpecRoot ++ "/"
+def hpkeSpecBlob : String :=
+  "https://github.com/Beneficial-AI-Foundation/hpke-spec/blob/50f1ca614fbf54f9625633ea2bad2c44c841548b/"
+
+/-- The caption of a crate `n` with manifest version `v` that holds `file`. The two trees of
+track C name their commit: the manifests of hpke-rs at `e1a4b12d` say 0.6.1, and the crates
+of the hpke-spec fork say 0.1.0. -/
+def crateCaption (file n v : String) : String :=
+  if file.startsWith "tracks/hpke/real-work/" then s!"{n} at e1a4b12d (manifest version {v})"
+  else if file.startsWith hpkeSpecDir then s!"{n} {v}, hpke-spec fork at 50f1ca61"
+  else s!"{n} {v}"
+
+/-- The link to lines `first` to `last` of `file`. A file of the hpke-spec clone links to the
+fork on GitHub. -/
+def fileUrl (file : String) (first last : Nat) : String :=
+  if file.startsWith hpkeSpecDir then
+    s!"{hpkeSpecBlob}{(file.drop hpkeSpecDir.length).toString}#L{first}-L{last}"
+  else s!"{repoBlob}{file}#L{first}-L{last}"
+
 /-- The caption and the link of lines `first` to `last` of the Rust file `file`. -/
 def rustCaption (file : String) (first last : Nat) : IO (String × String) := do
   let crate ← match ← crateOf file with
-    | some (n, v) => pure s!"{n} {v}"
+    | some (n, v) => pure (crateCaption file n v)
     | none => pure "no crate"
-  pure (s!"{crate} · {file}, {lineRange first last}", s!"{repoBlob}{file}#L{first}-L{last}")
+  let shown := if file.startsWith hpkeSpecDir then (file.drop hpkeSpecDir.length).toString else file
+  pure (s!"{crate} · {shown}, {lineRange first last}", fileUrl file first last)
 
 def readLines (file : String) : DocElabM (Array String) := do
   let path := repoRoot / file
@@ -247,6 +270,7 @@ def moduleOf (n : Name) : DocElabM Name := do
 def leanRoot : String → Option String
   | "Curve25519Dalek" | "DalekSim" => some "shared/dalek/lean"
   | "X25519Ref" | "X25519Dalek" | "Sim" => some "tracks/x25519/lean"
+  | "HpkeSim" | "Ref" | "Real" | "Shared" => some "tracks/hpke/lean"
   | _ => none
 
 /-- The folder, relative to the repository root, against which Aeneas wrote the `Source:`
@@ -255,18 +279,51 @@ def rustRoot : String → Option String
   | "Curve25519Dalek" => some "tracks/x25519/real-dalek"
   | "X25519Ref" => some "tracks/x25519/ref-plain"
   | "X25519Dalek" => some "tracks/x25519/real-x25519"
+  | "Real" => some "tracks/hpke/real-work"
+  | "Ref" => some hpkeSpecRoot
   | _ => none
 
 /-- The Lean module of a `.lean` file under one of the Lean folders of `leanRoot`. -/
 def leanModuleOf (file : String) : Option String := do
   guard (file.endsWith ".lean")
-  let dir ← ["shared/dalek/lean/", "tracks/x25519/lean/"].find? (file.startsWith ·)
+  let dir ← ["shared/dalek/lean/", "tracks/x25519/lean/", "tracks/hpke/lean/"].find? (file.startsWith ·)
   let rel := (file.drop dir.length).toString
-  let rel := rel.dropRight ".lean".length
+  let rel := (rel.dropEnd ".lean".length).toString
   return ".".intercalate (rel.splitOn "/")
 
 def moduleRoot (mod : Name) : String :=
   (mod.components.head?.map (·.toString)).getD ""
+
+/-- The Rust item that Aeneas translated to the Lean definition `name`, from the docstring
+`doc` that Aeneas wrote for it. `base` is the folder against which Aeneas wrote the
+`Source:` path. -/
+def rustOfDoc (name : String) (doc : String) (base : String) : DocElabM Term := do
+    let rustName := ((doc.splitOn "[")[1]?.bind (·.splitOn "]" |>.head?)).getD ""
+    let fnName := (rustName.splitOn "::").getLast!
+    let some src := (doc.splitOn "Source: '")[1]?
+      | throwError "the docstring of {name} has no `Source:` line"
+    let path := (src.splitOn "'").head!
+    let range := ((src.splitOn "lines ")[1]?.getD "").trimAscii.toString
+    let first := ((range.splitOn ":").head!).toNat!
+    let last := (((range.splitOn "-")[1]?.getD "").splitOn ":").head!.toNat!
+    if first == 0 || last < first then throwError "{name}: bad source range `{range}`"
+    let file := if path.startsWith "tracks/" then path else s!"{base}/{path}"
+    -- For a method, the name has the form `path::{Type}::f` or `path::{impl Trait for Type}::f`.
+    -- The nearest `impl` line above the item must name `Type`, so that a stale range does not
+    -- show the method of the same name on another type.
+    if let some seg := (rustName.splitOn "::{")[1]? then
+      let seg := ((seg.splitOn "}::").dropLast).foldl (· ++ ·) ""
+      let selfTy := if seg.startsWith "impl " then (seg.splitOn " for ").getLast! else seg
+      let isId (c : Char) := c.isAlphanum || c == '_'
+      -- Drop the generic arguments: `Hpke<Crypto, ...>` names the type `Hpke`.
+      let selfTy := (selfTy.splitOn "<").head!
+      let ty := String.ofList (((selfTy.splitOn "::").getLast!).toList.filter isId)
+      let lines ← readLines file
+      let implLine := ((List.range (first - 1)).reverse.map (lines[·]!)).find? (·.startsWith "impl")
+      let tokens := (String.ofList ((implLine.getD "").toList.map fun c => if isId c then c else ' ')).splitOn " "
+      unless tokens.contains ty do
+        throwError "{file}, line {first}: the enclosing impl `{implLine.getD ""}` is not for `{ty}`"
+    rustBlock file first last [s!"fn {fnName}", s!"const {fnName}", s!"static {fnName}"]
 
 /-- `{rustOf "curve25519_dalek.scalar.clamp_integer"}` shows the Rust function that Aeneas
 translated to this Lean definition. The docstring that Aeneas writes names the function and
@@ -278,33 +335,10 @@ def rustOf : BlockCommandOf NameArg
     let mod ← moduleOf name
     let some doc ← findDocString? (← getEnv) name
       | throwError "{name} has no docstring"
-    let rustName := ((doc.splitOn "[")[1]?.bind (·.splitOn "]" |>.head?)).getD ""
-    let fnName := (rustName.splitOn "::").getLast!
-    let some src := (doc.splitOn "Source: '")[1]?
-      | throwError "the docstring of {name} has no `Source:` line"
-    let path := (src.splitOn "'").head!
-    let range := ((src.splitOn "lines ")[1]?.getD "").trimAscii.toString
-    let first := ((range.splitOn ":").head!).toNat!
-    let last := (((range.splitOn "-")[1]?.getD "").splitOn ":").head!.toNat!
-    if first == 0 || last < first then throwError "{name}: bad source range `{range}`"
     let base ← match rustRoot (moduleRoot mod) with
       | some b => pure b
       | none => throwError "no Rust folder is known for the module {mod}"
-    let file := if path.startsWith "tracks/" then path else s!"{base}/{path}"
-    -- For a method, the name has the form `path::{Type}::f` or `path::{impl Trait for Type}::f`.
-    -- The nearest `impl` line above the item must name `Type`, so that a stale range does not
-    -- show the method of the same name on another type.
-    if let some seg := (rustName.splitOn "::{")[1]? then
-      let seg := ((seg.splitOn "}::").dropLast).foldl (· ++ ·) ""
-      let selfTy := if seg.startsWith "impl " then (seg.splitOn " for ").getLast! else seg
-      let isId (c : Char) := c.isAlphanum || c == '_'
-      let ty := String.ofList (((selfTy.splitOn "::").getLast!).toList.filter isId)
-      let lines ← readLines file
-      let implLine := ((List.range (first - 1)).reverse.map (lines[·]!)).find? (·.startsWith "impl")
-      let tokens := (String.ofList ((implLine.getD "").toList.map fun c => if isId c then c else ' ')).splitOn " "
-      unless tokens.contains ty do
-        throwError "{file}, line {first}: the enclosing impl `{implLine.getD ""}` is not for `{ty}`"
-    rustBlock file first last [s!"fn {fnName}", s!"const {fnName}", s!"static {fnName}"]
+    rustOfDoc name.toString doc base
 
 /-- `{leanText "curve25519_dalek.scalar.clamp_integer"}` shows the source text of a Lean
 declaration, read from its file at the lines that Lean records for it. -/

@@ -22,10 +22,10 @@ between the unit and the API.
 
 Aeneas translates safe Rust. Charon reads the MIR of each Rust program and writes LLBC.
 Aeneas reads LLBC and writes Lean. Both programs of a track go into one Lake project, in
-separate namespaces. Tracks A, B and D use one tool version: Aeneas
+separate namespaces. Tracks B, C and D use Aeneas `nightly-2026.12.17-ab0f217`, Charon
+`0.1.343`, Rust `nightly-2026-11-25` and Lean `v4.36.0`. Track A uses Aeneas
 `nightly-2026.10.12-d119a47`, Charon `0.1.281`, Rust `nightly-2026-09-17` and Lean
-`v4.31.0`. Track C uses Aeneas `nightly-2026.12.17-ab0f217`, Charon `0.1.343`, Rust
-`nightly-2026-11-25` and Lean `v4.36.0`. `tracks/fork/` uses the versions that
+`v4.31.0`. `tracks/fork/` uses the versions that
 curve25519-dalek-fork pins. Each track
 records every source edit and every hand-written Lean definition.
 
@@ -128,7 +128,7 @@ proved](../tracks/x25519/appendix.md#2-how-each-layer-is-proved) in its appendix
 | | A ChaCha20 | B X25519 | C HPKE | D Ristretto |
 |---|---|---|---|---|
 | Main theorem | `Sim.core_refines` | `X25519Sim.x25519_refines`, `X25519Sim.static_diffie_hellman_as_bytes_refines` and `X25519Sim.static_diffie_hellman_was_contributory_refines`, with `X25519Sim.mul_clamped_refines` and the ladder step `X25519Sim.differential_add_and_double_refines_proved` as layers | `Sim.seal_base_refines` and `Sim.open_base_refines`, with the layers `Sim.key_schedule_base_refines`, the KEM `Sim.encap_refines` and `Sim.decap_refines`, and the setup `Sim.setup_sender_refines` and `Sim.setup_receiver_refines` | `RistrettoSim.decompress_refines` and `RistrettoSim.compress_refines` |
-| Premises | output buffer of 16 words, `ctx` equals the reference state | none for the API theorems. The ladder step theorem needs limb bounds below `2^53` and `2^54` | `ProviderSpec` on the provider (HKDF, X25519, the AEAD on a domain `D`, the RFC lengths, the PRNG) and, for seal, `RngYields`. Base mode, matching identifiers, equal input bytes, 32-byte keys and bounds on `info`. The lower layers take subsets, but `key_schedule_base_refines` and the KDF theorems take HKDF premises on all inputs (for Expand, on every PRK of the hash length), and `key_schedule_base_refines_on` and `real_key_schedule_base_spec_on` on domains that the caller chooses | none for decoding. For encoding, every limb of the point is below `2^53` |
+| Premises | output buffer of 16 words, `ctx` equals the reference state | none for the API theorems. The ladder step theorem needs limb bounds below `2^53` and `2^54` | `SetupSpec` on the provider (HKDF, X25519, the RFC lengths, the PRNG). Seal also takes `SealIsShared` on an AEAD domain `D` and `RngYields`. Open also takes `OpenIsShared` on `D`. Base mode, matching identifiers, equal input bytes, 32-byte keys and bounds on `info`. Two more theorems drop the 32-byte keys under `DhRejectsLen`. The lower layers take subsets, but `key_schedule_base_refines` and the KDF theorems take HKDF premises on all inputs (for Expand, on every PRK of the hash length), and `key_schedule_base_refines_on` and `real_key_schedule_base_spec_on` on domains that the caller chooses | none for decoding. For encoding, every limb of the point is below `2^53` |
 | Trusted definitions | none | the plain-Rust port, the `ZMod p` field model, 10 `subtle` and `zeroize` models, 4 of them only for `was_contributory`. For libsignal's use, the review of two `From<[u8; 32]>` impls | the shared HKDF model (HMAC opaque), the shared X25519 model (opaque), the shared AEAD model (opaque), the cryptolib model, the `hacspec_lib` shim, 11 hand-written models | the plain-Rust port, the `ZMod p` field model, 7 `subtle` models and the type `Choice` from the shared library |
 | Axioms beyond the standard 3 | none | none | 2 formatting declarations | none |
 | Source edits | reference 33 lines, real 0 lines | reference port: 229 changed lines and a 32-line field module. Of the 229 lines, 166 are the port and 63 are our 9-line all-zero check and the new tests. Real: 0 lines here, 361 lines in `curve25519-dalek-lean-verify`, 0 in x25519-dalek | reference 0 lines (shim 207 lines), real 4 lines in two files | reference port: a 175-line `lib.rs`, a 50-line field module, a 52-line `edwards.rs` and a 22-line `scalar.rs`, real 0 lines here (the copy of track B) |
@@ -207,7 +207,7 @@ x25519-dalek 3.0.0, the versions in libsignal, through the fork.
 | Path | Content |
 |---|---|
 | `tracks/<track>/README.md` | the full description of the track |
-| `tracks/<track>/lean/` | the Lake project: generated code, hand-written models, proofs in `Sim/` (`ForkSim/`, `ForkRistretto/` and `ForkCommon/` in `tracks/fork/`) |
+| `tracks/<track>/lean/` | the Lake project: generated code, hand-written models, proofs in `Sim/` (`HpkeSim/` in track C, `ForkSim/`, `ForkRistretto/` and `ForkCommon/` in `tracks/fork/`) |
 | `shared/dalek/` | the curve25519-dalek extraction and Lean library that tracks B and D import ([README](../shared/dalek/README.md)). `lean/Curve25519Dalek/Specs/` has the field specs, the point specs and the spec of `Scalar::as_radix_16`. Most point specs state their results in the group of `DalekSim/Edwards.lean`. A `#guard_msgs` check shows that each of the 41 top-level specs uses the standard axioms only. It also extracts the basepoint table path of the X25519 public key. It proves that entry `j` of row `i` of the table encodes `[(j + 1) 256^i] B` mod `p`. Every limb is below `2^52` |
 | `tools/` | scripts that compute certificates and witness points for the proofs in `shared/dalek/lean/DalekSim/`. The proofs check them, so the scripts are not trusted |
 | `tracks/<track>/` other directories | work copies of the Rust sources and extraction scripts |
@@ -217,9 +217,11 @@ x25519-dalek 3.0.0, the versions in libsignal, through the fork.
 
 ## 8. Reproduce
 
-1. Unpack the Aeneas release `nightly-2026.10.12-d119a47` into `.aeneas/` at the
-   repository root. It contains `aeneas`, `charon`, `charon-driver` and
-   `backends/lean`. Install the Rust toolchain named in `.aeneas/rust-toolchain`.
+1. Unpack the Aeneas release `nightly-2026.12.17-ab0f217` into `.aeneas-2026.12.17/` and
+   the release `nightly-2026.10.12-d119a47` into `.aeneas/`, both at the repository root.
+   Tracks B, C and D use the first one, and track A uses the second one. Each contains
+   `aeneas`, `charon`, `charon-driver` and `backends/lean`. Install the Rust toolchain named
+   in the `rust-toolchain` file of each release.
 2. Run `scripts/fetch-upstreams.sh` from the repository root.
 3. In each `tracks/<track>/lean/`, run `lake build`. The first build fetches Mathlib and
    the other Lean packages.

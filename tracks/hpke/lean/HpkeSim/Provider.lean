@@ -6,7 +6,7 @@ Authors: Beneficial AI Foundation
 
 module
 
-public import Sim.KeySchedule.Defs
+public import HpkeSim.KeySchedule.Defs
 public import Shared.X25519
 public import Shared.Aead
 
@@ -34,6 +34,13 @@ def DhIsShared {C P E1 E2 : Type} (inst : HpkeCrypto C P E1 E2) : Prop :=
     ∃ r, inst.dh .DhKem25519 pk sk = ok r ∧
       (if Shared.allZero (Shared.x25519 ⟨sk.val, hs⟩ ⟨pk.val, hp⟩) then ∃ e, r = .Err e
        else ∃ v, r = .Ok v ∧ v.val = (Shared.x25519 ⟨sk.val, hs⟩ ⟨pk.val, hp⟩).val)
+
+/-- `dh` of DHKEM(X25519) returns an error when the public key `pk` or the private key `sk`
+does not have 32 bytes. RFC 9180 has no X25519 key of another length: `Npk = Nsk = 32`, and
+`DeserializePublicKey` fails on an encoding of the wrong length. -/
+def DhRejectsLen {C P E1 E2 : Type} (inst : HpkeCrypto C P E1 E2) : Prop :=
+  ∀ (pk sk : Slice U8), (pk.val.length ≠ 32 ∨ sk.val.length ≠ 32) →
+    ∃ e, inst.dh .DhKem25519 pk sk = ok (.Err e)
 
 /-- For every 32-byte private key `sk`, `secret_to_public` of DHKEM(X25519) returns `Ok` with
 `Shared.x25519 sk x25519Base`, the scalar multiple of the base point. -/
