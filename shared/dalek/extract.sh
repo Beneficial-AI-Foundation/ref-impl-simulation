@@ -9,15 +9,15 @@
 #   extract.sh --check-copies do not run Charon or Aeneas. Apply the hand edits to
 #                             extract/ and fail if the result differs from lean/
 #
-# The first two modes need the Aeneas release in .aeneas/ and the Rust toolchain of
+# The first two modes need the Aeneas release in .aeneas-2026.12.17/ and the Rust toolchain of
 # tracks/x25519/real-dalek/rust-toolchain.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 
 # Pins.
-charon_version="0.1.281"
-aeneas_version="nightly-2026.10.12-d119a47"
+charon_version="0.1.343"
+aeneas_version="nightly-2026.12.17-ab0f217"
 # The copy of curve25519-dalek 4.2.0 from curve25519-dalek-lean-verify 26d49052, in track B.
 # Its .cargo/config.toml selects the serial backend with 64-bit limbs.
 workspace="$root/tracks/x25519/real-dalek"
@@ -73,7 +73,7 @@ if [ "$mode" = --check-copies ]; then
   exit 0
 fi
 
-export PATH="$root/.aeneas:$PATH"
+export PATH="$root/.aeneas-2026.12.17:$PATH"
 have=$(charon version | cut -d' ' -f1)
 [ "$have" = "$charon_version" ] || { echo "charon $have, expected $charon_version" >&2; exit 1; }
 have=$(aeneas -version | cut -d' ' -f2)

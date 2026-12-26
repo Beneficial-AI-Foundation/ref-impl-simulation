@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Re-create what .gitignore excludes: the upstream clones at the recorded commits, the
 # track C reference tree built from hpke-spec, and the copies of the Aeneas Lean backend.
-# Run from the repository root, after unpacking the Aeneas release into .aeneas/.
+# Run from the repository root, after unpacking the Aeneas releases into .aeneas/ and
+# .aeneas-2026.12.17/.
 set -euo pipefail
 clone() { # dir url commit
   [ -d "$1/.git" ] || git clone -q "$2" "$1"
@@ -18,10 +19,10 @@ clone tracks/chacha20poly1305/upstream/hacspec https://github.com/hacspec/hacspe
 clone tracks/chacha20poly1305/upstream/hax     https://github.com/cryspen/hax.git     a1ddcfffd617a9f29442acb900a01df7339f3ea8
 clone tracks/x25519/hacspec-specs  https://github.com/hacspec/specs.git           c511110d6f4bb4628da193a2c8e44c928d9555b8
 clone tracks/x25519/hacspec-old    https://github.com/hacspec/hacspec.git         4ecc847fc944fe996e19423aa41f002f2039dab0
-clone tracks/x25519/aeneas-src     https://github.com/AeneasVerif/aeneas.git      d119a474f852781f8ae88a85424f2f8ba8407b82
+clone tracks/x25519/aeneas-src     https://github.com/AeneasVerif/aeneas.git      ab0f2177190919e93e9ad19ede397c239ab229eb
 # Track D uses the track B clones of hacspec-specs and hacspec-old.
 # The shared curve25519-dalek library of tracks B and D.
-clone shared/dalek/lean/primecert  https://github.com/b-mehta/PrimeCert.git       f699a3e5d3efb381b9ddfb61a1ca51be25f456bd
+clone shared/dalek/lean/primecert  https://github.com/b-mehta/PrimeCert.git       facd28a9b31c0434ed9b486efb0bfbcbc5505598
 # tracks/fork requires curve25519-dalek-fork as a Lake package, so `lake build` fetches it:
 # https://github.com/Beneficial-AI-Foundation/curve25519-dalek-fork.git at
 # 95b5831c63ff1c5f6287bd3a77569412a9afdbfb (tracks/fork/lean/lakefile.toml).
@@ -34,8 +35,9 @@ tracks/hpke/make-ref-shim.sh
 
 # Each Lean project requires the Aeneas Lean library from lean/aeneas-backend. Tracks B and D
 # get it, with PrimeCert and Mathlib, from the shared library.
-# Track C uses the Aeneas release nightly-2026.12.17-ab0f217 in .aeneas-2026.12.17/.
-for d in tracks/chacha20poly1305/lean shared/dalek/lean; do
-  [ -d "$d/aeneas-backend" ] || cp -r .aeneas/backends/lean "$d/aeneas-backend"
+# Track A uses the Aeneas release in .aeneas/. Tracks B, C and D use the release
+# nightly-2026.12.17-ab0f217 in .aeneas-2026.12.17/.
+[ -d tracks/chacha20poly1305/lean/aeneas-backend ] || cp -r .aeneas/backends/lean tracks/chacha20poly1305/lean/aeneas-backend
+for d in shared/dalek/lean tracks/hpke/lean; do
+  [ -d "$d/aeneas-backend" ] || cp -r .aeneas-2026.12.17/backends/lean "$d/aeneas-backend"
 done
-[ -d tracks/hpke/lean/aeneas-backend ] || cp -r .aeneas-2026.12.17/backends/lean tracks/hpke/lean/aeneas-backend

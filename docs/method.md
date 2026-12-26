@@ -22,10 +22,10 @@ between the unit and the API.
 
 Aeneas translates safe Rust. Charon reads the MIR of each Rust program and writes LLBC.
 Aeneas reads LLBC and writes Lean. Both programs of a track go into one Lake project, in
-separate namespaces. Tracks A, B and D use one tool version: Aeneas
+separate namespaces. Tracks B, C and D use Aeneas `nightly-2026.12.17-ab0f217`, Charon
+`0.1.343`, Rust `nightly-2026-11-25` and Lean `v4.36.0`. Track A uses Aeneas
 `nightly-2026.10.12-d119a47`, Charon `0.1.281`, Rust `nightly-2026-09-17` and Lean
-`v4.31.0`. Track C uses Aeneas `nightly-2026.12.17-ab0f217`, Charon `0.1.343`, Rust
-`nightly-2026-11-25` and Lean `v4.36.0`. `tracks/fork/` uses the versions that
+`v4.31.0`. `tracks/fork/` uses the versions that
 curve25519-dalek-fork pins. Each track
 records every source edit and every hand-written Lean definition.
 
@@ -217,9 +217,11 @@ x25519-dalek 3.0.0, the versions in libsignal, through the fork.
 
 ## 8. Reproduce
 
-1. Unpack the Aeneas release `nightly-2026.10.12-d119a47` into `.aeneas/` at the
-   repository root. It contains `aeneas`, `charon`, `charon-driver` and
-   `backends/lean`. Install the Rust toolchain named in `.aeneas/rust-toolchain`.
+1. Unpack the Aeneas release `nightly-2026.12.17-ab0f217` into `.aeneas-2026.12.17/` and
+   the release `nightly-2026.10.12-d119a47` into `.aeneas/`, both at the repository root.
+   Tracks B, C and D use the first one, and track A uses the second one. Each contains
+   `aeneas`, `charon`, `charon-driver` and `backends/lean`. Install the Rust toolchain named
+   in the `rust-toolchain` file of each release.
 2. Run `scripts/fetch-upstreams.sh` from the repository root.
 3. In each `tracks/<track>/lean/`, run `lake build`. The first build fetches Mathlib and
    the other Lean packages.

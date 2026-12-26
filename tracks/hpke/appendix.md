@@ -64,8 +64,8 @@ whole public surface (section 3). These results are missing:
 Both programs go through Charon and Aeneas into one Lake project (`lean/`), in the
 namespaces `Ref` and `Real`. This track uses Aeneas `nightly-2026.12.17-ab0f217`, Charon
 `0.1.343`, Rust `nightly-2026-11-25` and Lean `v4.36.0`, the versions of the SPQR bridge.
-The other tracks stay on Aeneas `nightly-2026.10.12-d119a47` and Lean `v4.31.0`. The
-release bundle goes in `.aeneas-2026.12.17/` at the repository root.
+Tracks B and D use the same versions. Track A stays on Aeneas `nightly-2026.10.12-d119a47`
+and Lean `v4.31.0`. The release bundle goes in `.aeneas-2026.12.17/` at the repository root.
 
 Reference. Aeneas fails on the original `hacspec_lib`, because of the supertraits of
 `SeqTrait` (Aeneas issue #1164). A plain-Rust shim with the same names replaces it

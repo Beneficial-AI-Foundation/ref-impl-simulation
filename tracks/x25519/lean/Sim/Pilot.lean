@@ -69,6 +69,10 @@ theorem aplus2_spec :
   rw [aplus2_over_four_eq, spec_ok]
   exact ⟨aplus2_z, aplus2_bnd⟩
 
+/-- `fe_lit 121665 = 121665`. -/
+theorem fe_lit_121665 : _root_.field.fe_lit 121665#u32 = ok (121665 : _root_.field.Fe) := by
+  unfold _root_.field.fe_lit; congr 1
+
 /-- The reference ladder step in closed form. It is total. -/
 theorem point_add_and_double_eq (x1 z1 x2 z2 x3 z3 : _root_.field.Fe) :
     x25519_ref.point_add_and_double (x1, z1) ((x2, z2), (x3, z3)) =
@@ -78,8 +82,8 @@ theorem point_add_and_double_eq (x1 z1 x2 z2 x3 z3 : _root_.field.Fe) :
           (((x3 - z3) * (x2 + z2) + (x3 + z3) * (x2 - z2)) ^ 2,
            x1 * ((x3 - z3) * (x2 + z2) - (x3 + z3) * (x2 - z2)) ^ 2)) := by
   simp only [x25519_ref.point_add_and_double, _root_.field.fe_add, _root_.field.fe_sub,
-    _root_.field.fe_mul, _root_.field.fe_sq, _root_.field.fe_lit, bind_ok]
-  congr 3
+    _root_.field.fe_mul, _root_.field.fe_sq, fe_lit_121665, bind_ok]
+  rfl
 
 section
 variable (C : FieldContracts)

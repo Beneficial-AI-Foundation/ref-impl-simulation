@@ -309,7 +309,7 @@ lemma sqrt_m1_not_square : ¬ IsSquare sqrt_m1 := by
     rw [show 8 = 4 * 2 by norm_num, pow_mul, y4]
     norm_num
   have h_order : orderOf y = 8 := by
-    refine orderOf_eq_of_pow_and_pow_div_prime (by norm_num) y8 ?_
+    refine orderOf_eq_of_pow_and_pow_div_prime y8 ?_
     intro q hprime hdvd
     have hq : q = 2 := by
       rw [show 8 = 2 ^ 3 by norm_num] at hdvd

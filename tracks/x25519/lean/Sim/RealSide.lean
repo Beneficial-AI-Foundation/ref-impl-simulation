@@ -74,7 +74,7 @@ theorem choice_from_spec (x : U8) (hx : x.val ≤ 1) :
 theorem isize_and7 (i : Isize) (h0 : 0 ≤ i.val) : (i &&& 7#isize).val = i.val % 8 := by
   have hw : 32 ≤ System.Platform.numBits := by cases System.Platform.numBits_eq <;> omega
   simp only [IScalar.val] at h0 ⊢
-  have hand : (i &&& 7#isize).bv = i.bv &&& (7#isize).bv := rfl
+  have hand : (i &&& 7#isize).bv = BitVec.and i.bv (7#isize).bv := rfl
   rw [hand]
   have hpow : (2:ℕ) ^ 32 ≤ 2 ^ System.Platform.numBits := Nat.pow_le_pow_right (by norm_num) hw
   have h7 : (7#isize).bv.toNat = 7 := by
@@ -83,7 +83,7 @@ theorem isize_and7 (i : Isize) (h0 : 0 ≤ i.val) : (i &&& 7#isize).val = i.val 
     split_ifs at this <;> omega
   have hpow' : (2:ℕ) ^ 32 ≤ 2 ^ IScalarTy.Isize.numBits := hpow
   simp only [BitVec.toInt_eq_toNat_cond] at h0 ⊢
-  rw [BitVec.toNat_and, h7, Nat.and_two_pow_sub_one_eq_mod _ 3]
+  erw [BitVec.toNat_and, h7, Nat.and_two_pow_sub_one_eq_mod _ 3]
   have hlt' : ((i.bv.toNat : ℕ) : ℤ) < (2 : ℤ) ^ IScalarTy.Isize.numBits := by
     exact_mod_cast i.bv.isLt
   generalize i.bv.toNat = x at *

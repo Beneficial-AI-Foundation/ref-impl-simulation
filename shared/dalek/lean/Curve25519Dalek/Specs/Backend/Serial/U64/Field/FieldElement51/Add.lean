@@ -11,6 +11,9 @@ This function performs element-wise addition of two `FieldElement51` values by w
 `add_assign`.
 
 Source: "curve25519-dalek/src/backend/serial/u64/field.rs"
+
+Port note (ref-impl-simulation, Aeneas ab0f217): `step*` no longer closes the final goal, so
+the proof gives it from the postcondition of `add_assign`.
 -/
 
 open Aeneas Aeneas.Std Result Aeneas.Std.WP
@@ -32,6 +35,7 @@ theorem add_spec (a b : Array U64 5#usize)
       (∀ i < 5, result[i]!.val < 2^54) ⦄ := by
   unfold add
   step*
+  exact ⟨result_post, result_post1⟩
 
 end CoreOpsArithAddSharedAFieldElement51FieldElement51
 end curve25519_dalek.Shared0FieldElement51.Insts
