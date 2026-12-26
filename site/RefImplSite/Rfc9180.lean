@@ -23,8 +23,9 @@ htmlSplit := .never
 
 This page walks through the steps of [RFC 9180](https://www.rfc-editor.org/rfc/rfc9180) that
 single-shot `seal` and `open` in base mode run, for the suite DHKEM(X25519, HKDF-SHA256),
-HKDF-SHA256 and one AEAD. The last cards list what the theorems do not cover. Each card has
-five columns:
+HKDF-SHA256 and one AEAD. The cards are in three groups: the steps that both `seal` and
+`open` run, the steps of `seal` only, and the steps of `open` only. The last cards list
+what the theorems do not cover. Each card has five columns:
 
 1. RFC 9180: unchanged quotes from the RFC. A script checks each quote against the RFC
    text.
@@ -65,51 +66,93 @@ such as the erasure of secrets.
 :::table +header
 * * Step of RFC 9180
   * Section
+  * Path
   * Status
 * * {ref "rfc9180-extract"}[LabeledExtract]
   * 4
+  * seal and open
   * {badge "proved"}[proved]
 * * {ref "rfc9180-expand"}[LabeledExpand]
   * 4
+  * seal and open
   * {badge "proved"}[proved]
 * * {ref "rfc9180-dh"}[DH and the all-zero check]
   * 4.1, 7.1.4
+  * seal and open
   * {badge "proved"}[proved, inside the KEM theorems]
-* * {ref "rfc9180-encap"}[Encap, DeriveKeyPair and ExtractAndExpand]
-  * 4.1, 7.1.3
-  * {badge "proved"}[proved, 32-byte keys]
-* * {ref "rfc9180-decap"}[Decap]
+* * {ref "rfc9180-eae"}[ExtractAndExpand]
   * 4.1
-  * {badge "proved"}[proved, 32-byte keys]
+  * seal and open
+  * {badge "proved"}[proved, inside the KEM theorems]
 * * {ref "rfc9180-suite"}[The suite identifier]
   * 5.1
+  * seal and open
   * {badge "proved"}[proved, inside the key schedule]
 * * {ref "rfc9180-verify"}[VerifyPSKInputs]
   * 5.1
+  * seal and open
   * {badge "proved"}[proved, base mode with empty PSK inputs]
 * * {ref "rfc9180-ks"}[The key schedule]
   * 5.1, 7.2.1
+  * seal and open
   * {badge "proved"}[proved]
-* * {ref "rfc9180-setup"}[SetupBaseS and SetupBaseR]
-  * 5.1.1
-  * {badge "proved"}[proved]
-* * {ref "rfc9180-context"}[Context Seal and Open]
+* * {ref "rfc9180-nonce"}[ComputeNonce and IncrementSeq]
   * 5.2
+  * seal and open
   * {badge "proved"}[proved at sequence number 0, inside seal and open]
-* * {ref "rfc9180-single-shot"}[Single-shot Seal and Open]
+* * {ref "rfc9180-encap"}[Encap and DeriveKeyPair]
+  * 4, 4.1, 7.1.3
+  * seal
+  * {badge "proved"}[proved, 32-byte keys]
+* * {ref "rfc9180-setup-s"}[SetupBaseS]
+  * 5.1.1
+  * seal
+  * {badge "proved"}[proved]
+* * {ref "rfc9180-context-seal"}[ContextS.Seal]
+  * 5.2
+  * seal
+  * {badge "proved"}[proved at sequence number 0, inside seal]
+* * {ref "rfc9180-seal"}[Single-shot Seal]
   * 6.1
+  * seal
+  * {badge "proved"}[proved]
+* * {ref "rfc9180-decap"}[Decap]
+  * 4.1
+  * open
+  * {badge "proved"}[proved, 32-byte keys]
+* * {ref "rfc9180-setup-r"}[SetupBaseR]
+  * 5.1.1
+  * open
+  * {badge "proved"}[proved]
+* * {ref "rfc9180-context-open"}[ContextR.Open]
+  * 5.2
+  * open
+  * {badge "proved"}[proved at sequence number 0, inside open]
+* * {ref "rfc9180-open"}[Single-shot Open]
+  * 6.1
+  * open
   * {badge "proved"}[proved]
 * * {ref "rfc9180-vectors"}[Test vectors]
   * A
+  *
   * {badge "tested"}[tested]
 * * {ref "rfc9180-not-covered"}[PSK and Auth modes, the context API, secret export, other KEMs and KDFs]
   * 5.1.2, 5.1.3, 5.1.4, 5.2, 5.3, 6.2, 7.1, 7.2
+  *
   * {badge "open"}[open]
 :::
 
 {colBar}
 
-# LabeledExtract
+# The shared steps
+%%%
+tag := "rfc9180-shared"
+number := false
+%%%
+
+Both `seal` and `open` run these steps.
+
+## LabeledExtract
 %%%
 tag := "rfc9180-extract"
 number := false
@@ -159,7 +202,7 @@ because HMAC pads a short key with zeros.
 ::::
 :::::::
 
-# LabeledExpand
+## LabeledExpand
 %%%
 tag := "rfc9180-expand"
 number := false
@@ -206,7 +249,7 @@ The theorem needs `L ≤ 255 * Nh`. The reference rejects a larger `L`. hpke-rs 
 ::::
 :::::::
 
-# DH and the all-zero check
+## DH and the all-zero check
 %%%
 tag := "rfc9180-dh"
 number := false
@@ -246,7 +289,8 @@ hpke-rs calls the method dh of the provider. It has no translation: the premise 
 No theorem relates the two DH steps alone. The reference checks the all-zero output itself,
 and the lemma below shows that its loop computes `Shared.allZero`. hpke-rs leaves the check
 to the provider, and the premise `DhIsShared` states that the provider returns an error for
-the all-zero output, and only then. The KEM theorems of the next two cards use both facts.
+the all-zero output, and only then. The KEM theorems of the cards
+{ref "rfc9180-encap"}[Encap and DeriveKeyPair] and {ref "rfc9180-decap"}[Decap] use both facts.
 The reference checks the output in `DH`, so on the sender side as well as on the recipient
 side.
 
@@ -256,89 +300,9 @@ side.
 ::::
 :::::::
 
-# Encap, DeriveKeyPair and ExtractAndExpand
+## ExtractAndExpand
 %%%
-tag := "rfc9180-encap"
-number := false
-%%%
-
-:::::::card
-::::::cols
-:::::col "rfc" (sections := "4, 4.1, 7.1.3")
-```
-def ExtractAndExpand(dh, kem_context):
-  eae_prk = LabeledExtract("", "eae_prk", dh)
-  shared_secret = LabeledExpand(eae_prk, "shared_secret",
-                                kem_context, Nsecret)
-  return shared_secret
-
-def Encap(pkR):
-  skE, pkE = GenerateKeyPair()
-  dh = DH(skE, pkR)
-  enc = SerializePublicKey(pkE)
-
-  pkRm = SerializePublicKey(pkR)
-  kem_context = concat(enc, pkRm)
-
-  shared_secret = ExtractAndExpand(dh, kem_context)
-  return shared_secret, enc
-```
-
-> "Note that GenerateKeyPair can be implemented as DeriveKeyPair(random(Nsk))."
-
-```
-def DeriveKeyPair(ikm):
-  dkp_prk = LabeledExtract("", "dkp_prk", ikm)
-  sk = LabeledExpand(dkp_prk, "sk", "", Nsk)
-  return (sk, pk(sk))
-```
-:::::
-:::::col "ref-rust"
-{rustOf "Ref.hpke_kem.Encap"}
-
-{rustOf "Ref.hpke_kem.DeriveKeyPair"}
-
-{rustOf "Ref.hpke_kem.ExtractAndExpand"}
-:::::
-:::::col "ref-lean"
-{definition "Ref.hpke_kem.Encap"}
-
-{definition "Ref.hpke_kem.DeriveKeyPair"}
-
-{definition "Ref.hpke_kem.ExtractAndExpand"}
-:::::
-:::::col "real-rust"
-{rustOf "Real.kem.encaps"}
-
-{rustOf "Real.dh_kem.encaps"}
-
-{rustOf "Real.dh_kem.derive_key_pair"}
-
-{rustOf "Real.dh_kem.extract_and_expand"}
-:::::
-:::::col "real-lean"
-{definition "Real.kem.encaps"}
-
-{definition "Real.dh_kem.encaps"}
-
-{definition "Real.dh_kem.extract_and_expand"}
-:::::
-::::::
-::::results
-{badge "proved"}[proved against the reference, 32-byte keys]
-
-The reference takes the randomness of `GenerateKeyPair` as an argument. hpke-rs draws 32
-bytes from the generator of the provider. The premise `RngYields` makes these bytes the
-argument of the reference. The theorem needs a 32-byte `pkR`. Both sides return an error
-exactly when the X25519 output is all zero.
-
-{statement "Sim.encap_refines"}
-::::
-:::::::
-
-# Decap
-%%%
-tag := "rfc9180-decap"
+tag := "rfc9180-eae"
 number := false
 %%%
 
@@ -346,45 +310,40 @@ number := false
 ::::::cols
 :::::col "rfc" (sections := "4.1")
 ```
-def Decap(enc, skR):
-  pkE = DeserializePublicKey(enc)
-  dh = DH(skR, pkE)
-
-  pkRm = SerializePublicKey(pk(skR))
-  kem_context = concat(enc, pkRm)
-
-  shared_secret = ExtractAndExpand(dh, kem_context)
+def ExtractAndExpand(dh, kem_context):
+  eae_prk = LabeledExtract("", "eae_prk", dh)
+  shared_secret = LabeledExpand(eae_prk, "shared_secret",
+                                kem_context, Nsecret)
   return shared_secret
 ```
 :::::
 :::::col "ref-rust"
-{rustOf "Ref.hpke_kem.Decap"}
+{rustOf "Ref.hpke_kem.ExtractAndExpand"}
 :::::
 :::::col "ref-lean"
-{definition "Ref.hpke_kem.Decap"}
+{definition "Ref.hpke_kem.ExtractAndExpand"}
 :::::
 :::::col "real-rust"
-{rustOf "Real.kem.decaps"}
-
-{rustOf "Real.dh_kem.decaps"}
+{rustOf "Real.dh_kem.extract_and_expand"}
 :::::
 :::::col "real-lean"
-{definition "Real.kem.decaps"}
-
-{definition "Real.dh_kem.decaps"}
+{definition "Real.dh_kem.extract_and_expand"}
 :::::
 ::::::
 ::::results
-{badge "proved"}[proved against the reference, 32-byte keys]
+{badge "proved"}[proved against the reference, inside the KEM theorems]
 
-The theorem needs a 32-byte `enc` and `skR`. Both sides return an error exactly when the
-X25519 output is all zero.
+`Encap` and `Decap` both call it. No relational theorem is about it alone. The two lemmas
+below show that each side computes the pure model `extractAndExpand`. `encap_refines` and
+`decap_refines` use them.
 
-{statement "Sim.decap_refines"}
+{statement "Sim.ref_extract_and_expand"}
+
+{statement "Sim.real_extract_and_expand"}
 ::::
 :::::::
 
-# The suite identifier
+## The suite identifier
 %%%
 tag := "rfc9180-suite"
 number := false
@@ -429,7 +388,7 @@ side in closed form with these two lemmas.
 ::::
 :::::::
 
-# VerifyPSKInputs
+## VerifyPSKInputs
 %%%
 tag := "rfc9180-verify"
 number := false
@@ -479,7 +438,7 @@ nonempty PSK of fewer than 32 bytes, and the reference accepts it.
 ::::
 :::::::
 
-# The key schedule
+## The key schedule
 %%%
 tag := "rfc9180-ks"
 number := false
@@ -549,87 +508,15 @@ length.
 ::::
 :::::::
 
-# SetupBaseS and SetupBaseR
+## ComputeNonce and IncrementSeq
 %%%
-tag := "rfc9180-setup"
-number := false
-%%%
-
-:::::::card
-::::::cols
-:::::col "rfc" (sections := "5.1.1")
-```
-def SetupBaseS(pkR, info):
-  shared_secret, enc = Encap(pkR)
-  return enc, KeyScheduleS(mode_base, shared_secret, info,
-                           default_psk, default_psk_id)
-
-def SetupBaseR(enc, skR, info):
-  shared_secret = Decap(enc, skR)
-  return KeyScheduleR(mode_base, shared_secret, info,
-                      default_psk, default_psk_id)
-```
-:::::
-:::::col "ref-rust"
-{rustOf "Ref.SetupBaseS"}
-
-{rustOf "Ref.SetupBaseR"}
-:::::
-:::::col "ref-lean"
-{definition "Ref.SetupBaseS"}
-
-{definition "Ref.SetupBaseR"}
-:::::
-:::::col "real-rust"
-{rustOf "Real.Hpke.setup_sender"}
-
-{rustOf "Real.Hpke.setup_receiver"}
-:::::
-:::::col "real-lean"
-{definition "Real.Hpke.setup_sender"}
-
-{definition "Real.Hpke.setup_receiver"}
-:::::
-::::::
-::::results
-{badge "proved"}[proved against the reference]
-
-hpke-rs implements all four modes in `setup_sender` and `setup_receiver`. The theorems call
-them in base mode with no PSK, no PSK identifier and no sender key. The provider meets
-`SetupSpec`. The keys have 32 bytes. Both sides return an error exactly when the X25519
-output is all zero.
-
-{statement "Sim.setup_sender_refines"}
-
-{statement "Sim.setup_receiver_refines"}
-::::
-:::::::
-
-# Context Seal and Open
-%%%
-tag := "rfc9180-context"
+tag := "rfc9180-nonce"
 number := false
 %%%
 
 :::::::card
 ::::::cols
 :::::col "rfc" (sections := "5.2")
-```
-def ContextS.Seal(aad, pt):
-  ct = Seal(self.key, self.ComputeNonce(self.seq), aad, pt)
-  self.IncrementSeq()
-  return ct
-```
-
-```
-def ContextR.Open(aad, ct):
-  pt = Open(self.key, self.ComputeNonce(self.seq), aad, ct)
-  if pt == OpenError:
-    raise OpenError
-  self.IncrementSeq()
-  return pt
-```
-
 ```
 def Context<ROLE>.ComputeNonce(seq):
   seq_bytes = I2OSP(seq, Nn)
@@ -642,55 +529,34 @@ def Context<ROLE>.IncrementSeq():
 ```
 :::::
 :::::col "ref-rust"
-{rustOf "Ref.hpke_aead.AeadSeal"}
-
-{rustOf "Ref.hpke_aead.AeadOpen"}
-
-{rustItem "tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs" "pub fn aead_encrypt("}
-
-{rustItem "tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs" "pub fn aead_decrypt("}
+:::box "col-none"
+Not called in single-shot mode: the reference uses the base nonce.
+:::
 :::::
 :::::col "ref-lean"
-{definition "Ref.hpke_aead.AeadSeal"}
-
-{definition "Ref.hpke_aead.AeadOpen"}
-
-{definition "hacspec_cryptolib.aead_encrypt"}
-
-{definition "hacspec_cryptolib.aead_decrypt"}
+:::box "col-none"
+Not called in single-shot mode: the reference uses the base nonce.
+:::
 :::::
 :::::col "real-rust"
-{rustOf "Real.Context.seal"}
-
-{rustOf "Real.Context.open"}
-
 {rustOf "Real.Context.compute_nonce"}
 
 {rustOf "Real.Context.increment_seq"}
-
-{rustItem "tracks/hpke/real-work/traits/src/lib.rs" "fn aead_seal("}
-
-{rustItem "tracks/hpke/real-work/traits/src/lib.rs" "fn aead_open("}
 :::::
 :::::col "real-lean"
-{definition "Real.Context.seal"}
-
-{definition "Real.Context.open"}
-
 {definition "Real.Context.compute_nonce"}
 
 {definition "Real.Context.increment_seq"}
 :::::
 ::::::
 ::::results
-{badge "proved"}[proved against the reference, at sequence number 0, inside seal and open]
+{badge "proved"}[proved at sequence number 0, inside seal and open]
 
-In single-shot mode, the reference calls `AeadSeal` and `AeadOpen` directly with the key and
-the base nonce of the setup. It computes no nonce and increments no counter. hpke-rs calls
-the context methods. The two lemmas below show that at sequence number 0 the nonce of
-hpke-rs is the base nonce and the increment succeeds. The premises `SealIsShared` and
-`OpenIsShared` state that the AEAD of the provider computes the shared AEAD model on the
-domain `D`. No theorem covers other sequence numbers or the counter limit.
+In single-shot mode, the reference passes the base nonce of the setup to the AEAD. It
+computes no nonce and increments no counter. hpke-rs calls these context methods. The two
+lemmas below show that at sequence number 0 the nonce of hpke-rs is the base nonce and the
+increment succeeds. No relational theorem is about these steps alone. No theorem covers other
+sequence numbers or the counter limit.
 
 {statement "Sim.real_compute_nonce_zero"}
 
@@ -698,9 +564,172 @@ domain `D`. No theorem covers other sequence numbers or the counter limit.
 ::::
 :::::::
 
-# Single-shot Seal and Open
+# The seal path
 %%%
-tag := "rfc9180-single-shot"
+tag := "rfc9180-seal-path"
+number := false
+%%%
+
+Only `seal` runs these steps.
+
+## Encap and DeriveKeyPair
+%%%
+tag := "rfc9180-encap"
+number := false
+%%%
+
+:::::::card
+::::::cols
+:::::col "rfc" (sections := "4, 4.1, 7.1.3")
+```
+def Encap(pkR):
+  skE, pkE = GenerateKeyPair()
+  dh = DH(skE, pkR)
+  enc = SerializePublicKey(pkE)
+
+  pkRm = SerializePublicKey(pkR)
+  kem_context = concat(enc, pkRm)
+
+  shared_secret = ExtractAndExpand(dh, kem_context)
+  return shared_secret, enc
+```
+
+> "Note that GenerateKeyPair can be implemented as DeriveKeyPair(random(Nsk))."
+
+```
+def DeriveKeyPair(ikm):
+  dkp_prk = LabeledExtract("", "dkp_prk", ikm)
+  sk = LabeledExpand(dkp_prk, "sk", "", Nsk)
+  return (sk, pk(sk))
+```
+:::::
+:::::col "ref-rust"
+{rustOf "Ref.hpke_kem.Encap"}
+
+{rustOf "Ref.hpke_kem.DeriveKeyPair"}
+:::::
+:::::col "ref-lean"
+{definition "Ref.hpke_kem.Encap"}
+
+{definition "Ref.hpke_kem.DeriveKeyPair"}
+:::::
+:::::col "real-rust"
+{rustOf "Real.kem.encaps"}
+
+{rustOf "Real.dh_kem.encaps"}
+
+{rustOf "Real.dh_kem.derive_key_pair"}
+:::::
+:::::col "real-lean"
+{definition "Real.kem.encaps"}
+
+{definition "Real.dh_kem.encaps"}
+:::::
+::::::
+::::results
+{badge "proved"}[proved against the reference, 32-byte keys]
+
+The reference takes the randomness of `GenerateKeyPair` as an argument. hpke-rs draws 32
+bytes from the generator of the provider. The premise `RngYields` makes these bytes the
+argument of the reference. The theorem needs a 32-byte `pkR`. Both sides return an error
+exactly when the X25519 output is all zero.
+
+{statement "Sim.encap_refines"}
+::::
+:::::::
+
+## SetupBaseS
+%%%
+tag := "rfc9180-setup-s"
+number := false
+%%%
+
+:::::::card
+::::::cols
+:::::col "rfc" (sections := "5.1.1")
+```
+def SetupBaseS(pkR, info):
+  shared_secret, enc = Encap(pkR)
+  return enc, KeyScheduleS(mode_base, shared_secret, info,
+                           default_psk, default_psk_id)
+```
+:::::
+:::::col "ref-rust"
+{rustOf "Ref.SetupBaseS"}
+:::::
+:::::col "ref-lean"
+{definition "Ref.SetupBaseS"}
+:::::
+:::::col "real-rust"
+{rustOf "Real.Hpke.setup_sender"}
+:::::
+:::::col "real-lean"
+{definition "Real.Hpke.setup_sender"}
+:::::
+::::::
+::::results
+{badge "proved"}[proved against the reference]
+
+hpke-rs implements all four modes in `setup_sender`. The theorem calls it in base mode with no PSK,
+no PSK identifier and no sender key. The provider meets `SetupSpec`. The keys have 32 bytes.
+Both sides return an error exactly when the X25519 output is all zero.
+
+{statement "Sim.setup_sender_refines"}
+::::
+:::::::
+
+## ContextS.Seal
+%%%
+tag := "rfc9180-context-seal"
+number := false
+%%%
+
+:::::::card
+::::::cols
+:::::col "rfc" (sections := "5.2")
+```
+def ContextS.Seal(aad, pt):
+  ct = Seal(self.key, self.ComputeNonce(self.seq), aad, pt)
+  self.IncrementSeq()
+  return ct
+```
+:::::
+:::::col "ref-rust"
+{rustOf "Ref.hpke_aead.AeadSeal"}
+
+{rustItem "tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs" "pub fn aead_encrypt("}
+:::::
+:::::col "ref-lean"
+{definition "Ref.hpke_aead.AeadSeal"}
+
+{definition "hacspec_cryptolib.aead_encrypt"}
+:::::
+:::::col "real-rust"
+{rustOf "Real.Context.seal"}
+
+{rustItem "tracks/hpke/real-work/traits/src/lib.rs" "fn aead_seal("}
+:::::
+:::::col "real-lean"
+{definition "Real.Context.seal"}
+:::::
+::::::
+::::results
+{badge "proved"}[proved against the reference, at sequence number 0, inside seal]
+
+In single-shot mode, the reference calls `AeadSeal` directly with the key and the base nonce of
+the setup. hpke-rs calls `Context::seal`, which computes the nonce, calls the AEAD and, if the
+AEAD succeeds, increments the counter ({ref "rfc9180-nonce"}[ComputeNonce and IncrementSeq]).
+The premise `SealIsShared` states that the AEAD of the provider computes the shared AEAD model
+on the domain `D`.
+
+No relational theorem is about this step alone. `seal_base_refines`
+({ref "rfc9180-seal"}[Single-shot Seal]) covers it.
+::::
+:::::::
+
+## Single-shot Seal
+%%%
+tag := "rfc9180-seal"
 number := false
 %%%
 
@@ -714,43 +743,215 @@ def Seal<MODE>(pkR, info, aad, pt, ...):
   enc, ctx = Setup<MODE>S(pkR, info, ...)
   ct = ctx.Seal(aad, pt)
   return enc, ct
+```
+:::::
+:::::col "ref-rust"
+{rustOf "Ref.HpkeSeal"}
+:::::
+:::::col "ref-lean"
+{definition "Ref.HpkeSeal"}
+:::::
+:::::col "real-rust"
+{rustOf "Real.Hpke.seal"}
+:::::
+:::::col "real-lean"
+{definition "Real.Hpke.seal"}
+:::::
+::::::
+::::results
+{badge "proved"}[proved against the reference]
 
+This is a main theorem of track C. The AEAD is AES-128-GCM, AES-256-GCM or
+ChaCha20-Poly1305. The provider meets `ProviderSpec` on the AEAD domain `D`, and its generator yields the randomness of the reference. Both sides
+return an error exactly when the X25519 output is all zero or the shared AEAD has no value.
+For the export-only AEAD, two one-sided lemmas show that both sides return an error.
+
+{statement "Sim.seal_base_refines"}
+::::
+:::::::
+
+# The open path
+%%%
+tag := "rfc9180-open-path"
+number := false
+%%%
+
+Only `open` runs these steps.
+
+## Decap
+%%%
+tag := "rfc9180-decap"
+number := false
+%%%
+
+:::::::card
+::::::cols
+:::::col "rfc" (sections := "4.1")
+```
+def Decap(enc, skR):
+  pkE = DeserializePublicKey(enc)
+  dh = DH(skR, pkE)
+
+  pkRm = SerializePublicKey(pk(skR))
+  kem_context = concat(enc, pkRm)
+
+  shared_secret = ExtractAndExpand(dh, kem_context)
+  return shared_secret
+```
+:::::
+:::::col "ref-rust"
+{rustOf "Ref.hpke_kem.Decap"}
+:::::
+:::::col "ref-lean"
+{definition "Ref.hpke_kem.Decap"}
+:::::
+:::::col "real-rust"
+{rustOf "Real.kem.decaps"}
+
+{rustOf "Real.dh_kem.decaps"}
+:::::
+:::::col "real-lean"
+{definition "Real.kem.decaps"}
+
+{definition "Real.dh_kem.decaps"}
+:::::
+::::::
+::::results
+{badge "proved"}[proved against the reference, 32-byte keys]
+
+The theorem needs a 32-byte `enc` and `skR`. Both sides return an error exactly when the
+X25519 output is all zero.
+
+{statement "Sim.decap_refines"}
+::::
+:::::::
+
+## SetupBaseR
+%%%
+tag := "rfc9180-setup-r"
+number := false
+%%%
+
+:::::::card
+::::::cols
+:::::col "rfc" (sections := "5.1.1")
+```
+def SetupBaseR(enc, skR, info):
+  shared_secret = Decap(enc, skR)
+  return KeyScheduleR(mode_base, shared_secret, info,
+                      default_psk, default_psk_id)
+```
+:::::
+:::::col "ref-rust"
+{rustOf "Ref.SetupBaseR"}
+:::::
+:::::col "ref-lean"
+{definition "Ref.SetupBaseR"}
+:::::
+:::::col "real-rust"
+{rustOf "Real.Hpke.setup_receiver"}
+:::::
+:::::col "real-lean"
+{definition "Real.Hpke.setup_receiver"}
+:::::
+::::::
+::::results
+{badge "proved"}[proved against the reference]
+
+hpke-rs implements all four modes in `setup_receiver`. The theorem calls it in base mode with no PSK,
+no PSK identifier and no sender key. The provider meets `SetupSpec`. The keys have 32 bytes.
+Both sides return an error exactly when the X25519 output is all zero.
+
+{statement "Sim.setup_receiver_refines"}
+::::
+:::::::
+
+## ContextR.Open
+%%%
+tag := "rfc9180-context-open"
+number := false
+%%%
+
+:::::::card
+::::::cols
+:::::col "rfc" (sections := "5.2")
+```
+def ContextR.Open(aad, ct):
+  pt = Open(self.key, self.ComputeNonce(self.seq), aad, ct)
+  if pt == OpenError:
+    raise OpenError
+  self.IncrementSeq()
+  return pt
+```
+:::::
+:::::col "ref-rust"
+{rustOf "Ref.hpke_aead.AeadOpen"}
+
+{rustItem "tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs" "pub fn aead_decrypt("}
+:::::
+:::::col "ref-lean"
+{definition "Ref.hpke_aead.AeadOpen"}
+
+{definition "hacspec_cryptolib.aead_decrypt"}
+:::::
+:::::col "real-rust"
+{rustOf "Real.Context.open"}
+
+{rustItem "tracks/hpke/real-work/traits/src/lib.rs" "fn aead_open("}
+:::::
+:::::col "real-lean"
+{definition "Real.Context.open"}
+:::::
+::::::
+::::results
+{badge "proved"}[proved against the reference, at sequence number 0, inside open]
+
+In single-shot mode, the reference calls `AeadOpen` directly with the key and the base nonce of
+the setup. hpke-rs calls `Context::open`, which computes the nonce, calls the AEAD and, if the
+AEAD succeeds, increments the counter ({ref "rfc9180-nonce"}[ComputeNonce and IncrementSeq]).
+The premise `OpenIsShared` states that the AEAD of the provider computes the shared AEAD model
+on the domain `D`.
+
+No relational theorem is about this step alone. `open_base_refines`
+({ref "rfc9180-open"}[Single-shot Open]) covers it.
+::::
+:::::::
+
+## Single-shot Open
+%%%
+tag := "rfc9180-open"
+number := false
+%%%
+
+:::::::card
+::::::cols
+:::::col "rfc" (sections := "6.1")
+```
 def Open<MODE>(enc, skR, info, aad, ct, ...):
   ctx = Setup<MODE>R(enc, skR, info, ...)
   return ctx.Open(aad, ct)
 ```
 :::::
 :::::col "ref-rust"
-{rustOf "Ref.HpkeSeal"}
-
 {rustOf "Ref.HpkeOpen"}
 :::::
 :::::col "ref-lean"
-{definition "Ref.HpkeSeal"}
-
 {definition "Ref.HpkeOpen"}
 :::::
 :::::col "real-rust"
-{rustOf "Real.Hpke.seal"}
-
 {rustOf "Real.Hpke.open"}
 :::::
 :::::col "real-lean"
-{definition "Real.Hpke.seal"}
-
 {definition "Real.Hpke.open"}
 :::::
 ::::::
 ::::results
 {badge "proved"}[proved against the reference]
 
-These are the main theorems of track C. The AEAD is AES-128-GCM, AES-256-GCM or
-ChaCha20-Poly1305. The provider meets `ProviderSpec` on the AEAD domain `D`, and for seal its
-generator yields the randomness of the reference. Both sides return an error exactly when
-the X25519 output is all zero or the shared AEAD has no value. For the export-only AEAD,
-four one-sided lemmas show that both sides return an error.
-
-{statement "Sim.seal_base_refines"}
+This is a main theorem of track C. The AEAD is AES-128-GCM, AES-256-GCM or
+ChaCha20-Poly1305. The provider meets `ProviderSpec` on the AEAD domain `D`. Both sides
+return an error exactly when the X25519 output is all zero or the shared AEAD has no value.
+For the export-only AEAD, two one-sided lemmas show that both sides return an error.
 
 {statement "Sim.open_base_refines"}
 ::::

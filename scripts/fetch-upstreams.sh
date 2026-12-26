@@ -37,7 +37,14 @@ tracks/hpke/make-ref-shim.sh
 # get it, with PrimeCert and Mathlib, from the shared library.
 # Track A uses the Aeneas release in .aeneas/. Tracks B, C and D use the release
 # nightly-2026.12.17-ab0f217 in .aeneas-2026.12.17/.
-[ -d tracks/chacha20poly1305/lean/aeneas-backend ] || cp -r .aeneas/backends/lean tracks/chacha20poly1305/lean/aeneas-backend
-for d in shared/dalek/lean tracks/hpke/lean; do
-  [ -d "$d/aeneas-backend" ] || cp -r .aeneas-2026.12.17/backends/lean "$d/aeneas-backend"
-done
+# A copy that differs from its release (for example from an older release) is replaced.
+backend() { # release project
+  [ -d "$1/backends/lean" ] || { echo "missing $1/backends/lean" >&2; exit 1; }
+  if [ -d "$2/aeneas-backend" ] && ! diff -rq -x .lake "$1/backends/lean" "$2/aeneas-backend" >/dev/null; then
+    rm -rf "$2/aeneas-backend"
+  fi
+  [ -d "$2/aeneas-backend" ] || cp -r "$1/backends/lean" "$2/aeneas-backend"
+}
+backend .aeneas tracks/chacha20poly1305/lean
+backend .aeneas-2026.12.17 shared/dalek/lean
+backend .aeneas-2026.12.17 tracks/hpke/lean

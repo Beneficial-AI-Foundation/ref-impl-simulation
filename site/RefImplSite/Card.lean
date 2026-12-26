@@ -41,15 +41,17 @@ main img { display: block; max-width: 100%; margin: 1.5em auto; }
    text (16px). At natural size, 1pt of the SVG is 4/3 px, so text of F pt needs the zoom
    12 / F. The main text is \small (9pt) in figures 1 and 2, \scriptsize (7pt) in figures 3
    to 5 and in the X25519 ladder, and \scriptsize in DejaVu Sans Mono at scale 0.9 (6.3pt) in
-   the X25519 call trees and ladder step (figures/style.tex). The percentage max-width
-   resolves in zoomed units, so it keeps a figure within the text width. */
+   the X25519 call trees and ladder step and in the HPKE call trees (figures/style.tex). The
+   percentage max-width resolves in zoomed units, so it keeps a figure within the text width. */
 main img[src^="figures/"] { max-width: 100%; }
 main img[src="figures/fig1-setting.svg"], main img[src="figures/fig2-pipeline.svg"] {
   zoom: 1.333; }
 main img[src="figures/fig3-square.svg"], main img[src="figures/fig4-lockstep.svg"],
 main img[src="figures/fig5-layers.svg"], main img[src="figures/x25519-fig3-ladder.svg"] {
   zoom: 1.714; }
-main img[src="figures/x25519-fig1-calltree.svg"], main img[src="figures/x25519-fig2-step.svg"] {
+main img[src="figures/x25519-fig1-calltree.svg"], main img[src="figures/x25519-fig2-step.svg"],
+main img[src="figures/hpke-fig1-calltree.svg"],
+main img[src="figures/hpke-fig2-open-calltree.svg"] {
   zoom: 1.905; }
 
 /* Lead paragraph and chapter links of the front page. */

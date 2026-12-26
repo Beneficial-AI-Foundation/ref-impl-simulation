@@ -56,34 +56,32 @@ against `HpkeSeal`, and `Hpke::open` against `HpkeOpen`. The subchapter
 {ref "rfc9180"}[RFC 9180 and the Lean proofs] puts each step of the RFC on this path next to
 the code and the theorems.
 
-The site imports track C. The statements on these pages are the Lean declarations, with their
-types on hover and links to their names. If a name is wrong, the build fails.
-
 :::heading "1. The two programs"
 :::
 
 The reference is `HpkeSeal` and `HpkeOpen` of the
 [fork of hpke-spec](https://github.com/Beneficial-AI-Foundation/hpke-spec/tree/50f1ca614fbf54f9625633ea2bad2c44c841548b)
-at commit `50f1ca61`, under the Apache License 2.0. The fork fixes RFC 9180 deviations of the
-original [`cryspen/hpke-spec`](https://github.com/cryspen/hpke-spec/tree/85429a9ab519ca6eb5b286294203cefe75399223):
-a 64-bit sequence counter, length and all-zero checks in `DH`, a length check in
-`DeserializePublicKey` and in `AeadOpen`, and no panic on a missing PSK. Aeneas cannot read
-the hacspec library, because of the supertraits of its sequence trait. A plain-Rust shim of
-147 lines with the same names replaces that library. A second shim gives the signatures of
-the 8 functions of the crypto library, and Charon treats them as opaque. The spec source
-files are unchanged. A patch changes only the manifests and the toolchain files and adds a
-lockfile. The extraction starts from `KeySchedule`, `HpkeSeal` and `HpkeOpen`.
+at commit `50f1ca61`. The fork fixes places where the original
+[`cryspen/hpke-spec`](https://github.com/cryspen/hpke-spec/tree/85429a9ab519ca6eb5b286294203cefe75399223)
+deviates from RFC 9180.
 
-The implementation is hpke-rs at commit `e1a4b12d`, whose manifest says version 0.6.1. On the
-path of `seal` and `open`, its source is the same as hpke-rs 0.7.0, the version that
-libsignal uses (section 9). hpke-rs is generic over the trait `HpkeCrypto`, which supplies
-the primitives: HKDF, Diffie-Hellman, the AEAD and the random generator. In this chapter, a
-_provider_ is an instance of `HpkeCrypto`. Aeneas turns the trait into a structure, so each
-translated function that is generic over `HpkeCrypto` takes a provider as an argument. Two source edits keep the behavior:
-`label: &'static str` became `label: &str`, and a `return` inside a loop of
-`dh_kem::derive_key_pair` became `break` and `?`. The extraction covers the whole public
-surface of hpke-rs. The RustCrypto provider does not extract, so the Lean code has no
-translation of a real provider.
+The implementation is hpke-rs at commit `e1a4b12d`. On the path of `seal` and `open`, its
+source is the same as hpke-rs 0.7.0, which libsignal uses (section 9). hpke-rs is generic
+over the trait `HpkeCrypto`, which supplies HKDF, Diffie-Hellman, the AEAD and the random
+generator. In this chapter, a _provider_ is an instance of `HpkeCrypto`. In the Lean
+translation, each function of hpke-rs takes a provider as an argument.
+
+:::heading "Limitations" (level := 3)
+:::
+
+* Aeneas cannot read the hacspec library of the reference. A plain-Rust shim of 147 lines
+  replaces it, and the 8 functions of the crypto library of the reference are opaque
+  (section 8).
+* Two source edits to hpke-rs make it extract. `label: &'static str` became `label: &str`,
+  and a `return` inside a loop of `dh_kem::derive_key_pair` became `break` and `?`. No proof
+  shows that the edits keep the behavior.
+* The RustCrypto provider of hpke-rs does not extract. The Lean code has no translation of
+  a real provider, so no theorem is about one (section 10).
 
 :::heading "2. The main theorems"
 :::
@@ -130,6 +128,20 @@ For the export-only AEAD, `sealBase` and `openBase` do not exist. Four one-sided
 
 :::heading "3. The layers below"
 :::
+
+![The call trees of seal](figures/hpke-fig1-calltree.svg)
+
+_Figure 1. The call trees of `seal` in the two programs. A grey line goes from a function to
+a function that it calls. A green arrow pairs two functions and names the refinement theorem
+about them. A grey arrow pairs two calls that compute the same shared model. The two
+`labeled_extract` calls of `key_schedule_context` pass the salt `[0x00]` where the reference
+passes the empty salt._
+
+![The call trees of open](figures/hpke-fig2-open-calltree.svg)
+
+_Figure 2. The call trees of `open`. The key schedule and the layers below it are the same as
+in Figure 1. The KEM differs from the one of `seal`. The receiver deserializes `enc` and
+computes its own public key. No key pair is derived, and `Hpke::random` does not run._
 
 The table lists the refinement theorems of each layer, from the API down. Each relational
 theorem from the key schedule up is a corollary of two halves, one per side (section 6).
