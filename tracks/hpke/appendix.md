@@ -272,13 +272,13 @@ nonce of the context. `m` is one of the three AEADs of `Shared.Aead`.
    `200 + |info| ≤ Usize.max`, `HpkeOpen` on the ciphertext `(enc, ct)` agrees with
    `openBase m enc skR info aad ct`.
 3. `real_seal_base_spec`: for base mode, `DhKem25519`, `HkdfSha256`,
-   `realAead self.aead_id = .seal m`, `ProviderSpec inst self.aead_id m D`,
+   `realAead self.aead_id = .seal m`, `SetupSpec inst`, `SealIsShared inst self.aead_id m D`,
    `RngYields inst self.prng rand`, a 32-byte `pkR`, the two bounds on `info`,
    `|pt| + 16 ≤ Usize.max` and `D |aad| |pt|`, `Hpke::seal` with no PSK, no PSK identifier
    and no sender key agrees with `sealBase m pkR info aad pt rand`.
 4. `real_open_base_spec`: for 32-byte `enc` and `skR`, the same premises without
-   `RngYields`, `|pt| + 16 ≤ Usize.max` and `D |aad| |pt|`, and with
-   `D |aad| (|ct| - 16)`, `Hpke::open` with no PSK, no PSK identifier and no sender key
+   `RngYields`, `SealIsShared`, `|pt| + 16 ≤ Usize.max` and `D |aad| |pt|`, and with
+   `OpenIsShared` and `D |aad| (|ct| - 16)`, `Hpke::open` with no PSK, no PSK identifier and no sender key
    agrees with `openBase m enc skR info aad ct`.
 
 `seal_base_refines` and `open_base_refines` follow from them with `rel_of_specs`, for
@@ -339,9 +339,9 @@ on the base-mode domains (`ExtractIsSharedOn` and `ExpandIsSharedOn` for HKDF-SH
 They do not take premises 3 to 8: no condition on the mode, the PSK, `info` or the shared
 secret applies to them.
 
-The seal and open theorems take `ProviderSpec inst self.aead_id m D`: premises 1 and 2 on
-the base-mode domains, premises 3 and 4, `DhIsShared`, `PkIsShared`, and the AEAD premises
-`SealIsShared` and `OpenIsShared` on the AEAD domain `D`. Seal also takes `RngYields`.
+The seal and open theorems take `SetupSpec inst`: premises 1 and 2 on the base-mode
+domains, premises 3 and 4, `DhIsShared` and `PkIsShared`. Seal also takes the AEAD premise
+`SealIsShared` on the AEAD domain `D`, and open takes `OpenIsShared`. Seal also takes `RngYields`.
 They take premises 5 to 7 and the bound `|info| ≤ maxInfoLen`, 32-byte keys, equal bytes
 on both sides, matching identifiers and an AEAD other than export-only. Seal also takes
 `|pt| + 16 ≤ Usize.max` and `D |aad| |pt|`, and open takes `D |aad| (|ct| - 16)`. The
@@ -578,7 +578,7 @@ and `Sim.RefPure.setupBaseR` compute what hpke-spec computes.
 
 The seal and open halves (`lean/HpkeSim/SealOpen/Proofs.lean`) join the setup half of each side
 with one AEAD call. They need no further model or axiom. Beyond the setup premises, they take
-the AEAD premises of `ProviderSpec`, the domain hypothesis on `D` and, for seal, the bound
+the AEAD premise of its direction (`SealIsShared` or `OpenIsShared`), the domain hypothesis on `D` and, for seal, the bound
 `|pt| + 16 ≤ Usize.max`. Four steps are new. First,
 `sealBase_eq` and `openBase_eq` rewrite the spec at sequence number 0: `computeNonce_zero`
 gives the base nonce, and `seq < maxSeq` holds at 0. Second, the real `compute_nonce` at

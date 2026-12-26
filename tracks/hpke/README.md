@@ -7,8 +7,8 @@ over a provider, a trait instance that supplies the cryptographic primitives.
 
 The main result has these conditions:
 
-- The provider meets `ProviderSpec`, the premises on HKDF, X25519, the AEAD, the lengths and
-  the PRNG.
+- The provider meets `SetupSpec`, the premises on HKDF, X25519, the lengths and the PRNG.
+  Seal also takes `SealIsShared`, and open takes `OpenIsShared`, the AEAD premises.
 - The keys have 32 bytes. `seal_base_refines_any_key` and `open_base_refines_any_key` drop
   this condition, with one more premise on the provider (limitation 5).
 - The inputs of the two sides have the same bytes.
@@ -38,7 +38,7 @@ The main theorem for seal (`lean/HpkeSim/SealOpen/Proofs.lean`):
 theorem seal_base_refines (inst : HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
     (hkdf : self.kdf_id = .HkdfSha256) (m : Shared.Aead) (hma : realAead self.aead_id = .seal m)
-    (D : AeadDomain) (hP : ProviderSpec inst self.aead_id m D)
+    (D : AeadDomain) (hS : SetupSpec inst) (hseal : SealIsShared inst self.aead_id m D)
     (rand : List U8) (hR : RngYields inst self.prng rand)
     (a : Ref.hpke_aead.AEAD) (ha : AeadRel a self.aead_id)
     (pkR info aad pt rpkR rinfo raad rpt rrand)
@@ -58,8 +58,9 @@ the reference `m₂` returns some `b`, and `R a b` holds. A panic, an overflow o
 on either side makes it false. `SealRel` states that both sides return `Ok` with equal
 `enc` and ciphertext bytes, or both return an error. If the X25519 output is all zero or
 the shared AEAD has no value, both return an error, and only then. `open_base_refines` has
-the same form, with `enc`, `skR` and `ct` in place of `pkR`, `pt` and `rand`. Its domain
-condition is `D aad.length (ct.length - 16)`, and `OpenRel` relates the plaintexts.
+the same form, with `enc`, `skR` and `ct` in place of `pkR`, `pt` and `rand`, and with
+`OpenIsShared` in place of `SealIsShared`. Its domain condition is
+`D aad.length (ct.length - 16)`, and `OpenRel` relates the plaintexts.
 
 Each layer below the API, from the setup down to the labeled KDF, has its own refinement
 theorem ([appendix section 6](appendix.md#6-proof-structure)). Each relational theorem from
@@ -93,7 +94,8 @@ change the challenge too.
 1. Premises on the provider. `ProviderSpec` groups eight premises: HKDF-Extract and
    HKDF-Expand on the base-mode domains, the RFC lengths (`LengthsStd`), a PRNG that
    succeeds, X25519 (`DhIsShared`, `PkIsShared`) and the AEAD on the domain `D`
-   (`SealIsShared`, `OpenIsShared`). Seal also takes `RngYields`. The theorems for keys of
+   (`SealIsShared`, `OpenIsShared`). Seal takes `SetupSpec` and `SealIsShared`, and open
+   takes `SetupSpec` and `OpenIsShared`. Seal also takes `RngYields`. The theorems for keys of
    every length also take `DhRejectsLen`. The lower layers take
    subsets, except for their HKDF premises. `key_schedule_base_refines` and the three KDF
    theorems take their HKDF premises on all inputs, for Expand on every PRK of the hash

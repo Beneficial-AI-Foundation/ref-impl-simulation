@@ -425,8 +425,8 @@ theorem real_context_open_zero {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.Hp
 Premises:
 * Suite: `self` is in base mode with DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and an AEAD with
   `realAead self.aead_id = .seal m`.
-* Provider: `inst` satisfies `ProviderSpec` for that AEAD, `m` and the domain `D`. Its
-  generator yields the 32 bytes `rand` from `self.prng`.
+* Provider: `inst` satisfies `SetupSpec`, and `SealIsShared` for that AEAD, `m` and the domain
+  `D`. Its generator yields the 32 bytes `rand` from `self.prng`.
 * Inputs: the optional arguments are `none`.
 * Lengths: `|pkR| = 32`, `200 + |info| ≤ Usize.max`, `|info| ≤ maxInfoLen`,
   `|pt| + 16 ≤ Usize.max` and `D |aad| |pt|`.
@@ -437,7 +437,7 @@ is `none`. -/
 theorem real_seal_base_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
     (hkdf : self.kdf_id = .HkdfSha256) (m : Shared.Aead) (hma : realAead self.aead_id = .seal m)
-    (D : AeadDomain) (hP : ProviderSpec inst self.aead_id m D)
+    (D : AeadDomain) (hS : SetupSpec inst) (hseal : SealIsShared inst self.aead_id m D)
     (rand : List U8) (hR : RngYields inst self.prng rand)
     (pkR : Real.HpkePublicKey) (info aad pt : Slice U8) (hpkR : pkR.value.val.length = 32)
     (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen)
@@ -446,7 +446,7 @@ theorem real_seal_base_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeC
       Agrees r.1 (sealBase m ⟨pkR.value.val, hpkR⟩ info.val aad.val pt.val rand)
         (fun a v => a.1.val = v.1.val ∧ a.2.val = v.2) ⦄ := by
   unfold Real.Hpke.seal
-  apply spec_bind (real_setup_sender_spec inst self hm hkem hkdf hP.toSetupSpec rand hR pkR info
+  apply spec_bind (real_setup_sender_spec inst self hm hkem hkdf hS rand hR pkR info
     hpkR hinfo hinfo')
   rintro ⟨r, self1⟩ hr
   rw [sealBase_eq, ← hma]
@@ -460,8 +460,8 @@ theorem real_seal_base_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeC
     subst h2
     change spec (Std.bind (ok (core.ops.control_flow.ControlFlow.Continue (venc, c))) _) _
     simp only [bind_ok]
-    apply spec_bind (real_context_seal_zero inst hP.lengths m D c (by rw [h3]; exact hma)
-      (by rw [h3]; exact hP.aeadSeal) hs (by rw [h3, stdNk_val _ .x25519]; exact hk)
+    apply spec_bind (real_context_seal_zero inst hS.lengths m D c (by rw [h3]; exact hma)
+      (by rw [h3]; exact hseal) hs (by rw [h3, stdNk_val _ .x25519]; exact hk)
       (by simp only [realCtx] at hn; rw [hn, hma]; rfl) aad pt hD hpt)
     rintro ⟨r1, c1⟩ hr1
     dsimp only at hr1
@@ -482,7 +482,8 @@ theorem real_seal_base_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeC
 Premises:
 * Suite: `self` is in base mode with DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and an AEAD with
   `realAead self.aead_id = .seal m`.
-* Provider: `inst` satisfies `ProviderSpec` for that AEAD, `m` and the domain `D`.
+* Provider: `inst` satisfies `SetupSpec`, and `OpenIsShared` for that AEAD, `m` and the domain
+  `D`.
 * Inputs: the optional arguments are `none`.
 * Lengths: `|enc| = 32`, `|skR| = 32`, `200 + |info| ≤ Usize.max`, `|info| ≤ maxInfoLen` and
   `D |aad| (|ct| - 16)`.
@@ -492,7 +493,7 @@ the same plaintext bytes when `openBase` is `some`, and an error when it is `non
 theorem real_open_base_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
     (hkdf : self.kdf_id = .HkdfSha256) (m : Shared.Aead) (hma : realAead self.aead_id = .seal m)
-    (D : AeadDomain) (hP : ProviderSpec inst self.aead_id m D)
+    (D : AeadDomain) (hS : SetupSpec inst) (hopen : OpenIsShared inst self.aead_id m D)
     (enc : Slice U8) (skR : Real.HpkePrivateKey) (info aad ct : Slice U8)
     (henc : enc.val.length = 32) (hsk : skR.value.val.length = 32)
     (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen)
@@ -501,7 +502,7 @@ theorem real_open_base_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeC
       Agrees r (openBase m ⟨enc.val, henc⟩ ⟨skR.value.val, hsk⟩ info.val aad.val ct.val)
         (fun a v => a.val = v) ⦄ := by
   unfold Real.Hpke.open
-  apply spec_bind (real_setup_receiver_spec inst self hm hkem hkdf hP.toSetupSpec enc skR info
+  apply spec_bind (real_setup_receiver_spec inst self hm hkem hkdf hS enc skR info
     henc hsk hinfo hinfo')
   intro r hr
   rw [openBase_eq, ← hma]
@@ -514,8 +515,8 @@ theorem real_open_base_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeC
     obtain ⟨⟨hk, hn, -, -⟩, hs⟩ := setupBaseR_wf ho
     subst h2
     simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
-    apply spec_bind (real_context_open_zero inst hP.lengths m D c (by rw [h3]; exact hma)
-      (by rw [h3]; exact hP.aeadOpen) hs (by rw [h3, stdNk_val _ .x25519]; exact hk)
+    apply spec_bind (real_context_open_zero inst hS.lengths m D c (by rw [h3]; exact hma)
+      (by rw [h3]; exact hopen) hs (by rw [h3, stdNk_val _ .x25519]; exact hk)
       (by simp only [realCtx] at hn; rw [hn, hma]; rfl) aad ct hD)
     rintro ⟨r1, c1⟩ hr1
     dsimp only at hr1
@@ -673,8 +674,8 @@ theorem real_open_export_only {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.Hpk
 Premises:
 * Suite: `self` uses DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and an AEAD with
   `realAead self.aead_id = .seal m`. The reference AEAD `a` satisfies `AeadRel a self.aead_id`.
-* Provider: `inst` satisfies `ProviderSpec` for that AEAD, `m` and the domain `D`. Its
-  generator yields the 32 bytes `rand` from `self.prng`.
+* Provider: `inst` satisfies `SetupSpec`, and `SealIsShared` for that AEAD, `m` and the domain
+  `D`. Its generator yields the 32 bytes `rand` from `self.prng`.
 * Inputs: both sides get the same `pkR`, `info`, `aad` and `pt`, and no PSK, no PSK id and
   no sender key (`none`). The reference randomness is `rand`.
 * Lengths: `|pkR| = 32`, `200 + |info| ≤ Usize.max`, `|info| ≤ maxInfoLen`,
@@ -685,7 +686,7 @@ Conclusion: hpke-rs `seal` and hpke-spec `HpkeSeal` both return, and their resul
 theorem seal_base_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
     (hkdf : self.kdf_id = .HkdfSha256) (m : Shared.Aead) (hma : realAead self.aead_id = .seal m)
-    (D : AeadDomain) (hP : ProviderSpec inst self.aead_id m D)
+    (D : AeadDomain) (hS : SetupSpec inst) (hseal : SealIsShared inst self.aead_id m D)
     (rand : List U8) (hR : RngYields inst self.prng rand)
     (a : Ref.hpke_aead.AEAD) (ha : AeadRel a self.aead_id)
     (pkR : Real.HpkePublicKey) (info aad pt : Slice U8)
@@ -702,7 +703,7 @@ theorem seal_base_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCry
   have hrpk : rpkR.b.val.length = 32 := by rw [h1, hpkR]
   have hrand : 19 + rrand.b.val.length ≤ Usize.max := by rw [h5, hR.1]; scalar_tac
   apply rel_of_specs
-    (real_seal_base_spec inst self hm hkem hkdf m hma D hP rand hR pkR info aad pt hpkR hinfo
+    (real_seal_base_spec inst self hm hkem hkdf m hma D hS hseal rand hR pkR info aad pt hpkR hinfo
       hinfo' hpt hD)
     (ref_seal_base_spec m a (by rw [← ha.realAead, hma]) rpkR rinfo raad rpt rrand hrpk hrand
       (by rw [h2]; exact hinfo) (by rw [h4]; exact hpt))
@@ -725,7 +726,8 @@ theorem seal_base_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCry
 Premises:
 * Suite: `self` uses DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and an AEAD with
   `realAead self.aead_id = .seal m`. The reference AEAD `a` satisfies `AeadRel a self.aead_id`.
-* Provider: `inst` satisfies `ProviderSpec` for that AEAD, `m` and the domain `D`.
+* Provider: `inst` satisfies `SetupSpec`, and `OpenIsShared` for that AEAD, `m` and the domain
+  `D`.
 * Inputs: both sides get the same `enc`, `ct`, `skR`, `info` and `aad`, and no PSK, no PSK id
   and no sender key (`none`).
 * Lengths: `|enc| = 32`, `|skR| = 32`, `200 + |info| ≤ Usize.max`, `|info| ≤ maxInfoLen` and
@@ -736,7 +738,7 @@ Conclusion: hpke-rs `open` and hpke-spec `HpkeOpen` both return, and their resul
 theorem open_base_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
     (hkdf : self.kdf_id = .HkdfSha256) (m : Shared.Aead) (hma : realAead self.aead_id = .seal m)
-    (D : AeadDomain) (hP : ProviderSpec inst self.aead_id m D)
+    (D : AeadDomain) (hS : SetupSpec inst) (hopen : OpenIsShared inst self.aead_id m D)
     (a : Ref.hpke_aead.AEAD) (ha : AeadRel a self.aead_id)
     (enc : Slice U8) (skR : Real.HpkePrivateKey) (info aad ct : Slice U8)
     (renc rct rskR rinfo raad : Ref.hacspec_lib.Seq U8)
@@ -752,7 +754,7 @@ theorem open_base_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCry
   have hrenc : renc.b.val.length = 32 := by rw [h1, henc]
   have hrsk : rskR.b.val.length = 32 := by rw [h3, hsk]
   apply rel_of_specs
-    (real_open_base_spec inst self hm hkem hkdf m hma D hP enc skR info aad ct henc hsk hinfo
+    (real_open_base_spec inst self hm hkem hkdf m hma D hS hopen enc skR info aad ct henc hsk hinfo
       hinfo' hD)
     (ref_open_base_spec m a (by rw [← ha.realAead, hma]) renc rct rskR rinfo raad hrenc hrsk
       (by rw [h4]; exact hinfo))

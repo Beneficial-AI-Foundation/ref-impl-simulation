@@ -253,7 +253,7 @@ theorem seal_base_refines_any_key {C P E1 E2 : Type}
     (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
     (hkdf : self.kdf_id = .HkdfSha256) (m : Shared.Aead) (hma : realAead self.aead_id = .seal m)
-    (D : AeadDomain) (hP : ProviderSpec inst self.aead_id m D) (hdl : DhRejectsLen inst)
+    (D : AeadDomain) (hS : SetupSpec inst) (hseal : SealIsShared inst self.aead_id m D) (hdl : DhRejectsLen inst)
     (rand : List U8) (hR : RngYields inst self.prng rand)
     (a : Ref.hpke_aead.AEAD) (ha : AeadRel a self.aead_id)
     (pkR : Real.HpkePublicKey) (info aad pt : Slice U8)
@@ -267,10 +267,10 @@ theorem seal_base_refines_any_key {C P E1 E2 : Type}
         none none none rrand)
       (fun r s => SealRel r.1 s) := by
   by_cases hpkR : pkR.value.val.length = 32
-  · exact seal_base_refines inst self hm hkem hkdf m hma D hP rand hR a ha pkR info aad pt
+  · exact seal_base_refines inst self hm hkem hkdf m hma D hS hseal rand hR a ha pkR info aad pt
       rpkR rinfo raad rpt rrand h1 h2 h3 h4 h5 hpkR hinfo hinfo' hpt hD
   · have hrand : 19 + rrand.b.val.length ≤ Usize.max := by rw [h5, hR.1]; scalar_tac
-    apply rel_of_specs (real_seal_bad inst self hm hkem hP.toSetupSpec hdl rand hR pkR info aad
+    apply rel_of_specs (real_seal_bad inst self hm hkem hS hdl rand hR pkR info aad
       pt hpkR) (ref_seal_bad a rpkR rinfo raad rpt rrand (by rw [h1]; exact hpkR) hrand)
     intro r s hr hs
     exact Or.inr ⟨hr, hs⟩
@@ -286,7 +286,7 @@ theorem open_base_refines_any_key {C P E1 E2 : Type}
     (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
     (hkdf : self.kdf_id = .HkdfSha256) (m : Shared.Aead) (hma : realAead self.aead_id = .seal m)
-    (D : AeadDomain) (hP : ProviderSpec inst self.aead_id m D) (hdl : DhRejectsLen inst)
+    (D : AeadDomain) (hS : SetupSpec inst) (hopen : OpenIsShared inst self.aead_id m D) (hdl : DhRejectsLen inst)
     (a : Ref.hpke_aead.AEAD) (ha : AeadRel a self.aead_id)
     (enc : Slice U8) (skR : Real.HpkePrivateKey) (info aad ct : Slice U8)
     (renc rct rskR rinfo raad : Ref.hacspec_lib.Seq U8)
@@ -299,7 +299,7 @@ theorem open_base_refines_any_key {C P E1 E2 : Type}
         rinfo raad none none none)
       OpenRel := by
   by_cases hk : enc.val.length = 32 ∧ skR.value.val.length = 32
-  · exact open_base_refines inst self hm hkem hkdf m hma D hP a ha enc skR info aad ct
+  · exact open_base_refines inst self hm hkem hkdf m hma D hS hopen a ha enc skR info aad ct
       renc rct rskR rinfo raad h1 h2 h3 h4 h5 hk.1 hk.2 hinfo hinfo' hD
   · have hb : enc.val.length ≠ 32 ∨ skR.value.val.length ≠ 32 := by omega
     apply rel_of_specs (real_open_bad inst self hm hkem hdl enc skR info aad ct hb)

@@ -28,8 +28,8 @@ file := "hpke"
 DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and one of AES-128-GCM, AES-256-GCM and
 ChaCha20-Poly1305. Seal returns the same `enc` and the same ciphertext on both sides, open
 returns the same plaintext, or both sides return an error. The theorems hold for every
-crypto provider of hpke-rs that meets the premises `ProviderSpec` on HKDF, X25519, the AEAD,
-the lengths and the generator, for 32-byte keys, for AEAD input lengths in a domain `D`, and
+crypto provider of hpke-rs that meets the premises on HKDF, X25519, the AEAD, the lengths
+and the generator, for 32-byte keys, for AEAD input lengths in a domain `D`, and
 for bounded `info` lengths.
 
 The theorems are about the Lean translations of the two programs. To read them as
@@ -96,7 +96,8 @@ conclusion is $`R_{out}`.
 * Suite: the `Hpke` value of hpke-rs is in base mode with DHKEM(X25519, HKDF-SHA256),
   HKDF-SHA256 and an AEAD whose shared model is `m`. The reference AEAD `a` corresponds
   to it.
-* Provider: the provider meets `ProviderSpec` for this AEAD on the domain `D`. Its
+* Provider: the provider meets `SetupSpec`, and `SealIsShared` for this AEAD on the domain
+  `D`. Its
   generator yields the 32 bytes `rand`.
 * Inputs: both sides get the same `pkR`, `info`, `aad` and `pt`, with no PSK, no PSK
   identifier and no sender key. The reference gets `rand` as its randomness.
@@ -106,7 +107,8 @@ conclusion is $`R_{out}`.
 Then both programs return. Both return `Ok` with the same `enc` and the same ciphertext,
 or both return an error.
 
-*Open.* `open_base_refines` has the same suite and provider premises, but no generator.
+*Open.* `open_base_refines` has the same suite and provider premises, with `OpenIsShared`
+in place of `SealIsShared` and without `RngYields`.
 Both sides get the same `enc`, `ct`, `skR`, `info` and `aad`, again with no PSK, no PSK
 identifier and no sender key. The length premises are `|enc| = 32`, `|skR| = 32`, the two
 bounds on `|info|` and `D |aad| (|ct| - 16)`. Then both programs return. Both return `Ok`
@@ -179,8 +181,8 @@ theorem from the key schedule up is a corollary of two halves, one per side (sec
 :::
 
 The setup and KEM theorems have the same premises as seal and open, restricted to the parts
-of the provider that they use. The setup theorems take `SetupSpec` in place of
-`ProviderSpec`. The KEM theorems take the HKDF premises on the base-mode domains,
+of the provider that they use. The setup theorems take `SetupSpec` without an
+AEAD premise. The KEM theorems take the HKDF premises on the base-mode domains,
 `DhIsShared`, `PkIsShared` and, for `Encap`, `RngYields`. The key schedule theorems need
 base mode, HKDF-SHA256 and an empty PSK and PSK identifier, and hold for every KEM
 identifier of RFC 9180. The labeled KDF theorems take on the provider only the HKDF premise
@@ -218,7 +220,8 @@ of their KDF, and on the inputs equal bytes and bounds on the lengths.
 :::
 
 The theorems quantify over all providers. `ProviderSpec inst a m D` groups the premises on
-the provider `inst` that seal and open take:
+the provider `inst`. Seal takes items 1 to 5 and `SealIsShared`, and open takes items 1 to 5
+and `OpenIsShared`:
 
 1. `ExtractIsSharedOn` and `ExpandIsSharedOn` for HKDF-SHA256 on the base-mode domains:
    HKDF-Extract on a salt of at most 64 bytes and an input of at most `2^61 - 65` bytes, and
