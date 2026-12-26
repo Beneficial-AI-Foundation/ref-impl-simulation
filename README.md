@@ -8,9 +8,9 @@ Lean. Can Lean then prove that the real implementation computes what the referen
 computes? Yes, for the parts we tried. Five tracks end in Lean theorems with no `sorry`.
 Tracks B, D and the fork track prove full refinement for some public functions of
 curve25519-dalek and x25519-dalek. Track C proves single-shot HPKE seal and open of
-hpke-rs in base mode, for DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and three AEADs on
-32-byte keys, under premises on the crypto provider that no theorem discharges. It does not
-cover repeated context calls, secret export or the other modes
+hpke-rs in base mode, for DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and three AEADs, for keys
+of every length. The proofs take premises on the crypto provider, and no theorem discharges
+them for a real provider. It does not cover repeated context calls, secret export or the other modes
 ([limitations](tracks/hpke/README.md#limitations)). Track A proves one unit. The fork track
 reuses
 [`curve25519-dalek-fork`](https://github.com/Beneficial-AI-Foundation/curve25519-dalek-fork).

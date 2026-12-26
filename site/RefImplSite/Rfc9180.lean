@@ -762,7 +762,7 @@ def Seal<MODE>(pkR, info, aad, pt, ...):
 {badge "proved"}[proved against the reference]
 
 This is a main theorem of track C. The AEAD is AES-128-GCM, AES-256-GCM or
-ChaCha20-Poly1305. The provider meets `ProviderSpec` on the AEAD domain `D`, and its generator yields the randomness of the reference. Both sides
+ChaCha20-Poly1305. The provider meets `SetupSpec` and `SealIsShared` on the AEAD domain `D`, and its generator yields the randomness of the reference. Both sides
 return an error exactly when the X25519 output is all zero or the shared AEAD has no value.
 For the export-only AEAD, two one-sided lemmas show that both sides return an error.
 
@@ -949,7 +949,7 @@ def Open<MODE>(enc, skR, info, aad, ct, ...):
 {badge "proved"}[proved against the reference]
 
 This is a main theorem of track C. The AEAD is AES-128-GCM, AES-256-GCM or
-ChaCha20-Poly1305. The provider meets `ProviderSpec` on the AEAD domain `D`. Both sides
+ChaCha20-Poly1305. The provider meets `SetupSpec` and `OpenIsShared` on the AEAD domain `D`. Both sides
 return an error exactly when the X25519 output is all zero or the shared AEAD has no value.
 For the export-only AEAD, two one-sided lemmas show that both sides return an error.
 
@@ -1044,8 +1044,11 @@ No theorem covers these parts:
 3. Secret export, single-shot and from a context.
 4. The KDFs HKDF-SHA384 and HKDF-SHA512. The reference returns an error for them, because
    its crypto library supports only SHA-256 for HKDF.
-5. The KEMs other than DHKEM(X25519, HKDF-SHA256), and X25519 keys of another length than
-   32 bytes.
+5. The KEMs other than DHKEM(X25519, HKDF-SHA256), and the KEM and setup refinement
+   theorems for X25519 keys of another length than 32 bytes. For such keys,
+   `seal_base_refines_any_key` and `open_base_refines_any_key` cover seal and open under
+   the premise `DhRejectsLen`. One-sided lemmas show that the KEM of each side returns an
+   error, the real side under `DhRejectsLen`.
 ::::
 :::::::
 

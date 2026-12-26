@@ -30,7 +30,8 @@ ChaCha20-Poly1305. Seal returns the same `enc` and the same ciphertext on both s
 returns the same plaintext, or both sides return an error. The theorems hold for every
 crypto provider of hpke-rs that meets the premises on HKDF, X25519, the AEAD, the lengths
 and the generator, for 32-byte keys, for AEAD input lengths in a domain `D`, and
-for bounded `info` lengths.
+for bounded `info` lengths. Two more theorems cover keys of every length under one more
+premise on X25519.
 
 The theorems are about the Lean translations of the two programs. To read them as
 statements about the Rust code, we trust:
