@@ -178,6 +178,9 @@ argument close the proved layers:
    occur only on error paths. No proof uses `native_decide`.
    [Appendix section 5](appendix.md#5-trusted-base) lists them.
 7. The hacspec spec is a correct reading of RFC 9180. This project does not check it.
+8. Two source edits in hpke-rs keep the behavior. Aeneas needs them. No proof covers them.
+   Differential tests against the upstream source, with a mock provider for the error
+   exit, give evidence for them (appendix, section 7, item 5).
 
 The theorem also assumes HKDF-SHA256, base mode with an empty PSK (pre-shared key) and
 empty PSK identifiers on both sides, equal shared secrets and `info` bytes, matching
