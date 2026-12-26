@@ -39,7 +39,9 @@
     "Sim.Witness.rngYields",
     "Sim.Witness.dhRejectsLen",
     "Sim.Witness.key_schedule_instance",
-    "Sim.Witness.real_key_schedule_instance"
+    "Sim.Witness.real_key_schedule_instance",
+    "Sim.Witness.seal_instance",
+    "Sim.Witness.open_instance"
   ],
   "permitted_axioms": [
     "propext",

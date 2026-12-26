@@ -66,19 +66,19 @@ Each layer below the API, from the setup down to the labeled KDF, has its own re
 theorem ([appendix section 6](appendix.md#6-proof-structure)). Each relational theorem from
 the key schedule up is a corollary of two halves, one per side, against a pure Lean form of
 hpke-spec in `Sim.RefPure`. Four lemmas show that seal and open with the export-only AEAD
-return an error on both sides. Two more theorems cover keys of every length. The 5 witness theorems of `lean/HpkeSim/Witness/Proofs.lean` show
+return an error on both sides. Two more theorems cover keys of every length. The 7 witness theorems of `lean/HpkeSim/Witness/Proofs.lean` show
 that the premises can hold together. [Appendix section 4](appendix.md#4-statements) gives
 every statement.
 
 ## Check
 
-`lake comparator`, the Lean audit tool, checks 38 theorems: the relational theorems, the
+`lake comparator`, the Lean audit tool, checks 40 theorems: the relational theorems, the
 halves, the export-only lemmas, the two theorems for keys of every length and the witness
 theorems. The challenge
 `lean/comparator/ComparatorChallenge.lean` states them with `sorry` and imports only the
 translations, `HpkeSim/Rel.lean`, `HpkeSim/RefPure.lean` and the `HpkeSim` modules that prove nothing.
 The two named modules prove only generic rules and lemmas about their own definitions, none
-of the 38 theorems. Comparator makes sure that the proofs have these statements and use
+of the 40 theorems. Comparator makes sure that the proofs have these statements and use
 only the axioms that `lean/comparator.json` permits. The tool runs in a `bwrap` sandbox,
 on Linux only. In `tracks/hpke/lean`, after `lake build`, run:
 

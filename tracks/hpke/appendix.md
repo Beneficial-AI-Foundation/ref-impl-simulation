@@ -245,17 +245,22 @@ theorem takes which premise.
    `ProviderSpec inst a m D` adds the two AEAD premises.
 
 The premises can hold together. `lean/HpkeSim/Witness/Defs.lean` defines a provider `instR rand`
-that computes HKDF, X25519 and AES-128-GCM with the shared models, has the RFC lengths, and
-has a PRNG that yields `rand` when `|rand| ≤ Usize.max`. It fails on the other operations.
+that computes HKDF, X25519 and the three AEADs with the shared models, has the RFC lengths, and
+has a PRNG that yields `rand` when `|rand| ≤ Usize.max`. Its AEAD methods return an error for
+export-only. It fails on the other operations.
 In `lean/HpkeSim/Witness/Proofs.lean`, `Sim.Witness.providerSpec` proves
-`ProviderSpec (instR rand) .Aes128Gcm .aes128gcm D` for every domain `D`, and
-`Sim.Witness.rngYields` proves `RngYields` for every 32-byte `rand`, and
+`ProviderSpec (instR rand) a m D` for every AEAD `a` with `realAead a = .seal m` and every
+domain `D`. `Sim.Witness.rngYields` proves `RngYields` for every 32-byte `rand`, and
 `Sim.Witness.dhRejectsLen` proves `DhRejectsLen (instR rand)`.
 `Sim.Witness.key_schedule_instance` applies the relational theorem to `inst`, the provider
 with an all-zero PRNG output, for the suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256,
 AES-128-GCM, with empty shared secret, `info`, PSK and PSK identifier.
 `Sim.Witness.real_key_schedule_instance` applies the real half to `instR rand`, with the
 premises taken from `providerSpec`.
+`Sim.Witness.seal_instance` and `Sim.Witness.open_instance` apply `seal_base_refines_any_key`
+and `open_base_refines_any_key` to `inst` for the suite DHKEM(X25519, HKDF-SHA256),
+HKDF-SHA256, AES-256-GCM, with 32-byte keys equal to `x25519Base` and empty `info`, AAD and
+plaintext or ciphertext.
 
 The seal and open theorems (`lean/HpkeSim/SealOpen/Proofs.lean`) have the same form, against
 `sealBase m pkR info aad pt rand` and `openBase m enc skR info aad ct` of `Sim.RefPure`.
@@ -465,15 +470,16 @@ depends on all of them:
 `real_setup_sender_spec`, `real_setup_receiver_spec`, `setup_sender_refines`,
 `setup_receiver_refines`, `real_seal_base_spec`, `real_open_base_spec`,
 `seal_base_refines`, `open_base_refines`, `real_seal_export_only`,
-`real_open_export_only`, `Sim.Witness.key_schedule_instance` and
-`Sim.Witness.real_key_schedule_instance`.
+`real_open_export_only`, `seal_base_refines_any_key`, `open_base_refines_any_key`,
+`Sim.Witness.key_schedule_instance`, `Sim.Witness.real_key_schedule_instance`,
+`Sim.Witness.seal_instance` and `Sim.Witness.open_instance`.
 `real_encap_spec` and `encap_refines` depend on the three standard axioms and
 `Str.Insts.CoreFmtDisplay.fmt`. `ref_key_schedule_base_spec`, the three KDF theorems,
 `ref_encap_spec`, `ref_decap_spec`, `real_decap_spec`, `decap_refines`,
 `ref_setup_base_s_spec`, `ref_setup_base_r_spec`, `ref_seal_base_spec`,
 `ref_open_base_spec`, `ref_seal_export_only`, `ref_open_export_only`,
-`Sim.Witness.providerSpec` and `Sim.Witness.rngYields` depend on the three standard axioms
-only.
+`Sim.Witness.providerSpec`, `Sim.Witness.rngYields` and `Sim.Witness.dhRejectsLen` depend on
+the three standard axioms only.
 
 The definitions that the statements of the published theorems use are in eight modules that
 prove nothing: `HpkeSim/Kdf/Defs.lean`, `HpkeSim/KeySchedule/Defs.lean`, `HpkeSim/KeySchedule/SpecDefs.lean`,
@@ -521,7 +527,7 @@ HKDF-SHA256) and HKDF-SHA256.
 | `HpkeSim/SealOpen/Defs.lean` | `SealRel`, `OpenRel` | 6.1 |
 | `HpkeSim/SealOpen/Proofs.lean` | seal and open halves, `seal_base_refines`, `open_base_refines`, export-only lemmas | 5.2, 6.1 |
 | `HpkeSim/Witness/Defs.lean` | witness provider `instR` and its inputs | |
-| `HpkeSim/Witness/Proofs.lean` | `instR` meets `ProviderSpec` and `RngYields` | |
+| `HpkeSim/Witness/Proofs.lean` | `instR` meets `ProviderSpec`, `RngYields` and `DhRejectsLen`, and seal and open apply to it | |
 
 The two control flows do not match call for call. hpke-rs groups calls into helper
 functions, maps errors after each primitive call and joins several slices in one
@@ -618,7 +624,7 @@ only `L > 65535` and leaves the rest to the provider.
 
 1. `lake build` in `lean/` passes. No file in `lean/HpkeSim/` or `lean/Shared/` has a `sorry`
    or sets `maxHeartbeats`, and no proof uses `native_decide`.
-2. `lake comparator --config comparator.json` in `lean/` accepts the 38 theorems that
+2. `lake comparator --config comparator.json` in `lean/` accepts the 40 theorems that
    `lean/comparator.json` lists. It fails if a statement differs from the challenge
    `lean/comparator/ComparatorChallenge.lean`, or if a proof uses an axiom outside the
    list of section 5. Run `lake build ComparatorChallenge ComparatorSolution` first. The

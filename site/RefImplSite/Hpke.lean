@@ -290,11 +290,12 @@ all inputs, for Expand on every key of the hash length. No real provider meets t
 :::
 
 `Sim.Witness.instR rand` is a provider written in Lean. It computes HKDF, X25519 and
-AES-128-GCM with the shared models, has the RFC lengths, and has a generator that yields
+the three AEADs with the shared models, has the RFC lengths, and has a generator that yields
 `rand`. It fails on the other operations. `providerSpec` proves that it meets `ProviderSpec`
-for AES-128-GCM and every domain `D`, and `rngYields` proves `RngYields` for every 32-byte
-`rand`. `dhRejectsLen` proves `DhRejectsLen`. So the premises of seal and open are consistent. The witness is a model, not a
-provider of hpke-rs.
+for every AEAD except export-only and every domain `D`, and `rngYields` proves `RngYields`
+for every 32-byte `rand`. `dhRejectsLen` proves `DhRejectsLen`. So the premises of seal and
+open are consistent. `seal_instance` and `open_instance` apply the theorems for keys of every
+length to this provider with AES-256-GCM. The witness is a model, not a provider of hpke-rs.
 
 :::fold "The witness in Lean"
 {statement "Sim.Witness.providerSpec"}
@@ -336,8 +337,8 @@ like every other theorem, so they add work, not trust.
 :::heading "7. The comparator check"
 :::
 
-`lake comparator`, the Lean audit tool, checks 38 theorems: the relational theorems, their
-halves, the four export-only lemmas, the two theorems for keys of every length and the five
+`lake comparator`, the Lean audit tool, checks 40 theorems: the relational theorems, their
+halves, the four export-only lemmas, the two theorems for keys of every length and the seven
 witness theorems. The challenge
 `ComparatorChallenge.lean` states them with `sorry` and imports only the translations,
 `HpkeSim/Rel.lean`, `HpkeSim/RefPure.lean` and the `HpkeSim` modules that prove nothing. Comparator checks

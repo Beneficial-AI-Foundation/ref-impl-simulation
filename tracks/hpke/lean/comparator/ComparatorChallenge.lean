@@ -435,8 +435,9 @@ end Sim
 namespace Sim.Witness
 open Real.hpke_rs_crypto
 
-theorem providerSpec (rand : List U8) (D : AeadDomain) :
-    ProviderSpec (instR rand) .Aes128Gcm .aes128gcm D := sorry
+theorem providerSpec (rand : List U8) (a : types.AeadAlgorithm) (m : Shared.Aead)
+    (ha : realAead a = .seal m) (D : AeadDomain) :
+    ProviderSpec (instR rand) a m D := sorry
 
 theorem rngYields (rand : List U8) (h : rand.length = 32) : RngYields (instR rand) () rand := sorry
 
@@ -454,5 +455,18 @@ theorem real_key_schedule_instance (rand : List U8) :
         (realCtx c).Wf ⟨.x25519, .seal .aes128gcm⟩ ∧
         c.hpke.mode = .Base ∧ c.hpke.kem_id = .DhKem25519 ∧
         c.hpke.kdf_id = .HkdfSha256 ∧ c.hpke.aead_id = .Aes128Gcm ⦄ := sorry
+
+theorem seal_instance :
+    rel (Real.Hpke.seal inst self256 ⟨key32⟩ emptyS emptyS emptyS none none none)
+      (Ref.HpkeSeal (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, .AES_256_GCM) rkey32
+        emptyR emptyR emptyR none none none rzero32)
+      (fun r s => SealRel r.1 s) := sorry
+
+theorem open_instance :
+    rel (Real.Hpke.open inst self256 (alloc.vec.Vec.deref key32) ⟨key32⟩ emptyS emptyS emptyS
+        none none none)
+      (Ref.HpkeOpen (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, .AES_256_GCM)
+        (rkey32, emptyR) rkey32 emptyR emptyR none none none)
+      OpenRel := sorry
 
 end Sim.Witness
