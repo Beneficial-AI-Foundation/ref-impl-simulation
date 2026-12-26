@@ -318,7 +318,7 @@ Lean project. The track admits no axioms beyond the standard three, so it does n
 Section 6 lists the `from` step as a source correspondence.
 
 Field proofs. `curve25519-dalek-lean-verify` proves the field operations on Aeneas
-`6e167c9b`. This track uses `d119a474`. The proofs are ported in
+`6e167c9b`. This track ported them to `d119a474`, and then to `ab0f217`. The proofs are in
 `shared/dalek/lean/Curve25519Dalek/Specs/Backend/Serial/U64/Field/FieldElement51/`:
 
 | File | `curve25519-dalek-lean-verify` lines | Port lines | `diff` lines | Change |
@@ -327,9 +327,10 @@ Field proofs. `curve25519-dalek-lean-verify` proves the field operations on Aene
 | `Sub` | 166 | 144 | 52 | New last part. The offsets add up to `16 * p` |
 | `Pow2K` | 902 | 885 | 197 | Fold lemmas, an unfolding equation, a new carry stage proof |
 | `Mul` | 957 | 948 | 191 | The same changes as `Pow2K` |
-| `AddAssign` | 83 | 90 | 9 | One `grind` call replaced |
-| `Add`, `Square` | | | 0 | None |
-| `CarryBlock` | new | 68 | new | One carry block, shared by `Pow2K` and `Mul` |
+| `AddAssign` | 83 | 96 | 15 | One `grind` call replaced, and the final goal closed by `omega` |
+| `Add` | 37 | 41 | 4 | The final goal given from the postcondition |
+| `Square` | | | 0 | None |
+| `CarryBlock` | new | 69 | new | One carry block, shared by `Pow2K` and `Mul` |
 
 `Auxiliary.lean` also changed in three proofs. Each changed file has a "Port note" in its
 header. The statements of the spec theorems did not change.
@@ -655,7 +656,7 @@ To skip the comparison, set `SKIP_DALEK5=1`. To use other copies of the two crat
 `DALEK5` and `X25519_DALEK3` to their directories.
 
 The extraction commands for the reference. Run them in `ref-plain/`, with the Aeneas
-release of `.aeneas/` on `PATH`:
+release of `.aeneas-2026.12.17/` on `PATH`:
 
 ```bash
 charon cargo --preset=aeneas --start-from crate::x25519_scalarmult --start-from crate::x25519_secret_to_public --start-from crate::point_add_and_double --start-from crate::x25519_is_all_zero --opaque crate::field

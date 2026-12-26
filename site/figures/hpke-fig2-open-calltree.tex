@@ -1,0 +1,67 @@
+\documentclass[border=8pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}[
+    n/.style={draw, thick, rounded corners=2pt, inner sep=3pt, anchor=west,
+      font=\scriptsize\ttfamily, minimum height=0.46cm},
+    rn/.style={n, draw=refc, fill=refc!8},
+    dn/.style={n, draw=realc, fill=realc!8},
+    call/.style={thick, ink!45},
+    lem/.style={label, text=proofc, fill=paper, inner sep=1pt, font=\scriptsize\ttfamily},
+    shared/.style={<->, thick, trustc},
+    sl/.style={label, text=trustc, fill=paper, inner sep=1pt}]
+  % One row is 0.62cm. One level of the call tree is 0.5cm.
+  \def\row{0.62}
+  \def\ind{0.5}
+  \def\rx{9.6}
+  % Reference: name/row/depth/text.
+  \foreach \k/\r/\d/\t in {
+      a/0/0/HpkeOpen,
+      b/1/1/SetupBaseR,
+      c/2/2/Decap,
+      u/4/3/DeserializePublicKey,
+      d/5/3/DH,
+      p/6/3/pk,
+      e/7/3/ExtractAndExpand,
+      k/8/2/KeySchedule,
+      s/10/1/AeadOpen} {
+    \node[rn] (l\k) at (\d*\ind, -\r*\row) {\t};
+  }
+  % hpke-rs.
+  \foreach \k/\r/\d/\t in {
+      a/0/0/Hpke::open,
+      b/1/1/Hpke::setup\_receiver,
+      c/2/2/kem::decaps,
+      m/3/3/dh\_kem::decaps,
+      u/4/4/deserialize,
+      d/5/4/HpkeCrypto::dh,
+      p/6/4/HpkeCrypto::secret\_to\_public,
+      e/7/4/extract\_and\_expand,
+      k/8/2/Hpke::key\_schedule,
+      t/9/1/Context::open,
+      s/10/2/HpkeCrypto::aead\_open} {
+    \node[dn] (r\k) at (\rx+\d*\ind, -\r*\row) {\t};
+  }
+  % Calls: from the parent down its left side, then to the child.
+  \foreach \p/\c in {a/b, b/c, c/u, c/d, c/p, c/e, b/k, a/s}
+    \draw[call] ($(l\p.south west)+(0.2,0)$) |- (l\c.west);
+  \foreach \p/\c in {a/b, b/c, c/m, m/u, m/d, m/p, m/e, b/k, a/t, t/s}
+    \draw[call] ($(r\p.south west)+(0.2,0)$) |- (r\c.west);
+  % Refinement theorems.
+  \foreach \k/\t in {
+      a/open\_base\_refines,
+      b/setup\_receiver\_refines,
+      c/decap\_refines,
+      k/key\_schedule\_base\_refines}
+    \draw[proved] (l\k.east) -- node[lem] {\t} (r\k.west);
+  % Calls that reach the same shared model.
+  \foreach \k/\t in {
+      d/{shared X25519},
+      p/{shared X25519 of the base point},
+      s/{shared AEAD}}
+    \draw[shared] (l\k.east) -- node[sl] {\t} (r\k.west);
+  \node[label, text=refc, anchor=south west] at (0, 0.45) {\textbf{reference $S$} (hpke-spec)};
+  \node[label, text=realc, anchor=south west] at (\rx, 0.45) {\textbf{implementation $I$} (hpke-rs)};
+  \node[label, text=ink!60, anchor=west] at (2*\ind, -9*\row) {below as in Figure 1};
+\end{tikzpicture}
+\end{document}

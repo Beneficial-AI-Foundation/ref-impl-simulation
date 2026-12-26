@@ -12,6 +12,7 @@ set_option linter.unusedVariables false
 set_option linter.style.whitespace false
 set_option linter.style.setOption false
 set_option linter.style.longLine false
+set_option linter.internalConstructors false
 
 /- You can set the `maxHeartbeats` value with the `-max-heartbeats` CLI option -/
 set_option maxHeartbeats 200000
@@ -20,22 +21,13 @@ set_option maxHeartbeats 200000
 set_option maxRecDepth 2048
 open curve25519_dalek
 
-/-- [core::ops::arith::{impl core::ops::arith::Rem<usize, usize> for &'_0 usize}::rem]:
-    Source: '/rustc/library/core/src/internal_macros.rs', lines 27:12-27:67
-    Name pattern: [core::ops::arith::{core::ops::arith::Rem<&'0 usize, usize, usize>}::rem]
-    Visibility: public -/
-@[rust_fun
-  "core::ops::arith::{core::ops::arith::Rem<&'0 usize, usize, usize>}::rem"]
-axiom Shared0Usize.Insts.CoreOpsArithRemUsizeUsize.rem
-  : Std.Usize → Std.Usize → Result Std.Usize
-
 /-- [core::iter::traits::iterator::Iterator::filter]:
-    Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 966:4-969:38
+    Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 957:4-960:38
     Name pattern: [core::iter::traits::iterator::Iterator::filter]
     Visibility: public -/
 @[trait_default, rust_fun "core::iter::traits::iterator::Iterator::filter"]
 axiom core.iter.traits.iterator.Iterator.filter.default
-  {Self : Type} {P : Type} {Clause0_Item : Type} (IteratorInst :
+  {Self : Type _} {P : Type _} {Clause0_Item : Type _} (IteratorInst :
   core.iter.traits.iterator.Iterator Self Clause0_Item)
   (opsfunctionFnMutPTupleSharedClause0_ItemBoolInst : core.ops.function.FnMut P
   Clause0_Item Bool) :
@@ -49,12 +41,21 @@ axiom core.iter.traits.iterator.Iterator.filter.default
   "core::iter::adapters::filter::{core::iter::traits::iterator::Iterator<core::iter::adapters::filter::Filter<@I, @P>, @Clause0_Item>}::next"]
 axiom
   core.iter.adapters.filter.Filter.Insts.CoreIterTraitsIteratorIterator.next
-  {I : Type} {P : Type} {Clause0_Item : Type} (traitsiteratorIteratorInst :
-  core.iter.traits.iterator.Iterator I Clause0_Item)
+  {I : Type _} {P : Type _} {Clause0_Item : Type _} (traitsiteratorIteratorInst
+  : core.iter.traits.iterator.Iterator I Clause0_Item)
   (opsfunctionFnMutPTupleShared0Clause0_ItemBoolInst : core.ops.function.FnMut
   P Clause0_Item Bool) :
   core.iter.adapters.filter.Filter I P → Result ((Option Clause0_Item) ×
     (core.iter.adapters.filter.Filter I P))
+
+/-- [core::ops::arith::{impl core::ops::arith::Rem<usize, usize> for &'_0 usize}::rem]:
+    Source: '/rustc/library/core/src/internal_macros.rs', lines 27:12-27:67; this code is generated from a macro invocation at: '/rustc/library/core/src/ops/arith.rs', lines 611:0-614:1
+    Name pattern: [core::ops::arith::{core::ops::arith::Rem<&'0 usize, usize, usize>}::rem]
+    Visibility: public -/
+@[rust_fun
+  "core::ops::arith::{core::ops::arith::Rem<&'0 usize, usize, usize>}::rem"]
+axiom Shared0Usize.Insts.CoreOpsArithRemUsizeUsize.rem
+  : Std.Usize → Std.Usize → Result Std.Usize
 
 /-- [subtle::{impl core::convert::From<subtle::Choice> for bool}::from]:
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 153:4-153:35
@@ -95,11 +96,11 @@ axiom subtle.Choice.Insts.CoreConvertFromU8.from
     Visibility: public -/
 @[rust_fun "subtle::{subtle::ConstantTimeEq<[@T]>}::ct_eq"]
 axiom Slice.Insts.SubtleConstantTimeEq.ct_eq
-  {T : Type} (ConstantTimeEqInst : subtle.ConstantTimeEq T) :
+  {T : Type _} (ConstantTimeEqInst : subtle.ConstantTimeEq T) :
   Slice T → Slice T → Result subtle.Choice
 
 /-- [subtle::{impl subtle::ConstantTimeEq for u8}::ct_eq]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 348:12-348:51
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 348:12-348:51; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 370:0-370:34
     Name pattern: [subtle::{subtle::ConstantTimeEq<u8>}::ct_eq]
     Visibility: public -/
 @[rust_fun "subtle::{subtle::ConstantTimeEq<u8>}::ct_eq"]
@@ -107,7 +108,7 @@ axiom U8.Insts.SubtleConstantTimeEq.ct_eq
   : Std.U8 → Std.U8 → Result subtle.Choice
 
 /-- [subtle::{impl subtle::ConstantTimeEq for u16}::ct_eq]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 348:12-348:51
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 348:12-348:51; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 371:0-371:37
     Name pattern: [subtle::{subtle::ConstantTimeEq<u16>}::ct_eq]
     Visibility: public -/
 @[rust_fun "subtle::{subtle::ConstantTimeEq<u16>}::ct_eq"]
@@ -121,7 +122,7 @@ axiom U16.Insts.SubtleConstantTimeEq.ct_eq
 @[trait_default, rust_fun
   "subtle::ConditionallySelectable::conditional_assign"]
 axiom subtle.ConditionallySelectable.conditional_assign.default
-  {Self : Type} (ConditionallySelectableInst : subtle.ConditionallySelectable
+  {Self : Type _} (ConditionallySelectableInst : subtle.ConditionallySelectable
   Self) :
   Self → Self → subtle.Choice → Result Self
 
@@ -131,12 +132,12 @@ axiom subtle.ConditionallySelectable.conditional_assign.default
     Visibility: public -/
 @[trait_default, rust_fun "subtle::ConditionallySelectable::conditional_swap"]
 axiom subtle.ConditionallySelectable.conditional_swap.default
-  {Self : Type} (ConditionallySelectableInst : subtle.ConditionallySelectable
+  {Self : Type _} (ConditionallySelectableInst : subtle.ConditionallySelectable
   Self) :
   Self → Self → subtle.Choice → Result (Self × Self)
 
 /-- [subtle::{impl subtle::ConditionallySelectable for u64}::conditional_select]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 513:12-513:77
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 513:12-513:77; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 544:0-544:47
     Name pattern: [subtle::{subtle::ConditionallySelectable<u64>}::conditional_select]
     Visibility: public -/
 @[rust_fun
@@ -145,7 +146,7 @@ axiom U64.Insts.SubtleConditionallySelectable.conditional_select
   : Std.U64 → Std.U64 → subtle.Choice → Result Std.U64
 
 /-- [subtle::{impl subtle::ConditionallySelectable for u64}::conditional_assign]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 521:12-521:74
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 521:12-521:74; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 544:0-544:47
     Name pattern: [subtle::{subtle::ConditionallySelectable<u64>}::conditional_assign]
     Visibility: public -/
 @[rust_fun
@@ -159,5 +160,6 @@ axiom U64.Insts.SubtleConditionallySelectable.conditional_assign
     Visibility: public -/
 @[rust_fun "zeroize::{zeroize::Zeroize<@Z>}::zeroize"]
 axiom zeroize.Zeroize.Blanket.zeroize
-  {Z : Type} (DefaultIsZeroesInst : zeroize.DefaultIsZeroes Z) : Z → Result Z
+  {Z : Type _} (DefaultIsZeroesInst : zeroize.DefaultIsZeroes Z) :
+  Z → Result Z
 

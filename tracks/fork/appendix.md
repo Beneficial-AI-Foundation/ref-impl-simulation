@@ -352,7 +352,7 @@ except `decompress_refines` and `compress_refines` of the two i686 builds, which
    and applies these lemmas to its own specs. So the four copies differ only in their
    statements.
 
-Copies of track D. Track D builds with Lean `v4.31.0` and this package with `v4.35.0`, so
+Copies of track D. Track D builds with Lean `v4.36.0` and this package with `v4.35.0`, so
 this package cannot import track D. Three proofs are copied, with changes. `geq_p_loop_spec`
 and its lemmas (`Field.lean`) come from `tracks/ristretto/lean/Sim/GeqP.lean`, with the
 fork's `Array.asNat` in place of the digit sums of `DalekSim`. `point_mul_loop_spec`,

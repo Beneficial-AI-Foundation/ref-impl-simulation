@@ -54,7 +54,8 @@ theorem ref_point_add (P Q : RefPt) : ristretto_ref.edwards.point_add P Q = ok (
   have hd : ((nD : Nat) : _root_.field.Fe) = dEd := rfl
   simp [ristretto_ref.edwards.point_add, ref_d, hd, field.fe_lit, field.fe_sub, field.fe_add,
     field.fe_mul, addExt]
-  exact ⟨rfl, rfl, rfl, rfl⟩
+  erw [bind_ok]
+  rfl
 
 /-- The sum of two represented points is represented by `addExt`. -/
 theorem addExt_rep {Q1 Q2 : ExtPt} {P1 P2 : Point dEd} (h1 : Rep Q1 P1) (h2 : Rep Q2 P2) :

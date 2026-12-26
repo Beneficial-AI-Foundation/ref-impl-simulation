@@ -13,7 +13,8 @@ This function performs element-wise addition of field element limbs.
 Source: "curve25519-dalek/src/backend/serial/u64/field.rs"
 
 Port note (ref-impl-simulation, Aeneas d119a474): one `grind` call in `add_assign_loop_spec`
-is replaced by explicit index bounds and `omega`.
+is replaced by explicit index bounds and `omega`. On Aeneas ab0f217, `step*` no longer closes
+the final goal of `add_assign_spec`, so the proof closes it with `omega`.
 -/
 
 open Aeneas Aeneas.Std Result Aeneas.Std.WP
@@ -85,6 +86,11 @@ theorem add_assign_spec (self _rhs : Array U64 5#usize)
       (∀ i < 5, result[i]!.val < 2 ^ 54) ⦄ := by
   unfold add_assign
   step*
+  refine ⟨fun i hi => result_post i hi (Nat.zero_le _), fun i hi => ?_⟩
+  have := ha i hi
+  have := hb i hi
+  rw [result_post i hi (Nat.zero_le _)]
+  omega
 
 end CoreOpsArithAddAssignSharedAFieldElement51
 end curve25519_dalek.backend.serial.u64.field.FieldElement51.Insts

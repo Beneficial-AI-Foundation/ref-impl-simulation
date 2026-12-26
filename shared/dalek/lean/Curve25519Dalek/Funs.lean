@@ -12,6 +12,7 @@ set_option linter.unusedVariables false
 set_option linter.style.whitespace false
 set_option linter.style.setOption false
 set_option linter.style.longLine false
+set_option linter.internalConstructors false
 
 /- You can set the `maxHeartbeats` value with the `-max-heartbeats` CLI option -/
 set_option maxHeartbeats 200000
@@ -25,7 +26,7 @@ noncomputable section
 namespace curve25519_dalek
 
 /-- Trait implementation: [core::default::{impl core::default::Default for bool}]
-    Source: '/rustc/library/core/src/default.rs', lines 154:8-154:33
+    Source: '/rustc/library/core/src/default.rs', lines 154:8-154:33; this code is generated from a macro invocation at: '/rustc/library/core/src/default.rs', lines 165:0-165:69
     Name pattern: [core::default::Default<bool>] -/
 @[reducible, rust_trait_impl "core::default::Default<bool>"]
 def Bool.Insts.CoreDefaultDefault : core.default.Default Bool := {
@@ -51,7 +52,7 @@ def subtle.Choice.Insts.CoreConvertFromU8 : core.convert.From subtle.Choice
 }
 
 /-- Trait implementation: [subtle::{impl subtle::ConstantTimeEq for u8}]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 346:8-346:36
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 346:8-346:36; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 370:0-370:34
     Name pattern: [subtle::ConstantTimeEq<u8>] -/
 @[reducible, rust_trait_impl "subtle::ConstantTimeEq<u8>"]
 def U8.Insts.SubtleConstantTimeEq : subtle.ConstantTimeEq Std.U8 := {
@@ -59,7 +60,7 @@ def U8.Insts.SubtleConstantTimeEq : subtle.ConstantTimeEq Std.U8 := {
 }
 
 /-- Trait implementation: [zeroize::{impl zeroize::DefaultIsZeroes for bool}]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.8.2/src/lib.rs', lines 309:10-309:40
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.8.2/src/lib.rs', lines 309:10-309:40; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.8.2/src/lib.rs', lines 314:0-319:1
     Name pattern: [zeroize::DefaultIsZeroes<bool>] -/
 @[reducible, rust_trait_impl "zeroize::DefaultIsZeroes<bool>"]
 def Bool.Insts.ZeroizeDefaultIsZeroes : zeroize.DefaultIsZeroes Bool := {
@@ -1155,7 +1156,7 @@ def edwards.EdwardsPoint.as_projective_niels
   ok { Y_plus_X := fe, Y_minus_X := fe1, Z := self.Z, T2d := fe3 }
 
 /-- [curve25519_dalek::window::{impl core::convert::From<&'a curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::window::LookupTable<curve25519_dalek::backend::serial::curve_models::ProjectiveNielsPoint>}::from]: loop 0:
-    Source: 'curve25519-dalek/src/window.rs', lines 102:16-139:26
+    Source: 'curve25519-dalek/src/window.rs', lines 134:0-140:1
     Visibility: public -/
 @[rust_loop]
 def
@@ -1182,7 +1183,7 @@ def
 partial_fixpoint
 
 /-- [curve25519_dalek::window::{impl core::convert::From<&'a curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::window::LookupTable<curve25519_dalek::backend::serial::curve_models::ProjectiveNielsPoint>}::from]:
-    Source: 'curve25519-dalek/src/window.rs', lines 100:12-106:13
+    Source: 'curve25519-dalek/src/window.rs', lines 100:12-106:13; this code is generated from a macro invocation at: 'curve25519-dalek/src/window.rs', lines 134:0-140:1
     Visibility: public -/
 def
   window.LookupTableProjectiveNielsPoint.Insts.CoreConvertFromSharedAEdwardsPoint.from
@@ -1197,11 +1198,11 @@ def
   ok points1
 
 /-- [curve25519_dalek::window::{curve25519_dalek::window::LookupTable<T>}::select]: loop 0:
-    Source: 'curve25519-dalek/src/window.rs', lines 65:16-138:20
+    Source: 'curve25519-dalek/src/window.rs', lines 134:0-140:1
     Visibility: public -/
 @[rust_loop]
 def window.LookupTable.select_loop
-  {T : Type} (subtleConditionallySelectableInst :
+  {T : Type _} (subtleConditionallySelectableInst :
   subtle.ConditionallySelectable T) (iter : core.ops.range.Range Std.Usize)
   (self : window.LookupTable T) (xabs : Std.I16) (t : T) :
   Result T
@@ -1222,10 +1223,10 @@ def window.LookupTable.select_loop
 partial_fixpoint
 
 /-- [curve25519_dalek::window::{curve25519_dalek::window::LookupTable<T>}::select]:
-    Source: 'curve25519-dalek/src/window.rs', lines 55:12-78:13
+    Source: 'curve25519-dalek/src/window.rs', lines 55:12-78:13; this code is generated from a macro invocation at: 'curve25519-dalek/src/window.rs', lines 134:0-140:1
     Visibility: public -/
 def window.LookupTable.select
-  {T : Type} (traitsIdentityInst : traits.Identity T)
+  {T : Type _} (traitsIdentityInst : traits.Identity T)
   (subtleConditionallySelectableInst : subtle.ConditionallySelectable T)
   (coremarkerCopyInst : core.marker.Copy T) (coreopsarithNegInst :
   core.ops.arith.Neg T T) (self : window.LookupTable T) (x : Std.I8) :
@@ -2331,10 +2332,10 @@ def edwards.EdwardsPoint.mul_by_pow_2
   let cp ← backend.serial.curve_models.ProjectivePoint.double s1
   backend.serial.curve_models.CompletedPoint.as_extended cp
 
-/-- [curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{impl core::ops::function::FnMut<(&'_0 usize,), bool> for curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{closure#1}}::call_mut]:
-    Source: 'curve25519-dalek/src/edwards.rs', lines 1164:43-1164:57 -/
+/-- [curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{impl core::ops::function::FnMut<(&'_2 usize,), bool> for curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{closure#1}<'_0, '_1>}::call_mut]:
+    Source: 'curve25519-dalek/src/edwards.rs', lines 1164:43-1164:57; this code is generated from a macro invocation at: 'curve25519-dalek/src/edwards.rs', lines 1208:8-1214:9 -/
 def
-  edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure_1.Insts.CoreOpsFunctionFnMutTupleShared0UsizeBool.call_mut
+  edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure_1.Insts.CoreOpsFunctionFnMutTupleShared2UsizeBool.call_mut
   (c :
   edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure_1)
   (tupled_args : Std.Usize) :
@@ -2343,52 +2344,52 @@ def
   := do
   let i ←
     Shared0Usize.Insts.CoreOpsArithRemUsizeUsize.rem tupled_args 2#usize
-  ok (i = 0#usize, c)
+  ok (i = 0#usize, ())
 
-/-- [curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{impl core::ops::function::FnOnce<(&'_0 usize,), bool> for curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{closure#1}}::call_once]:
-    Source: 'curve25519-dalek/src/edwards.rs', lines 1164:43-1164:57 -/
+/-- [curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{impl core::ops::function::FnOnce<(&'_2 usize,), bool> for curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{closure#1}<'_0, '_1>}::call_once]:
+    Source: 'curve25519-dalek/src/edwards.rs', lines 1164:43-1164:57; this code is generated from a macro invocation at: 'curve25519-dalek/src/edwards.rs', lines 1208:8-1214:9 -/
 def
-  edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared0UsizeBool.call_once
+  edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared2UsizeBool.call_once
   (c :
   edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure_1)
   (i : Std.Usize) :
   Result Bool
   := do
   let (b, _) ←
-    edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure_1.Insts.CoreOpsFunctionFnMutTupleShared0UsizeBool.call_mut
-      c i
+    edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure_1.Insts.CoreOpsFunctionFnMutTupleShared2UsizeBool.call_mut
+      () i
   ok b
 
-/-- Trait implementation: [curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{impl core::ops::function::FnOnce<(&'_0 usize,), bool> for curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{closure#1}}]
-    Source: 'curve25519-dalek/src/edwards.rs', lines 1164:43-1164:57 -/
+/-- Trait implementation: [curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{impl core::ops::function::FnOnce<(&'_2 usize,), bool> for curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{closure#1}<'_0, '_1>}]
+    Source: 'curve25519-dalek/src/edwards.rs', lines 1164:43-1164:57; this code is generated from a macro invocation at: 'curve25519-dalek/src/edwards.rs', lines 1208:8-1214:9 -/
 @[reducible]
 def
-  edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared0UsizeBool
+  edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared2UsizeBool
   : core.ops.function.FnOnce
   edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure_1
   Std.Usize Bool := {
   call_once :=
-    edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared0UsizeBool.call_once
+    edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared2UsizeBool.call_once
 }
 
-/-- Trait implementation: [curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{impl core::ops::function::FnMut<(&'_0 usize,), bool> for curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{closure#1}}]
-    Source: 'curve25519-dalek/src/edwards.rs', lines 1164:43-1164:57 -/
+/-- Trait implementation: [curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{impl core::ops::function::FnMut<(&'_2 usize,), bool> for curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{closure#1}<'_0, '_1>}]
+    Source: 'curve25519-dalek/src/edwards.rs', lines 1164:43-1164:57; this code is generated from a macro invocation at: 'curve25519-dalek/src/edwards.rs', lines 1208:8-1214:9 -/
 @[reducible]
 def
-  edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure_1.Insts.CoreOpsFunctionFnMutTupleShared0UsizeBool
+  edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure_1.Insts.CoreOpsFunctionFnMutTupleShared2UsizeBool
   : core.ops.function.FnMut
   edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure_1
   Std.Usize Bool := {
   FnOnceInst :=
-    edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared0UsizeBool
+    edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared2UsizeBool
   call_mut :=
-    edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure_1.Insts.CoreOpsFunctionFnMutTupleShared0UsizeBool.call_mut
+    edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure_1.Insts.CoreOpsFunctionFnMutTupleShared2UsizeBool.call_mut
 }
 
-/-- [curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{impl core::ops::function::FnMut<(&'_0 usize,), bool> for curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{closure}}::call_mut]:
-    Source: 'curve25519-dalek/src/edwards.rs', lines 1158:43-1158:57 -/
+/-- [curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{impl core::ops::function::FnMut<(&'_2 usize,), bool> for curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{closure}<'_0, '_1>}::call_mut]:
+    Source: 'curve25519-dalek/src/edwards.rs', lines 1158:43-1158:57; this code is generated from a macro invocation at: 'curve25519-dalek/src/edwards.rs', lines 1208:8-1214:9 -/
 def
-  edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure.Insts.CoreOpsFunctionFnMutTupleShared0UsizeBool.call_mut
+  edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure.Insts.CoreOpsFunctionFnMutTupleShared2UsizeBool.call_mut
   (c :
   edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure)
   (tupled_args : Std.Usize) :
@@ -2397,50 +2398,50 @@ def
   := do
   let i ←
     Shared0Usize.Insts.CoreOpsArithRemUsizeUsize.rem tupled_args 2#usize
-  ok (i = 1#usize, c)
+  ok (i = 1#usize, ())
 
-/-- [curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{impl core::ops::function::FnOnce<(&'_0 usize,), bool> for curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{closure}}::call_once]:
-    Source: 'curve25519-dalek/src/edwards.rs', lines 1158:43-1158:57 -/
+/-- [curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{impl core::ops::function::FnOnce<(&'_2 usize,), bool> for curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{closure}<'_0, '_1>}::call_once]:
+    Source: 'curve25519-dalek/src/edwards.rs', lines 1158:43-1158:57; this code is generated from a macro invocation at: 'curve25519-dalek/src/edwards.rs', lines 1208:8-1214:9 -/
 def
-  edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure.Insts.CoreOpsFunctionFnOnceTupleShared0UsizeBool.call_once
+  edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure.Insts.CoreOpsFunctionFnOnceTupleShared2UsizeBool.call_once
   (c :
   edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure)
   (i : Std.Usize) :
   Result Bool
   := do
   let (b, _) ←
-    edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure.Insts.CoreOpsFunctionFnMutTupleShared0UsizeBool.call_mut
-      c i
+    edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure.Insts.CoreOpsFunctionFnMutTupleShared2UsizeBool.call_mut
+      () i
   ok b
 
-/-- Trait implementation: [curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{impl core::ops::function::FnOnce<(&'_0 usize,), bool> for curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{closure}}]
-    Source: 'curve25519-dalek/src/edwards.rs', lines 1158:43-1158:57 -/
+/-- Trait implementation: [curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{impl core::ops::function::FnOnce<(&'_2 usize,), bool> for curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{closure}<'_0, '_1>}]
+    Source: 'curve25519-dalek/src/edwards.rs', lines 1158:43-1158:57; this code is generated from a macro invocation at: 'curve25519-dalek/src/edwards.rs', lines 1208:8-1214:9 -/
 @[reducible]
 def
-  edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure.Insts.CoreOpsFunctionFnOnceTupleShared0UsizeBool
+  edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure.Insts.CoreOpsFunctionFnOnceTupleShared2UsizeBool
   : core.ops.function.FnOnce
   edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure
   Std.Usize Bool := {
   call_once :=
-    edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure.Insts.CoreOpsFunctionFnOnceTupleShared0UsizeBool.call_once
+    edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure.Insts.CoreOpsFunctionFnOnceTupleShared2UsizeBool.call_once
 }
 
-/-- Trait implementation: [curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{impl core::ops::function::FnMut<(&'_0 usize,), bool> for curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{closure}}]
-    Source: 'curve25519-dalek/src/edwards.rs', lines 1158:43-1158:57 -/
+/-- Trait implementation: [curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{impl core::ops::function::FnMut<(&'_2 usize,), bool> for curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base::{closure}<'_0, '_1>}]
+    Source: 'curve25519-dalek/src/edwards.rs', lines 1158:43-1158:57; this code is generated from a macro invocation at: 'curve25519-dalek/src/edwards.rs', lines 1208:8-1214:9 -/
 @[reducible]
 def
-  edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure.Insts.CoreOpsFunctionFnMutTupleShared0UsizeBool
+  edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure.Insts.CoreOpsFunctionFnMutTupleShared2UsizeBool
   : core.ops.function.FnMut
   edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure
   Std.Usize Bool := {
   FnOnceInst :=
-    edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure.Insts.CoreOpsFunctionFnOnceTupleShared0UsizeBool
+    edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure.Insts.CoreOpsFunctionFnOnceTupleShared2UsizeBool
   call_mut :=
-    edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure.Insts.CoreOpsFunctionFnMutTupleShared0UsizeBool.call_mut
+    edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure.Insts.CoreOpsFunctionFnMutTupleShared2UsizeBool.call_mut
 }
 
 /-- [curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base]: loop 0:
-    Source: 'curve25519-dalek/src/edwards.rs', lines 1158:16-1160:17
+    Source: 'curve25519-dalek/src/edwards.rs', lines 1208:8-1214:9
     Visibility: public -/
 @[rust_loop]
 def
@@ -2456,7 +2457,7 @@ def
   let (o, iter1) ←
     core.iter.adapters.filter.Filter.Insts.CoreIterTraitsIteratorIterator.next
       (core.iter.traits.iterator.IteratorRange core.iter.range.StepUsize)
-      edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure.Insts.CoreOpsFunctionFnMutTupleShared0UsizeBool
+      edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure.Insts.CoreOpsFunctionFnMutTupleShared2UsizeBool
       iter
   match o with
   | none => ok P
@@ -2480,7 +2481,7 @@ def
 partial_fixpoint
 
 /-- [curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base]: loop 1:
-    Source: 'curve25519-dalek/src/edwards.rs', lines 1164:16-1166:17
+    Source: 'curve25519-dalek/src/edwards.rs', lines 1208:8-1214:9
     Visibility: public -/
 @[rust_loop]
 def
@@ -2496,7 +2497,7 @@ def
   let (o, iter1) ←
     core.iter.adapters.filter.Filter.Insts.CoreIterTraitsIteratorIterator.next
       (core.iter.traits.iterator.IteratorRange core.iter.range.StepUsize)
-      edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure_1.Insts.CoreOpsFunctionFnMutTupleShared0UsizeBool
+      edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure_1.Insts.CoreOpsFunctionFnMutTupleShared2UsizeBool
       iter
   match o with
   | none => ok P
@@ -2520,7 +2521,7 @@ def
 partial_fixpoint
 
 /-- [curve25519_dalek::edwards::{impl curve25519_dalek::traits::BasepointTable<curve25519_dalek::edwards::EdwardsPoint> for curve25519_dalek::edwards::EdwardsBasepointTable}::mul_base]:
-    Source: 'curve25519-dalek/src/edwards.rs', lines 1152:12-1169:13
+    Source: 'curve25519-dalek/src/edwards.rs', lines 1152:12-1169:13; this code is generated from a macro invocation at: 'curve25519-dalek/src/edwards.rs', lines 1208:8-1214:9
     Visibility: public -/
 def
   edwards.EdwardsBasepointTable.Insts.Curve25519_dalekTraitsBasepointTableEdwardsPoint.mul_base
@@ -2532,7 +2533,7 @@ def
   let iter ←
     core.iter.traits.iterator.Iterator.filter.default
       (core.iter.traits.iterator.IteratorRange core.iter.range.StepUsize)
-      edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure.Insts.CoreOpsFunctionFnMutTupleShared0UsizeBool
+      edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure.Insts.CoreOpsFunctionFnMutTupleShared2UsizeBool
       { start := 0#usize, «end» := 64#usize } ()
   let P1 ←
     edwards.EdwardsBasepointTable.Insts.Curve25519_dalekTraitsBasepointTableEdwardsPoint.mul_base_loop0
@@ -2541,13 +2542,13 @@ def
   let iter1 ←
     core.iter.traits.iterator.Iterator.filter.default
       (core.iter.traits.iterator.IteratorRange core.iter.range.StepUsize)
-      edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure_1.Insts.CoreOpsFunctionFnMutTupleShared0UsizeBool
+      edwards.BasepointTableEdwardsBasepointTableEdwardsPoint.mul_base.closure_1.Insts.CoreOpsFunctionFnMutTupleShared2UsizeBool
       { start := 0#usize, «end» := 64#usize } ()
   edwards.EdwardsBasepointTable.Insts.Curve25519_dalekTraitsBasepointTableEdwardsPoint.mul_base_loop1
     iter1 a self P2
 
 /-- [curve25519_dalek::edwards::{impl core::ops::arith::Mul<&'b curve25519_dalek::scalar::Scalar, curve25519_dalek::edwards::EdwardsPoint> for &'a curve25519_dalek::edwards::EdwardsBasepointTable}::mul]:
-    Source: 'curve25519-dalek/src/edwards.rs', lines 1177:12-1180:13
+    Source: 'curve25519-dalek/src/edwards.rs', lines 1177:12-1180:13; this code is generated from a macro invocation at: 'curve25519-dalek/src/edwards.rs', lines 1208:8-1214:9
     Visibility: public -/
 def
   SharedAEdwardsBasepointTable.Insts.CoreOpsArithMulSharedBScalarEdwardsPoint.mul
@@ -2558,7 +2559,7 @@ def
     self scalar
 
 /-- [curve25519_dalek::edwards::{impl core::ops::arith::Mul<&'a curve25519_dalek::edwards::EdwardsBasepointTable, curve25519_dalek::edwards::EdwardsPoint> for &'b curve25519_dalek::scalar::Scalar}::mul]:
-    Source: 'curve25519-dalek/src/edwards.rs', lines 1188:12-1190:13
+    Source: 'curve25519-dalek/src/edwards.rs', lines 1188:12-1190:13; this code is generated from a macro invocation at: 'curve25519-dalek/src/edwards.rs', lines 1208:8-1214:9
     Visibility: public -/
 def
   SharedBScalar.Insts.CoreOpsArithMulSharedAEdwardsBasepointTableEdwardsPoint.mul
@@ -2856,7 +2857,7 @@ def IdentityMontgomeryProjectivePoint.identity
   ok { U := fe, W := fe1 }
 
 /-- [curve25519_dalek::montgomery::{impl core::ops::arith::Mul<&'_0 curve25519_dalek::scalar::Scalar, curve25519_dalek::montgomery::MontgomeryPoint> for &'_1 curve25519_dalek::montgomery::MontgomeryPoint}::mul]: loop 0:
-    Source: 'curve25519-dalek/src/montgomery.rs', lines 429:14-434:56
+    Source: 'curve25519-dalek/src/montgomery.rs', lines 429:8-443:9
     Visibility: public -/
 @[rust_loop]
 def
@@ -2925,7 +2926,7 @@ def
     point self
 
 /-- [curve25519_dalek::montgomery::{impl core::ops::arith::Mul<curve25519_dalek::montgomery::MontgomeryPoint, curve25519_dalek::montgomery::MontgomeryPoint> for curve25519_dalek::scalar::Scalar}::mul]:
-    Source: 'curve25519-dalek/src/macros.rs', lines 107:12-109:13
+    Source: 'curve25519-dalek/src/macros.rs', lines 107:12-109:13; this code is generated from a macro invocation at: 'curve25519-dalek/src/montgomery.rs', lines 399:0-403:1
     Visibility: public -/
 def scalar.Scalar.Insts.CoreOpsArithMulMontgomeryPointMontgomeryPoint.mul
   (self : scalar.Scalar) (rhs : montgomery.MontgomeryPoint) :

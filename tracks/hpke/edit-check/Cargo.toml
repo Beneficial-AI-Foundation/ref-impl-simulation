@@ -1,0 +1,16 @@
+[package]
+name = "hpke-edit-check"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Differential tests: hpke-rs at e1a4b12d against the edited copy in real-work"
+
+# Not part of any other workspace.
+[workspace]
+members = [".", "orig"]
+
+[dev-dependencies]
+orig = { package = "hpke-rs-orig", path = "orig", features = ["hazmat", "std"] }
+edit = { package = "hpke-rs", path = "../real-work", features = ["hazmat", "std"] }
+hpke-rs-crypto = { path = "../real-work/traits", features = ["std"] }
+hpke-rs-rust-crypto = { path = "../real-work/rust_crypto_provider" }

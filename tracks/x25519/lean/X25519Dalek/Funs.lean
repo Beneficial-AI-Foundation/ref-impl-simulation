@@ -12,6 +12,7 @@ set_option linter.unusedVariables false
 set_option linter.style.whitespace false
 set_option linter.style.setOption false
 set_option linter.style.longLine false
+set_option linter.internalConstructors false
 
 /- You can set the `maxHeartbeats` value with the `-max-heartbeats` CLI option -/
 set_option maxHeartbeats 200000
@@ -95,8 +96,8 @@ def Bool.Insts.CoreConvertFromChoice : core.convert.From Bool subtle.Choice
 @[rust_fun
   "curve25519_dalek::traits::{curve25519_dalek::traits::IsIdentity<@T>}::is_identity"]
 def curve25519_dalek.traits.IsIdentity.Blanket.is_identity
-  {T : Type} (subtleConstantTimeEqInst : subtle.ConstantTimeEq T) (IdentityInst
-  : curve25519_dalek.traits.Identity T) (self : T) :
+  {T : Type _} (subtleConstantTimeEqInst : subtle.ConstantTimeEq T)
+  (IdentityInst : curve25519_dalek.traits.Identity T) (self : T) :
   Result Bool
   := do
   let t ← IdentityInst.identity

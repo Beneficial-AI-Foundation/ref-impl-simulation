@@ -76,10 +76,10 @@ def decY (S I : _root_.field.Fe) : _root_.field.Fe := (1 - S ^ 2) * (I * (I * (1
 theorem abs_of_select (x xn r : FE) (c : subtle.Choice)
     (hc : c.val = 1#u8 ↔ (toZ x).val % 2 = 1) (hxn : toZ xn = - toZ x)
     (hr : r = if c.val = 1#u8 then xn else x) : toZ r = absZ (toZ x) := by
-  rw [hr]; unfold absZ negP
+  rw [hr]; unfold absZ
   by_cases h : c.val = 1#u8
-  · rw [if_pos h, hxn, if_pos (hc.mp h)]
-  · rw [if_neg h, if_neg (fun h' => h (hc.mpr h'))]
+  · rw [if_pos h, hxn, if_pos (show negP (toZ x) from hc.mp h)]
+  · rw [if_neg h, if_neg (show ¬ negP (toZ x) from fun h' => h (hc.mpr h'))]
 
 /-- If the limbs of `s` are below `2 ^ 51`, `step_2 s` returns without failure. With `S = toZ s`
 and `(ws, I)` the result of the reference `sqrt_ratio_m1 1 (decV S (1 + S²)²)`: the first

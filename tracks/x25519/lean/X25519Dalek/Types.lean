@@ -11,6 +11,7 @@ set_option linter.unusedVariables false
 set_option linter.style.whitespace false
 set_option linter.style.setOption false
 set_option linter.style.longLine false
+set_option linter.internalConstructors false
 
 /- You can set the `maxHeartbeats` value with the `-max-heartbeats` CLI option -/
 set_option maxHeartbeats 200000
@@ -32,7 +33,7 @@ def curve25519_dalek.montgomery.MontgomeryPoint := Array Std.U8 32#usize
     Name pattern: [subtle::ConstantTimeEq]
     Visibility: public -/
 @[rust_trait "subtle::ConstantTimeEq"]
-structure subtle.ConstantTimeEq (Self : Type) where
+structure subtle.ConstantTimeEq (Self : Type _) where
   ct_eq : Self → Self → Result subtle.Choice
 
 /-- Trait declaration: [curve25519_dalek::traits::Identity]
@@ -40,7 +41,7 @@ structure subtle.ConstantTimeEq (Self : Type) where
     Name pattern: [curve25519_dalek::traits::Identity]
     Visibility: public -/
 @[rust_trait "curve25519_dalek::traits::Identity"]
-structure curve25519_dalek.traits.Identity (Self : Type) where
+structure curve25519_dalek.traits.Identity (Self : Type _) where
   identity : Result Self
 
 /-- [x25519_dalek::x25519::PublicKey]

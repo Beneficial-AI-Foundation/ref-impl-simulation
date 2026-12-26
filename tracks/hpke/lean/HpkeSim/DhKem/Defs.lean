@@ -6,8 +6,8 @@ Authors: Beneficial AI Foundation
 
 module
 
-public import Sim.KeySchedule.SpecDefs
-public import Sim.Provider
+public import HpkeSim.KeySchedule.SpecDefs
+public import HpkeSim.Provider
 
 /-!
 # DHKEM: definitions

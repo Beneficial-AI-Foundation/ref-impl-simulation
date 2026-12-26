@@ -11,6 +11,9 @@ import Curve25519Dalek.Auxiliary
 seven operations per limb. `carry_block` is that block. Its spec lets the two carry stages
 (`carry_prop_stage` in `Pow2K.lean`, `mul_carry_prop_stage` in `Mul.lean`) step over a block
 with one call, so that each proof stays within the default heartbeats.
+
+On Aeneas ab0f217, `step*` closes the bound goal of the carry itself, so the proof has one
+bullet less.
 -/
 
 open Aeneas Aeneas.Std Result Aeneas.Std.WP
@@ -56,8 +59,6 @@ theorem carry_block_spec (a : Array U64 5#usize) (k : Usize) (cprev cnext : U128
       ∀ j, j ≠ k.val → r.1[j]! = a[j]! ⦄ := by
   unfold carry_block
   step*
-  · rw [carry_cast cprev s s1 s2 hp s_post s1_post s2_post]
-    scalar_tac
   · refine ⟨?_, ?_, ?_⟩
     · rw [c_post, carry_cast cprev s s1 s2 hp s_post s1_post s2_post]
     · rw [a'_post, Array.getElem!_Nat_set_eq _ _ _ _ ⟨rfl, by simp [hk]⟩]

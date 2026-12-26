@@ -6,9 +6,9 @@ Authors: Beneficial AI Foundation
 
 module
 
-public import Sim.Kdf.Proofs
-public import Sim.KeySchedule.Defs
-public import Sim.Rel
+public import HpkeSim.Kdf.Proofs
+public import HpkeSim.KeySchedule.Defs
+public import HpkeSim.Rel
 import all Aeneas.Std.String
 
 /-!
@@ -16,7 +16,7 @@ import all Aeneas.Std.String
 
 Closed forms of the helper functions of the base-mode key schedule (RFC 9180 §5.1) on both
 sides: the suite id, the key schedule context, the labels and the lengths.
-`Sim/KeySchedule/Proofs.lean` uses them for `Ref.KeySchedule` and `Real.Hpke.key_schedule`.
+`HpkeSim/KeySchedule/Proofs.lean` uses them for `Ref.KeySchedule` and `Real.Hpke.key_schedule`.
 -/
 
 @[expose] public section

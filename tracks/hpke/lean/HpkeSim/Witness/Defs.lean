@@ -6,13 +6,13 @@ Authors: Beneficial AI Foundation
 
 module
 
-public import Sim.KeySchedule.SpecDefs
-public import Sim.Provider
+public import HpkeSim.KeySchedule.SpecDefs
+public import HpkeSim.Provider
 
 /-!
 # Witness provider: definitions
 
-The witness provider and the inputs that the statements of `Sim/Witness/Proofs.lean` use. This
+The witness provider and the inputs that the statements of `HpkeSim/Witness/Proofs.lean` use. This
 module proves nothing, so a `lake comparator` challenge can import it.
 -/
 
@@ -56,35 +56,35 @@ def pkModel (sk : Slice U8) : core.result.Result (alloc.vec.Vec U8) error.Error 
   if hs : sk.val.length = 32 then .Ok (vec32 (Shared.x25519 ⟨sk.val, hs⟩ Shared.x25519Base))
   else .Err .KemInvalidSecretKey
 
-/-- AES-128-GCM seal with the shared model. It returns an error when the model returns `none`
-or the ciphertext is longer than `Usize.max`. The other algorithms return the error
-`UnknownAeadAlgorithm`. -/
+/-- AEAD seal with the shared model, for AES-128-GCM, AES-256-GCM and ChaCha20-Poly1305. It
+returns an error when the model returns `none` or the ciphertext is longer than `Usize.max`.
+The export-only AEAD returns the error `UnknownAeadAlgorithm`. -/
 def sealModel (a : types.AeadAlgorithm) (key nonce aad pt : Slice U8) :
     core.result.Result (alloc.vec.Vec U8) error.Error :=
-  match a with
-  | .Aes128Gcm =>
-    match Shared.aeadSeal .aes128gcm key.val nonce.val aad.val pt.val with
+  match realAead a with
+  | .seal m =>
+    match Shared.aeadSeal m key.val nonce.val aad.val pt.val with
     | some c => if h : c.val.length ≤ Usize.max then .Ok (alloc.vec.Vec.from c.val h)
                 else .Err .AeadInvalidCiphertext
     | none => .Err .AeadInvalidNonce
-  | _ => .Err .UnknownAeadAlgorithm
+  | .exportOnly => .Err .UnknownAeadAlgorithm
 
-/-- AES-128-GCM open with the shared model. It returns an error when the model returns `none`
-or the plaintext is longer than `Usize.max`. The other algorithms return the error
-`UnknownAeadAlgorithm`. -/
+/-- AEAD open with the shared model, for AES-128-GCM, AES-256-GCM and ChaCha20-Poly1305. It
+returns an error when the model returns `none` or the plaintext is longer than `Usize.max`.
+The export-only AEAD returns the error `UnknownAeadAlgorithm`. -/
 def openModel (a : types.AeadAlgorithm) (key nonce aad ct : Slice U8) :
     core.result.Result (alloc.vec.Vec U8) error.Error :=
-  match a with
-  | .Aes128Gcm =>
-    match Shared.aeadOpen .aes128gcm key.val nonce.val aad.val ct.val with
+  match realAead a with
+  | .seal m =>
+    match Shared.aeadOpen m key.val nonce.val aad.val ct.val with
     | some p => if h : p.val.length ≤ Usize.max then .Ok (alloc.vec.Vec.from p.val h)
                 else .Err .AeadOpenError
     | none => .Err .AeadOpenError
-  | _ => .Err .UnknownAeadAlgorithm
+  | .exportOnly => .Err .UnknownAeadAlgorithm
 
 /-- A provider built on the shared models.
 
-* Its HKDF, X25519 and AES-128-GCM are the shared models.
+* Its HKDF, X25519 and the three AEADs are the shared models.
 * Its key, nonce and digest lengths are the RFC 9180 values.
 * Its `prng` returns `ok`.
 * Its generator yields `rand` when `|rand| ≤ Usize.max`.
@@ -133,5 +133,20 @@ def self0 : Real.Hpke Unit Unit Unit Unit :=
 def emptyS : Slice U8 := (Std.Array.empty U8).to_slice
 
 def emptyR : Ref.hacspec_lib.Seq U8 := ⟨alloc.vec.Vec.new U8⟩
+
+/-- The suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-256-GCM in base mode, the suite of
+libsignal. -/
+def self256 : Real.Hpke Unit Unit Unit Unit :=
+  { mode := .Base, kem_id := .DhKem25519, kdf_id := .HkdfSha256, aead_id := .Aes256Gcm, prng := () }
+
+/-- A 32-byte X25519 key: the base point. -/
+def key32 : alloc.vec.Vec U8 := vec32 Shared.x25519Base
+
+/-- The same 32 bytes as a reference byte sequence. -/
+def rkey32 : Ref.hacspec_lib.Seq U8 := ⟨key32⟩
+
+/-- 32 zero bytes as a reference byte sequence, the randomness of `inst`. -/
+def rzero32 : Ref.hacspec_lib.Seq U8 :=
+  ⟨alloc.vec.Vec.from (List.replicate 32 0#u8) (by simp; scalar_tac)⟩
 
 end Sim.Witness

@@ -167,10 +167,10 @@ theorem sqrt_ratio_i_refines (u v : FE) (hu : Bnd 54 u) (hv : Bnd 54 v) :
     · rw [hr1, if_neg (fun h => hc ((hsel _ _).mp h)), hR,
         if_neg (fun h => hc ((or_congr e2 e3).mpr h))]
   have hr2z : toZ r2 = absZ (toZ r1) := by
-    rw [hr2]; unfold absZ negP
+    rw [hr2]; unfold absZ
     by_cases hn : cn.val = 1#u8
-    · rw [if_pos hn, hrn, if_pos (hcn.mp hn)]
-    · rw [if_neg hn, if_neg (fun h => hn (hcn.mpr h))]
+    · rw [if_pos hn, hrn, if_pos (show negP (toZ r1) from hcn.mp hn)]
+    · rw [if_neg hn, if_neg (show ¬ negP (toZ r1) from fun h => hn (hcn.mpr h))]
   refine ⟨_, by rw [ref_sqrt_ratio_eq, hr2z, hr1z], ?_, ?_⟩
   · rw [hsel, e1, e2]; simp
   · show Bnd 52 r2

@@ -2,9 +2,10 @@ import VersoManual
 import RefImplSite.Card
 import RefImplSite.Heading
 import RefImplSite.X25519
+import RefImplSite.Hpke
 
-/-! The root of the site. Its text is the method post. The X25519 chapter follows, then one
-placeholder chapter for each other track. -/
+/-! The root of the site. Its text is the method post. The X25519 and HPKE chapters follow,
+then one placeholder chapter for each other track. -/
 
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
@@ -78,7 +79,10 @@ applies the method in five tracks. Three of them prove full refinement of public
 of curve25519-dalek and x25519-dalek, one of them for the versions in libsignal. The
 chapter {ref "x25519"}[X25519] gives the X25519 proof in detail. Its subchapter
 {ref "rfc7748"}[RFC 7748 and the Lean proofs] puts each part of RFC 7748 next to its Lean
-code.
+code. The chapter {ref "hpke"}[HPKE] gives the HPKE proof: single-shot `seal` and `open` in
+base mode, under premises on the crypto provider. Its subchapter
+{ref "rfc9180"}[RFC 9180 and the Lean proofs] puts each step of RFC 9180 on this path next to
+its Lean code.
 
 ![The setting](figures/fig1-setting.svg)
 
@@ -276,7 +280,7 @@ The proofs contain no `sorry`. No hand-written proof raises the heartbeat limit.
   * [hacspec](https://github.com/Beneficial-AI-Foundation/hpke-spec/tree/50f1ca614fbf54f9625633ea2bad2c44c841548b), behind a shim
   * [hpke-rs e1a4b12d](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82)
   * full, with premises: single-shot `seal` and `open` in base mode, with
-    DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and three AEADs, on 32-byte keys
+    DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and three AEADs, for keys of every length
 * * [RFC 9496](https://www.rfc-editor.org/rfc/rfc9496) (ristretto255)
   * [hacspec](https://github.com/hacspec/specs/blob/c511110d6f4bb4628da193a2c8e44c928d9555b8/ristretto/src/ristretto.rs), ported to plain Rust
   * [curve25519-dalek 4.2.0](https://crates.io/crates/curve25519-dalek/4.2.0), a copy
@@ -314,10 +318,12 @@ The track READMEs give the sources, the exact theorems and the trusted base of e
 [ristretto255](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/ristretto/README.md)
 and the
 [fork track](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/fork/README.md).
-The chapter {ref "x25519"}[X25519] covers track B. The other tracks do not have a chapter
-yet.
+The chapter {ref "x25519"}[X25519] covers track B, and the chapter {ref "hpke"}[HPKE]
+covers track C. The other tracks do not have a chapter yet.
 
 {include 0 RefImplSite.X25519}
+
+{include 0 RefImplSite.Hpke}
 
 # Todo: ChaCha20
 %%%
@@ -327,15 +333,6 @@ file := "chacha20"
 
 Track A, [RFC 8439](https://www.rfc-editor.org/rfc/rfc8439). See the
 [track README](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/chacha20poly1305/README.md).
-
-# Todo: HPKE
-%%%
-tag := "hpke"
-file := "hpke"
-%%%
-
-Track C, [RFC 9180](https://www.rfc-editor.org/rfc/rfc9180). See the
-[track README](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/hpke/README.md).
 
 # Todo: ristretto255
 %%%

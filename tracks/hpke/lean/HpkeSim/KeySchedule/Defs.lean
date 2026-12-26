@@ -6,7 +6,7 @@ Authors: Beneficial AI Foundation
 
 module
 
-public import Sim.Kdf.Defs
+public import HpkeSim.Kdf.Defs
 
 /-!
 # Key schedule: definitions

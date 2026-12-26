@@ -1,0 +1,75 @@
+\documentclass[border=8pt]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}[
+    n/.style={draw, thick, rounded corners=2pt, inner sep=3pt, anchor=west,
+      font=\scriptsize\ttfamily, minimum height=0.46cm},
+    rn/.style={n, draw=refc, fill=refc!8},
+    dn/.style={n, draw=realc, fill=realc!8},
+    call/.style={thick, ink!45},
+    lem/.style={label, text=proofc, fill=paper, inner sep=1pt, font=\scriptsize\ttfamily},
+    shared/.style={<->, thick, trustc},
+    sl/.style={label, text=trustc, fill=paper, inner sep=1pt}]
+  % One row is 0.62cm. One level of the call tree is 0.5cm.
+  \def\row{0.62}
+  \def\ind{0.5}
+  \def\rx{9.6}
+  % Reference: name/row/depth/text.
+  \foreach \k/\r/\d/\t in {
+      a/0/0/HpkeSeal,
+      b/1/1/SetupBaseS,
+      c/2/2/Encap,
+      q/4/3/GenerateKeyPair,
+      p/5/4/DeriveKeyPair,
+      d/6/3/DH,
+      e/7/3/ExtractAndExpand,
+      k/8/2/KeySchedule,
+      x/10/3/{LabeledExtract, 2 times},
+      v/11/3/LabeledExtract,
+      y/12/3/{LabeledExpand, 3 times},
+      s/14/1/AeadSeal} {
+    \node[rn] (l\k) at (\d*\ind, -\r*\row) {\t};
+  }
+  % hpke-rs.
+  \foreach \k/\r/\d/\t in {
+      a/0/0/Hpke::seal,
+      b/1/1/Hpke::setup\_sender,
+      c/2/2/kem::encaps,
+      r/3/3/Hpke::random,
+      m/4/3/dh\_kem::encaps,
+      p/5/4/derive\_key\_pair,
+      d/6/4/HpkeCrypto::dh,
+      e/7/4/extract\_and\_expand,
+      k/8/2/Hpke::key\_schedule,
+      w/9/3/key\_schedule\_context,
+      x/10/4/{labeled\_extract, 2 times},
+      v/11/3/labeled\_extract,
+      y/12/3/{labeled\_expand, 3 times},
+      t/13/1/Context::seal,
+      s/14/2/HpkeCrypto::aead\_seal} {
+    \node[dn] (r\k) at (\rx+\d*\ind, -\r*\row) {\t};
+  }
+  % Calls: from the parent down its left side, then to the child.
+  \foreach \p/\c in {a/b, b/c, c/q, q/p, c/d, c/e, b/k, k/x, k/v, k/y, a/s}
+    \draw[call] ($(l\p.south west)+(0.2,0)$) |- (l\c.west);
+  \foreach \p/\c in {a/b, b/c, c/r, c/m, m/p, m/d, m/e, b/k, k/w, w/x, k/v, k/y, a/t, t/s}
+    \draw[call] ($(r\p.south west)+(0.2,0)$) |- (r\c.west);
+  % Refinement theorems.
+  \foreach \k/\t in {
+      a/seal\_base\_refines,
+      b/setup\_sender\_refines,
+      c/encap\_refines,
+      k/key\_schedule\_base\_refines,
+      x/labeled\_extract\_refines\_zero\_salt,
+      v/labeled\_extract\_refines,
+      y/labeled\_expand\_refines}
+    \draw[proved] (l\k.east) -- node[lem] {\t} (r\k.west);
+  % Calls that reach the same shared model.
+  \foreach \k/\t in {
+      d/{shared X25519},
+      s/{shared AEAD}}
+    \draw[shared] (l\k.east) -- node[sl] {\t} (r\k.west);
+  \node[label, text=refc, anchor=south west] at (0, 0.45) {\textbf{reference $S$} (hpke-spec)};
+  \node[label, text=realc, anchor=south west] at (\rx, 0.45) {\textbf{implementation $I$} (hpke-rs)};
+\end{tikzpicture}
+\end{document}

@@ -35,6 +35,8 @@ The extracted code of `as_radix_16` is the same as upstream.
   a caller. `digit_63_le_8` is upstream `scalar_digit_63_le_8` from `VariableBase/Mul.lean`,
   with only the lower digit bound as hypothesis. `U8x32_as_Nat_lt_pow255` comes from upstream
   `AsRadix2w.lean`.
+- On Aeneas ab0f217, `step*` no longer closes the final goal of `as_radix_16_spec_le_16`,
+  so the proof gives it from the postconditions of the two loops.
 - The exit cases of the two loops rewrite with `WP.spec_ok` before they split the conjunction.
 - In `i8_shiftRight_4_spec`, a `simp only` reduces the `if` on the shift amount, and `erw`
   replaces `rw` for `BitVec.toInt_ofInt`, because the width of `toInt` is
@@ -655,6 +657,7 @@ private theorem as_radix_16_spec_le_16 (self : Scalar)
   · intro j _ hj
     simp only [Array.getElem!_Nat_eq, Array.repeat_val]
     rw [List.getElem!_replicate] <;> first | rfl | scalar_tac
+  · exact ⟨result_post, result_post1, result_post2, result_post3⟩
 
 /-- If `self.bytes[31] ≤ 127`, then `as_radix_16 self` succeeds and returns digits `d` with
 `I8x64_as_Radix16 d = U8x32_as_Nat self.bytes`, `-8 ≤ d_i < 8` for `i < 63` and

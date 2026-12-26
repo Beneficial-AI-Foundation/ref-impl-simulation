@@ -11,8 +11,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 
 # Pins, as in shared/dalek/extract.sh.
-charon_version="0.1.281"
-aeneas_version="nightly-2026.10.12-d119a47"
+charon_version="0.1.343"
+aeneas_version="nightly-2026.12.17-ab0f217"
 workspace="$here/real-x25519"
 features="alloc,zeroize,static_secrets,reusable_secrets"
 entry_points=(
@@ -48,7 +48,7 @@ esac
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-export PATH="$root/.aeneas:$PATH"
+export PATH="$root/.aeneas-2026.12.17:$PATH"
 have=$(charon version | cut -d' ' -f1)
 [ "$have" = "$charon_version" ] || { echo "charon $have, expected $charon_version" >&2; exit 1; }
 have=$(aeneas -version | cut -d' ' -f2)

@@ -6,12 +6,13 @@ Authors: Beneficial AI Foundation
 
 module
 
-public import Sim.Kdf.Proofs
-public import Sim.KeySchedule.Proofs
-public import Sim.DhKem.Proofs
-public import Sim.Setup.Proofs
-public import Sim.SealOpen.Proofs
-public import Sim.Witness.Proofs
+public import HpkeSim.Kdf.Proofs
+public import HpkeSim.KeySchedule.Proofs
+public import HpkeSim.DhKem.Proofs
+public import HpkeSim.Setup.Proofs
+public import HpkeSim.SealOpen.Proofs
+public import HpkeSim.KeyLen.Proofs
+public import HpkeSim.Witness.Proofs
 
 /-!
 # Comparator solution

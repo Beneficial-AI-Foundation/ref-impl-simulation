@@ -62,6 +62,7 @@ theorem decode_point_spec (u : Array U8 32#usize) :
     rw [hi1, UScalar.val_and, hi, getElem!_pos u.val 31 (by simp)]
     exact land_pow_two_sub_one_eq_mod _ 7
   rw [hu1, U8x32_mask_top u i1 hx]
+  erw [bind_ok]
   exact (spec_ok _).mpr rfl
 
 /-- `FieldElement51::from_bytes u` represents `decodeU u`, with limbs below `2 ^ 51`. -/

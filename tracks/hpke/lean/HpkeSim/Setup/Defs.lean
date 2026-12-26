@@ -6,7 +6,7 @@ Authors: Beneficial AI Foundation
 
 module
 
-public import Sim.DhKem.Defs
+public import HpkeSim.DhKem.Defs
 
 /-!
 # Setup: definitions
