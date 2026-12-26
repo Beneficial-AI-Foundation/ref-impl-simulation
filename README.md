@@ -9,8 +9,9 @@ computes? Yes, for the parts we tried. Five tracks end in Lean theorems with no 
 Tracks B, D and the fork track prove full refinement for some public functions of
 curve25519-dalek and x25519-dalek. Track C proves single-shot HPKE seal and open of
 hpke-rs in base mode, for DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and three AEADs, for keys
-of every length. The proofs take premises on the crypto provider, and no theorem discharges
-them for a real provider. It does not cover repeated context calls, secret export or the other modes
+of every length. It also proves runs of context seal and open calls at every sequence
+number, up to the counter limit, and secret export. The proofs take premises on the crypto
+provider, and no theorem discharges them for a real provider. It does not cover the other modes
 ([limitations](tracks/hpke/README.md#limitations)). Track A proves one unit. The fork track
 reuses
 [`curve25519-dalek-fork`](https://github.com/Beneficial-AI-Foundation/curve25519-dalek-fork).
@@ -42,7 +43,7 @@ cost.
 |---|---|---|---|
 | [A](tracks/chacha20poly1305/README.md) | RFC 8439 (ChaCha20) | unit: the block core of libcrux | two premises on the buffer and the state, no models, no extra axioms |
 | [B](tracks/x25519/README.md) | RFC 7748 (X25519) | full refinement: x25519-dalek 2.0.1 `x25519`, the three `diffie_hellman` methods, and `was_contributory` after `diffie_hellman` | a plain-Rust port of the reference, a field model, 10 `subtle` and `zeroize` models, a dalek copy edited for extraction |
-| [C](tracks/hpke/README.md) | RFC 9180 (HPKE) | full refinement of single-shot base mode: hpke-rs `e1a4b12d` `Hpke::seal` and `Hpke::open`, with the key schedule, the KEM and the setup as layers | premises on the crypto provider, an HKDF model, an X25519 model, an AEAD model, a library shim, 11 hand-written models, 2 extra axioms |
+| [C](tracks/hpke/README.md) | RFC 9180 (HPKE) | full refinement of base mode: hpke-rs `e1a4b12d` `Hpke::seal` and `Hpke::open`, with the key schedule, the KEM and the setup as layers, context seal and open at every sequence number, and secret export | premises on the crypto provider, an HKDF model, an X25519 model, an AEAD model, a library shim, 11 hand-written models, 2 extra axioms |
 | [D](tracks/ristretto/README.md) | RFC 9496 (ristretto255) | full refinement: curve25519-dalek 4.2.0 `decompress` on all inputs, `compress` on points whose limbs are below `2^53` | a plain-Rust port of the reference, a field model, 7 `subtle` models, the dalek copy of track B |
 | [fork](tracks/fork/README.md) | RFC 7748, RFC 9496 | the B and D references against curve25519-dalek 5.0.0 and x25519-dalek 3.0.0, the versions in libsignal, through the proofs of curve25519-dalek-fork | the fork's definitions, its translation patches and its 3 axioms on `core`, `subtle` and `zeroize`, plus the ports and models of tracks B and D |
 

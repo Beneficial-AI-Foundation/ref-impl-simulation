@@ -806,7 +806,7 @@ with the premise `ExportSpec` (section 5).
    list of section 5. Run `lake build ComparatorChallenge ComparatorSolution` first. The
    statements of the relational theorems use from `Sim.RefPure` only the constant
    `maxInfoLen` and, through `realAead`, the type `AeadId`, for the single-shot layers and
-   export. The context step and run theorems also use `Ctx.Wf`, `Suite` and `Aead` through
+   export. The context step and run theorems also use `Ctx.Wf`, `Suite` and `AeadId` through
    `SimInv`, and `Op` through `RealOp.spec` and `OpOk`. The statements of the halves also
    use its functions.
 3. Running `make-ref-shim.sh`, `ref-extract.sh`, `real-extract.sh` and

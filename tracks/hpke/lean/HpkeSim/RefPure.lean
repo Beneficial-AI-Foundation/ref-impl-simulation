@@ -24,7 +24,7 @@ For each layer, one theorem proves that the Aeneas translation of hpke-spec comp
 function here, and a second theorem proves that the translation of hpke-rs computes it. The
 relational theorem follows from the two. Its statement uses from this file only `maxInfoLen` and, through `realAead`, the type `AeadId`, for the
 single-shot layers and export. The context step and run theorems also use `Ctx.Wf`, `Suite`
-and `Aead` through `SimInv`, and `Op` through `RealOp.spec` and `OpOk`.
+and `AeadId` through `SimInv`, and `Op` through `RealOp.spec` and `OpOk`.
 The single-shot reference theorems `ref_seal_base_spec` and `ref_open_base_spec` use
 `ctxSeal`, `ctxOpen` and `computeNonce` at sequence number 0. The context theorems
 `ref_context_s_seal_spec` and `ref_context_r_open_spec` (`Context/RefProofs.lean`) tie them

@@ -318,7 +318,7 @@ labeled KDF theorems state the closed form of each side with `spec_mono` in the 
 not trust `Sim.RefPure`: the reference half proves that hpke-spec computes it. For the
 single-shot layers and export, their statements use from it only `maxInfoLen` and, through
 `realAead`, the type `AeadId`. The context step and run theorems also use `Ctx.Wf`, `Suite`
-and `Aead` through `SimInv`, and `Op` through `RealOp.spec` and `OpOk`.
+and `AeadId` through `SimInv`, and `Op` through `RealOp.spec` and `OpOk`.
 
 Five differences of representation need a lemma or a relation:
 
