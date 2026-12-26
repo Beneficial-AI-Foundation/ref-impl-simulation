@@ -1,11 +1,13 @@
-# Track C: HPKE base-mode seal and open (RFC 9180)
+# Track C: HPKE base-mode seal, open and export (RFC 9180)
 
-Track C proves that single-shot `seal` and `open` of hpke-rs compute the same as the
-hacspec reference of RFC 9180 in base mode. The suite is DHKEM(X25519, HKDF-SHA256),
-HKDF-SHA256 and one of AES-128-GCM, AES-256-GCM and ChaCha20-Poly1305. hpke-rs is generic
-over a provider, a trait instance that supplies the cryptographic primitives.
+Track C proves that hpke-rs computes the same as the hacspec reference of RFC 9180 in base
+mode for three parts of the API: single-shot `seal` and `open`, `seal` and `open` on a
+context at any sequence number, and secret export. The suite is DHKEM(X25519, HKDF-SHA256),
+HKDF-SHA256 and one of AES-128-GCM, AES-256-GCM and ChaCha20-Poly1305. Export also covers
+the export-only AEAD. hpke-rs is generic over a provider, a trait instance that supplies
+the cryptographic primitives.
 
-The main result has these conditions:
+The single-shot result has these conditions:
 
 - The provider meets `SetupSpec`, the premises on HKDF, X25519, the lengths and the PRNG.
   Seal also takes `SealIsShared`, and open takes `OpenIsShared`, the AEAD premises.
@@ -62,6 +64,9 @@ the same form, with `enc`, `skR` and `ct` in place of `pkR`, `pt` and `rand`, an
 `OpenIsShared` in place of `SealIsShared`. Its domain condition is
 `D aad.length (ct.length - 16)`, and `OpenRel` relates the plaintexts.
 
+[Multi-shot contexts](#multi-shot-contexts) and [secret export](#secret-export) below give
+the two other results.
+
 Each layer below the API, from the setup down to the labeled KDF, has its own refinement
 theorem ([appendix section 6](appendix.md#6-proof-structure)). Each relational theorem from
 the key schedule up is a corollary of two halves, one per side, against a pure Lean form of
@@ -70,15 +75,86 @@ return an error on both sides. Two more theorems cover keys of every length. The
 that the premises can hold together. [Appendix section 4](appendix.md#4-statements) gives
 every statement.
 
+## Multi-shot contexts
+
+`lean/HpkeSim/Context/Proofs.lean` proves that `Context::seal` and `Context::open` of
+hpke-rs compute the same as `ContextS_Seal` and `ContextR_Open` of the reference, for every
+sequence number. The proof is a forward simulation. The invariant `SimInv m a c t` relates a
+real context `c` and a reference context `t`:
+
+- `CtxRel c t`: equal key, base nonce, sequence number and exporter secret.
+- Both sides use the AEAD `m`, one of AES-128-GCM, AES-256-GCM and ChaCha20-Poly1305.
+- The context is well formed (`Ctx.Wf`): the key has `Nk` bytes, the base nonce has 12
+  bytes, the exporter secret has 32 bytes and the sequence number is at most `2^64 - 1`.
+
+`context_seal_refines` and `context_open_refines` state that one call keeps `SimInv`. They
+take `LengthsStd`, and `SealIsShared` for seal or `OpenIsShared` for open, on the domain `D`.
+The inputs have equal bytes and their lengths are in `D`. Seal also takes
+`|pt| + 16 ≤ Usize.max`. Then both sides return `Ok` with equal bytes and new contexts that
+satisfy `SimInv`, or both return an error and the real context still satisfies `SimInv` with
+the old reference context. So a failed call leaves the key, the base nonce, the sequence
+number and the exporter secret of the real context unchanged.
+
+`run_refines` extends this to a list of calls, seal and open mixed, on one context.
+`realRun` and `refRun` are Lean definitions in the statement, not translated code. They model
+a caller that makes the calls one after the other, keeps the context after an error and goes
+on. The theorem takes both AEAD premises, also for a run with only one kind of call. The
+results agree call by call, and the last contexts satisfy `SimInv`. RFC 9180 says that a
+sender context must not open and a receiver context must not seal. Both programs allow it,
+so the theorem covers it.
+
+`setup_sender_run_refines` and `setup_receiver_run_refines` join the base-mode setup with any
+run. They take `ProviderSpec` and the setup conditions of the single-shot result: 32-byte
+keys, the two bounds on `info` and, for the sender, `RngYields`. Both setups return an
+error, or both return `Ok`, with the same `enc` on the sender side, and every run from the
+two new contexts agrees (`RunsAgree`).
+
+The counter limit. The step halves `real_context_seal_spec`, `ref_context_s_seal_spec` and
+their open forms relate each call to `ctxStep` of `Sim.RefPure`. `ctxStep_at_limit` and
+`ctxRun_limit` state that at sequence number `2^64 - 1` every spec step returns no value and
+keeps the context. Together they give that, under the premises of the halves, both programs
+return an error at this sequence number, and hpke-rs keeps the context. No single theorem
+states this for the programs, and no run of `2^64` calls is needed. `computeNonce_inj`
+states that for a base nonce of at least 8 bytes, different sequence numbers below `2^64`
+give different nonces.
+
+For the export-only AEAD, only the reference side has a lemma:
+`ref_context_s_seal_export_only` and `ref_context_r_open_export_only` state that
+`ContextS_Seal` and `ContextR_Open` return an error.
+
+## Secret export
+
+`lean/HpkeSim/Export/Proofs.lean` proves three relational theorems for every AEAD
+identifier, export-only included, and every output length `L`:
+
+- `context_export_refines`: `Context::export` and `Context_Export`, for a real context with
+  DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and a 32-byte exporter secret, and a reference
+  context with `CtxRel`.
+- `send_export_refines`: single-shot `Hpke::send_export` and `SendExport`.
+- `receiver_export_refines`: single-shot `Hpke::receiver_export` and `ReceiveExport`.
+
+Both sides return `Ok` with equal bytes (and for `send_export` the same `enc`), or both
+return an error. They take the premise `ExportSpec` (or, for `context_export_refines`, only
+its Expand part). `ExportSpec` is `SetupSpec` with HKDF-SHA256 Expand on a wider domain,
+`exportExpandDom`: an info of at most `2^61 - 98` bytes and `L ≤ 65535`. The shared model of
+Expand has no value above `255 * 32 = 8160` bytes, so for `8160 < L ≤ 65535` the premise says
+that the provider returns an error. The reference rejects `L > 8160` itself, and hpke-rs
+rejects `L > 65535` itself. The theorems also take `|exporter_context| ≤ 2^61 - 120` (RFC
+9180, Table 4) and `22 + |exporter_context| ≤ Usize.max`. The single-shot theorems take the
+setup conditions of the single-shot result: 32-byte keys, the two bounds on `info` and, for
+the sender, `RngYields`. `Sim.Witness.exportSpec` shows that the witness provider meets
+`ExportSpec`.
+
 ## Check
 
-`lake comparator`, the Lean audit tool, checks 40 theorems: the relational theorems, the
-halves, the export-only lemmas, the two theorems for keys of every length and the witness
-theorems. The challenge
+`lake comparator`, the Lean audit tool, checks 66 theorems: the relational theorems, the
+halves, the run halves, the export-only lemmas, the two theorems for keys of every length,
+three lemmas about the spec of a context (`computeNonce_inj`, `ctxStep_at_limit`,
+`ctxRun_limit`) and the witness theorems. The challenge
 `lean/comparator/ComparatorChallenge.lean` states them with `sorry` and imports only the
 translations, `HpkeSim/Rel.lean`, `HpkeSim/RefPure.lean` and the `HpkeSim` modules that prove nothing.
 The two named modules prove only generic rules and lemmas about their own definitions, none
-of the 40 theorems. Comparator makes sure that the proofs have these statements and use
+of the 66 theorems. Comparator makes sure that the proofs have these statements and use
 only the axioms that `lean/comparator.json` permits. The tool runs in a `bwrap` sandbox,
 on Linux only. In `tracks/hpke/lean`, after `lake build`, run:
 
@@ -96,7 +172,9 @@ change the challenge too.
    succeeds, X25519 (`DhIsShared`, `PkIsShared`) and the AEAD on the domain `D`
    (`SealIsShared`, `OpenIsShared`). Seal takes `SetupSpec` and `SealIsShared`, and open
    takes `SetupSpec` and `OpenIsShared`. Seal also takes `RngYields`. The theorems for keys of
-   every length also take `DhRejectsLen`. The lower layers take
+   every length also take `DhRejectsLen`. The context step and run theorems take
+   `LengthsStd` and the AEAD premises. The export theorems take `ExportSpec`, with
+   HKDF-SHA256 Expand on the wider domain `exportExpandDom`. The lower layers take
    subsets, except for their HKDF premises. `key_schedule_base_refines` and the three KDF
    theorems take their HKDF premises on all inputs, for Expand on every PRK of the hash
    length, which is stronger than any real provider allows. `key_schedule_base_refines_on` and
@@ -121,11 +199,13 @@ each theorem, and `D` for the RustCrypto and libsignal providers.
 
 ## Limitations
 
-1. Single-shot only. Repeated `seal` and `open` on one context, sequence numbers other than
-   0 and the counter limit are not proved
-   ([appendix section 2](appendix.md#2-full-refinement-what-is-missing)).
-2. No secret export. Single-shot export and `Context::export` are not proved
-   ([appendix section 2](appendix.md#2-full-refinement-what-is-missing)).
+1. Contexts. The step and run theorems cover the three AEADs with a key. For the
+   export-only AEAD, only the reference side has a lemma. A run is a Lean model of a caller
+   (`realRun`, `refRun`), not translated code. The theorems say nothing about round trips:
+   that `open` of the output of `seal` gives the plaintext back
+   ([Multi-shot contexts](#multi-shot-contexts)).
+2. Export. For `8160 < L ≤ 65535`, the export theorems rest on the premise that the provider
+   returns an error ([Secret export](#secret-export)).
 3. Base mode only. The PSK, Auth and AuthPSK modes, `AuthEncap` and `AuthDecap` are not
    proved ([appendix section 2](appendix.md#2-full-refinement-what-is-missing)).
 4. One KEM and one KDF: DHKEM(X25519, HKDF-SHA256) and HKDF-SHA256. For HKDF-SHA384 and
@@ -139,12 +219,13 @@ each theorem, and `D` for the RustCrypto and libsignal providers.
    `dh` of X25519 returns an error when a key does not have 32 bytes. For such a key, both
    sides return an error. The KEM and setup theorems still take 32-byte keys
    ([appendix section 6](appendix.md#6-proof-structure)).
-6. The AEAD domain `D` and the length premises. The seal and open theorems say nothing
-   outside `D`, and no theorem fixes `D` for a real provider
+6. The AEAD domain `D` and the length premises. The seal, open, step and run theorems say
+   nothing outside `D`, and no theorem fixes `D` for a real provider
    ([appendix section 5](appendix.md#5-trusted-base)). They also take
    `|info| ≤ maxInfoLen` and `200 + |info| ≤ Usize.max`, and seal takes
    `|pt| + 16 ≤ Usize.max` ([appendix section 4](appendix.md#4-statements)).
-7. Provider premises. No theorem proves `ProviderSpec` or `RngYields` for a real provider,
+7. Provider premises. No theorem proves `ProviderSpec`, `ExportSpec` or `RngYields` for a
+   real provider,
    because the RustCrypto provider does not extract. The witness provider is a model
    ([appendix section 5](appendix.md#5-trusted-base)).
 8. Opaque models. HMAC, X25519 and the AEAD are opaque, so the theorems say nothing about
@@ -171,8 +252,9 @@ each theorem, and `D` for the RustCrypto and libsignal providers.
 ## Relation to libsignal
 
 libsignal `fc90b90f` encrypts with hpke-rs 0.7.0 in base mode with the suite
-DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-256-GCM, through its own provider. The
-manifest at `e1a4b12d` says version 0.6.1. `compare-hpke-rs-0.7.0.sh` compares its source
+DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-256-GCM, through its own provider. It calls
+only single-shot `seal` and `open` (`rust/crypto/src/hpke.rs`), so the context and export
+theorems add nothing to the claim about libsignal. The manifest at `e1a4b12d` says version 0.6.1. `compare-hpke-rs-0.7.0.sh` compares its source
 with the 0.7.0 crate files whose checksums libsignal's `Cargo.lock` records. They differ
 in two places off the path of seal and open: a line of a `test_util` helper and a
 formatting change in hpke-rs-crypto. No theorem discharges the premises for the libsignal
@@ -184,7 +266,8 @@ provider or fixes its AEAD domain `D`
 1. The method found three differences. hpke-rs passes salt `[0x00]` where the RFC passes
    the empty string, which gives the same PRK. In the PSK modes, hpke-rs rejects a PSK
    shorter than 32 bytes, and the reference accepts any nonempty PSK. hpke-rs checks
-   `L > 65535` in `LabeledExpand`, where the reference rejects `L > 255 * Nh`.
+   `L > 65535` in `LabeledExpand`, where the reference rejects `L > 255 * Nh`. The export
+   theorems cover the gap with the premise `ExportSpec`.
 2. hpke-rs groups the RFC steps into helper functions, and the reference follows the RFC
    step by step. So the proof cannot pair a real step with a reference step. Each side is
    proved alone against a pure Lean form of the reference, `Sim.RefPure`, and the two
