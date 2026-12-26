@@ -14,13 +14,16 @@ public import HpkeSim.Witness.Defs
 public import HpkeSim.DhKem.Defs
 public import HpkeSim.Setup.Defs
 public import HpkeSim.SealOpen.Defs
+public import HpkeSim.Context.Defs
+public import HpkeSim.Export.Defs
 
 /-!
 # Comparator challenge
 
 Challenge for `lake comparator`. It states the track C theorems with `sorry` proofs: the
-relational theorems, the reference and real halves of the key schedule, DHKEM, setup, and
-seal and open, the export-only lemmas, and the witness theorems. It imports only modules that
+relational theorems, the reference and real halves of the key schedule, DHKEM, setup,
+single-shot seal and open, multi-shot context steps and runs, and secret export, the
+export-only lemmas, three lemmas about the pure spec of a context, and the witness theorems. It imports only modules that
 prove none of these theorems.
 `lake comparator` checks that `ComparatorSolution.lean` proves the same statements about the
 same definitions, with only the axioms that `comparator.json` permits. Each statement here
@@ -430,6 +433,243 @@ theorem open_base_refines_any_key {C P E1 E2 : Type}
         rinfo raad none none none)
       OpenRel := sorry
 
+theorem ref_context_s_seal_spec (m : Shared.Aead) (a : Ref.hpke_aead.AEAD)
+    (ha : refAead a = .seal m)
+    (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8)
+    (hlen : CtxLen m (refCtx t)) (aad pt : Ref.hacspec_lib.Seq U8)
+    (hpt : pt.b.val.length + 16 ≤ Usize.max) :
+    Ref.ContextS_Seal a t aad pt ⦃ s =>
+      Agrees s (ctxSeal m (refCtx t) aad.b.val pt.b.val)
+        (fun q v => q.1.b.val = v.1 ∧ refCtx q.2 = v.2) ⦄ := sorry
+
+theorem ref_context_r_open_spec (m : Shared.Aead) (a : Ref.hpke_aead.AEAD)
+    (ha : refAead a = .seal m)
+    (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8)
+    (hlen : CtxLen m (refCtx t)) (aad ct : Ref.hacspec_lib.Seq U8) :
+    Ref.ContextR_Open a t aad ct ⦃ s =>
+      Agrees s (ctxOpen m (refCtx t) aad.b.val ct.b.val)
+        (fun q v => q.1.b.val = v.1 ∧ refCtx q.2 = v.2) ⦄ := sorry
+
+theorem ref_context_s_seal_export_only (k : KemId)
+    (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8)
+    (hwf : (refCtx t).Wf ⟨k, .exportOnly⟩) (aad pt : Ref.hacspec_lib.Seq U8) :
+    Ref.ContextS_Seal .Export_only t aad pt ⦃ s => ∃ e, s = .Err e ⦄ := sorry
+
+theorem ref_context_r_open_export_only (k : KemId)
+    (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8)
+    (hwf : (refCtx t).Wf ⟨k, .exportOnly⟩) (aad ct : Ref.hacspec_lib.Seq U8) :
+    Ref.ContextR_Open .Export_only t aad ct ⦃ s => ∃ e, s = .Err e ⦄ := sorry
+
+theorem real_context_seal_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (hL : LengthsStd inst) (m : Shared.Aead) (D : AeadDomain) (c : Real.Context C P E1 E2)
+    (hma : realAead c.hpke.aead_id = .seal m) (hseal : SealIsShared inst c.hpke.aead_id m D)
+    (hlen : CtxLen m (realCtx c)) (aad pt : Slice U8) (hD : D aad.val.length pt.val.length)
+    (hpt : pt.val.length + 16 ≤ Usize.max) :
+    Real.Context.seal inst c aad pt ⦃ r =>
+      Agrees r.1 (ctxStep m (realCtx c) (.seal aad.val pt.val)).1 (fun v p => v.val = p) ∧
+      realCtx r.2 = (ctxStep m (realCtx c) (.seal aad.val pt.val)).2 ∧ r.2.hpke = c.hpke ⦄ := sorry
+
+theorem real_context_open_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (hL : LengthsStd inst) (m : Shared.Aead) (D : AeadDomain) (c : Real.Context C P E1 E2)
+    (hma : realAead c.hpke.aead_id = .seal m) (hopen : OpenIsShared inst c.hpke.aead_id m D)
+    (hlen : CtxLen m (realCtx c)) (aad ct : Slice U8) (hD : D aad.val.length (ct.val.length - 16)) :
+    Real.Context.open inst c aad ct ⦃ r =>
+      Agrees r.1 (ctxStep m (realCtx c) (.open_ aad.val ct.val)).1 (fun v p => v.val = p) ∧
+      realCtx r.2 = (ctxStep m (realCtx c) (.open_ aad.val ct.val)).2 ∧ r.2.hpke = c.hpke ⦄ := sorry
+
+theorem context_seal_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (hL : LengthsStd inst) (m : Shared.Aead) (D : AeadDomain) (a : Ref.hpke_aead.AEAD)
+    (c : Real.Context C P E1 E2)
+    (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8)
+    (h : SimInv m a c t) (hseal : SealIsShared inst c.hpke.aead_id m D)
+    (aad pt : Slice U8) (raad rpt : Ref.hacspec_lib.Seq U8)
+    (h1 : raad.b.val = aad.val) (h2 : rpt.b.val = pt.val)
+    (hD : D aad.val.length pt.val.length) (hpt : pt.val.length + 16 ≤ Usize.max) :
+    rel (Real.Context.seal inst c aad pt) (Ref.ContextS_Seal a t raad rpt) (StepRel m a t) := sorry
+
+theorem context_open_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (hL : LengthsStd inst) (m : Shared.Aead) (D : AeadDomain) (a : Ref.hpke_aead.AEAD)
+    (c : Real.Context C P E1 E2)
+    (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8)
+    (h : SimInv m a c t) (hopen : OpenIsShared inst c.hpke.aead_id m D)
+    (aad ct : Slice U8) (raad rct : Ref.hacspec_lib.Seq U8)
+    (h1 : raad.b.val = aad.val) (h2 : rct.b.val = ct.val)
+    (hD : D aad.val.length (ct.val.length - 16)) :
+    rel (Real.Context.open inst c aad ct) (Ref.ContextR_Open a t raad rct) (StepRel m a t) := sorry
+
+theorem real_run_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (hL : LengthsStd inst) (m : Shared.Aead) (D : AeadDomain) (c : Real.Context C P E1 E2)
+    (hma : realAead c.hpke.aead_id = .seal m) (hseal : SealIsShared inst c.hpke.aead_id m D)
+    (hopen : OpenIsShared inst c.hpke.aead_id m D) (hlen : CtxLen m (realCtx c))
+    (ops : List RealOp) (hok : ∀ op ∈ ops, OpOk D op.spec) :
+    realRun inst c ops ⦃ r =>
+      List.Forall₂ (fun x o => Agrees x o (fun v p => v.val = p)) r.1
+        (ctxRun m (realCtx c) (ops.map RealOp.spec)).1 ∧
+      realCtx r.2 = (ctxRun m (realCtx c) (ops.map RealOp.spec)).2 ∧ r.2.hpke = c.hpke ⦄ := sorry
+
+theorem ref_run_spec (m : Shared.Aead) (a : Ref.hpke_aead.AEAD) (ha : refAead a = .seal m)
+    (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8)
+    (hlen : CtxLen m (refCtx t)) (ops : List RefOp)
+    (hok : ∀ op ∈ ops, OpOk (fun _ _ => True) op.spec) :
+    refRun a t ops ⦃ s =>
+      List.Forall₂ (fun y o => Agrees y o (fun q p => q.b.val = p)) s.1
+        (ctxRun m (refCtx t) (ops.map RefOp.spec)).1 ∧
+      refCtx s.2 = (ctxRun m (refCtx t) (ops.map RefOp.spec)).2 ⦄ := sorry
+
+theorem run_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (hL : LengthsStd inst) (m : Shared.Aead) (D : AeadDomain) (a : Ref.hpke_aead.AEAD)
+    (c : Real.Context C P E1 E2)
+    (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8)
+    (h : SimInv m a c t) (hseal : SealIsShared inst c.hpke.aead_id m D)
+    (hopen : OpenIsShared inst c.hpke.aead_id m D)
+    (ops : List RealOp) (rops : List RefOp) (hops : ops.map RealOp.spec = rops.map RefOp.spec)
+    (hok : ∀ op ∈ ops, OpOk D op.spec) :
+    rel (realRun inst c ops) (refRun a t rops) (RunRel m a) := sorry
+
+theorem setup_sender_run_refines {C P E1 E2 : Type}
+    (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
+    (hkdf : self.kdf_id = .HkdfSha256) (m : Shared.Aead) (hma : realAead self.aead_id = .seal m)
+    (D : AeadDomain) (hP : ProviderSpec inst self.aead_id m D)
+    (rand : List U8) (hR : RngYields inst self.prng rand)
+    (a : Ref.hpke_aead.AEAD) (ha : AeadRel a self.aead_id)
+    (pkR : Real.HpkePublicKey) (info : Slice U8) (rpkR rinfo rrand : Ref.hacspec_lib.Seq U8)
+    (h1 : rpkR.b.val = pkR.value.val) (h2 : rinfo.b.val = info.val) (h3 : rrand.b.val = rand)
+    (hpkR : pkR.value.val.length = 32)
+    (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen) :
+    rel (Real.Hpke.setup_sender inst self pkR info none none none)
+      (Ref.SetupBaseS (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) rpkR rinfo rrand)
+      (fun r s => ((∃ e, r.1 = .Err e) ∧ ∃ e, s = .Err e) ∨
+        ∃ enc c renc t, r.1 = .Ok (enc, c) ∧ s = .Ok (renc, t) ∧ enc.val = renc.b.val ∧
+          RunsAgree inst m a D c t) := sorry
+
+theorem setup_receiver_run_refines {C P E1 E2 : Type}
+    (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
+    (hkdf : self.kdf_id = .HkdfSha256) (m : Shared.Aead) (hma : realAead self.aead_id = .seal m)
+    (D : AeadDomain) (hP : ProviderSpec inst self.aead_id m D)
+    (a : Ref.hpke_aead.AEAD) (ha : AeadRel a self.aead_id)
+    (enc : Slice U8) (skR : Real.HpkePrivateKey) (info : Slice U8)
+    (renc rskR rinfo : Ref.hacspec_lib.Seq U8)
+    (h1 : renc.b.val = enc.val) (h2 : rskR.b.val = skR.value.val) (h3 : rinfo.b.val = info.val)
+    (henc : enc.val.length = 32) (hsk : skR.value.val.length = 32)
+    (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen) :
+    rel (Real.Hpke.setup_receiver inst self enc skR info none none none)
+      (Ref.SetupBaseR (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) renc rskR rinfo)
+      (fun r s => ((∃ e, r = .Err e) ∧ ∃ e, s = .Err e) ∨
+        ∃ c t, r = .Ok c ∧ s = .Ok t ∧ RunsAgree inst m a D c t) := sorry
+
+theorem ref_context_export_spec (a : Ref.hpke_aead.AEAD)
+    (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8)
+    (expCtx : Ref.hacspec_lib.Seq U8) (L : Usize)
+    (hctx : 22 + expCtx.b.val.length ≤ Usize.max) :
+    Ref.Context_Export (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) t expCtx L ⦃ s =>
+      Agrees s (ctxExport ⟨.x25519, refAead a⟩ (refCtx t) expCtx.b.val L.val)
+        (fun q v => q.b.val = v) ⦄ := sorry
+
+theorem real_context_export_spec {C P E1 E2 : Type}
+    (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2) (c : Real.Context C P E1 E2)
+    (hkem : c.hpke.kem_id = .DhKem25519) (hkdf : c.hpke.kdf_id = .HkdfSha256)
+    (hE : ExpandIsSharedOn inst .HkdfSha256 exportExpandDom)
+    (hexp : c.exporter_secret.val.length = 32)
+    (expCtx : Slice U8) (L : Usize)
+    (hctx : expCtx.val.length ≤ 2 ^ 61 - 120) (hctx' : 22 + expCtx.val.length ≤ Usize.max) :
+    Real.Context.export inst c expCtx L ⦃ r =>
+      Agrees r (ctxExport ⟨.x25519, realAead c.hpke.aead_id⟩ (realCtx c) expCtx.val L.val)
+        (fun v p => v.val = p) ⦄ := sorry
+
+theorem context_export_refines {C P E1 E2 : Type}
+    (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2) (c : Real.Context C P E1 E2)
+    (hkem : c.hpke.kem_id = .DhKem25519) (hkdf : c.hpke.kdf_id = .HkdfSha256)
+    (hE : ExpandIsSharedOn inst .HkdfSha256 exportExpandDom)
+    (a : Ref.hpke_aead.AEAD) (ha : AeadRel a c.hpke.aead_id)
+    (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8)
+    (hct : CtxRel c t) (hexp : c.exporter_secret.val.length = 32)
+    (expCtx : Slice U8) (rexpCtx : Ref.hacspec_lib.Seq U8) (L : Usize)
+    (h1 : rexpCtx.b.val = expCtx.val)
+    (hctx : expCtx.val.length ≤ 2 ^ 61 - 120) (hctx' : 22 + expCtx.val.length ≤ Usize.max) :
+    rel (Real.Context.export inst c expCtx L)
+      (Ref.Context_Export (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) t rexpCtx L)
+      ExportRel := sorry
+
+theorem ref_send_export_spec (a : Ref.hpke_aead.AEAD)
+    (rpkR rinfo rexpCtx rrand : Ref.hacspec_lib.Seq U8) (L : Usize)
+    (hpk : rpkR.b.val.length = 32) (hrand : 19 + rrand.b.val.length ≤ Usize.max)
+    (hinfo : 200 + rinfo.b.val.length ≤ Usize.max)
+    (hctx : 22 + rexpCtx.b.val.length ≤ Usize.max) :
+    Ref.SendExport (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) rpkR rinfo rexpCtx L
+        none none none rrand ⦃ s =>
+      Agrees s (sendExportBase (refAead a) ⟨rpkR.b.val, hpk⟩ rinfo.b.val rexpCtx.b.val L.val
+        rrand.b.val) (fun q v => q.1.b.val = v.1.val ∧ q.2.b.val = v.2) ⦄ := sorry
+
+theorem ref_receive_export_spec (a : Ref.hpke_aead.AEAD)
+    (renc rct rskR rinfo rexpCtx : Ref.hacspec_lib.Seq U8) (L : Usize)
+    (henc : renc.b.val.length = 32) (hsk : rskR.b.val.length = 32)
+    (hinfo : 200 + rinfo.b.val.length ≤ Usize.max)
+    (hctx : 22 + rexpCtx.b.val.length ≤ Usize.max) :
+    Ref.ReceiveExport (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) (renc, rct) rskR
+        rinfo rexpCtx L none none none ⦃ s =>
+      Agrees s (receiveExportBase (refAead a) ⟨renc.b.val, henc⟩ ⟨rskR.b.val, hsk⟩ rinfo.b.val
+        rexpCtx.b.val L.val) (fun q v => q.b.val = v) ⦄ := sorry
+
+theorem real_send_export_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
+    (hkdf : self.kdf_id = .HkdfSha256) (hS : ExportSpec inst)
+    (rand : List U8) (hR : RngYields inst self.prng rand)
+    (pkR : Real.HpkePublicKey) (info expCtx : Slice U8) (L : Usize)
+    (hpkR : pkR.value.val.length = 32)
+    (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen)
+    (hctx : expCtx.val.length ≤ 2 ^ 61 - 120) (hctx' : 22 + expCtx.val.length ≤ Usize.max) :
+    Real.Hpke.send_export inst self pkR info none none none expCtx L ⦃ r =>
+      Agrees r.1 (sendExportBase (realAead self.aead_id) ⟨pkR.value.val, hpkR⟩ info.val expCtx.val
+        L.val rand) (fun a v => a.1.val = v.1.val ∧ a.2.val = v.2) ⦄ := sorry
+
+theorem real_receiver_export_spec {C P E1 E2 : Type}
+    (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
+    (hkdf : self.kdf_id = .HkdfSha256) (hS : ExportSpec inst)
+    (enc : Slice U8) (skR : Real.HpkePrivateKey) (info expCtx : Slice U8) (L : Usize)
+    (henc : enc.val.length = 32) (hsk : skR.value.val.length = 32)
+    (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen)
+    (hctx : expCtx.val.length ≤ 2 ^ 61 - 120) (hctx' : 22 + expCtx.val.length ≤ Usize.max) :
+    Real.Hpke.receiver_export inst self enc skR info none none none expCtx L ⦃ r =>
+      Agrees r (receiveExportBase (realAead self.aead_id) ⟨enc.val, henc⟩ ⟨skR.value.val, hsk⟩
+        info.val expCtx.val L.val) (fun v p => v.val = p) ⦄ := sorry
+
+theorem send_export_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
+    (hkdf : self.kdf_id = .HkdfSha256) (hS : ExportSpec inst)
+    (rand : List U8) (hR : RngYields inst self.prng rand)
+    (a : Ref.hpke_aead.AEAD) (ha : AeadRel a self.aead_id)
+    (pkR : Real.HpkePublicKey) (info expCtx : Slice U8) (L : Usize)
+    (rpkR rinfo rexpCtx rrand : Ref.hacspec_lib.Seq U8)
+    (h1 : rpkR.b.val = pkR.value.val) (h2 : rinfo.b.val = info.val)
+    (h3 : rexpCtx.b.val = expCtx.val) (h4 : rrand.b.val = rand)
+    (hpkR : pkR.value.val.length = 32)
+    (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen)
+    (hctx : expCtx.val.length ≤ 2 ^ 61 - 120) (hctx' : 22 + expCtx.val.length ≤ Usize.max) :
+    rel (Real.Hpke.send_export inst self pkR info none none none expCtx L)
+      (Ref.SendExport (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) rpkR rinfo rexpCtx L
+        none none none rrand)
+      (fun r s => SendExportRel r.1 s) := sorry
+
+theorem receiver_export_refines {C P E1 E2 : Type}
+    (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
+    (hkdf : self.kdf_id = .HkdfSha256) (hS : ExportSpec inst)
+    (a : Ref.hpke_aead.AEAD) (ha : AeadRel a self.aead_id)
+    (enc : Slice U8) (skR : Real.HpkePrivateKey) (info expCtx : Slice U8) (L : Usize)
+    (renc rct rskR rinfo rexpCtx : Ref.hacspec_lib.Seq U8)
+    (h1 : renc.b.val = enc.val) (h2 : rskR.b.val = skR.value.val) (h3 : rinfo.b.val = info.val)
+    (h4 : rexpCtx.b.val = expCtx.val)
+    (henc : enc.val.length = 32) (hsk : skR.value.val.length = 32)
+    (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen)
+    (hctx : expCtx.val.length ≤ 2 ^ 61 - 120) (hctx' : 22 + expCtx.val.length ≤ Usize.max) :
+    rel (Real.Hpke.receiver_export inst self enc skR info none none none expCtx L)
+      (Ref.ReceiveExport (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) (renc, rct) rskR
+        rinfo rexpCtx L none none none)
+      ExportRel := sorry
+
 end Sim
 
 namespace Sim.Witness
@@ -469,4 +709,22 @@ theorem open_instance :
         (rkey32, emptyR) rkey32 emptyR emptyR none none none)
       OpenRel := sorry
 
+theorem exportSpec (rand : List U8) : ExportSpec (instR rand) := sorry
+
 end Sim.Witness
+
+namespace Sim.RefPure
+open Shared
+
+theorem computeNonce_inj (x y : Ctx) (hb : x.baseNonce = y.baseNonce)
+    (hlen : 8 ≤ x.baseNonce.length) (hx : x.seq < 2 ^ 64) (hy : y.seq < 2 ^ 64)
+    (h : computeNonce x = computeNonce y) : x.seq = y.seq := sorry
+
+theorem ctxStep_at_limit {m : Aead} {x : Ctx} (op : Op) (h : x.seq = 2 ^ 64 - 1) :
+    ctxStep m x op = (none, x) := sorry
+
+theorem ctxRun_limit {m : Aead} {x : Ctx} (ops : List Op)
+    (h : Suite.maxSeq ⟨.x25519, .seal m⟩ ≤ x.seq) :
+    ctxRun m x ops = (ops.map fun _ => none, x) := sorry
+
+end Sim.RefPure

@@ -6,6 +6,7 @@ Authors: Beneficial AI Foundation
 
 module
 
+public import HpkeSim.Context.Defs
 public import HpkeSim.Context.RefProofs
 public import HpkeSim.Context.RealProofs
 
@@ -14,7 +15,8 @@ public import HpkeSim.Context.RealProofs
 
 hpke-rs `Context::seal` and `Context::open` refine hpke-spec `ContextS_Seal` and
 `ContextR_Open` for any sequence number (RFC 9180 §5.2). The proofs join the unary halves of
-`RealProofs.lean` and `RefProofs.lean` with `rel_of_specs`.
+`RealProofs.lean` and `RefProofs.lean` with `rel_of_specs`. `Context/Defs.lean` defines the
+relations and the run drivers.
 
 1. `SimInv` is the simulation invariant: `CtxRel`, the AEAD on both sides and `Ctx.Wf`.
 2. `context_seal_refines` and `context_open_refines`: one step keeps `SimInv`, on success
@@ -30,124 +32,6 @@ open Aeneas Aeneas.Std Result WP
 
 namespace Sim
 open Sim.RefPure
-
-/-! ### Definitions -/
-
-/-- The simulation invariant of a real context `c` and a reference context `t` for the AEAD
-`m`: `CtxRel c t`, the reference AEAD `a` and the real AEAD are `m`, and the spec context is
-well formed for the suite with X25519 and `m`. -/
-def SimInv {C P E1 E2 : Type} (m : Shared.Aead) (a : Ref.hpke_aead.AEAD)
-    (c : Real.Context C P E1 E2)
-    (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8) : Prop :=
-  CtxRel c t ∧ refAead a = .seal m ∧ realAead c.hpke.aead_id = .seal m ∧
-    (realCtx c).Wf ⟨.x25519, .seal m⟩
-
-/-- The output relation of one step from the reference context `t`. Both sides return `Ok`
-with the same bytes and the new contexts satisfy `SimInv`. Or both sides return an error and
-the new real context satisfies `SimInv` with the old `t`, because the reference returns no
-context on error. -/
-def StepRel {C P E1 E2 : Type} (m : Shared.Aead) (a : Ref.hpke_aead.AEAD)
-    (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8)
-    (r : core.result.Result (alloc.vec.Vec U8) Real.HpkeError × Real.Context C P E1 E2)
-    (s : core.result.Result (Ref.hacspec_lib.Seq U8 ×
-      (Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8))
-      Ref.hpke_errors.HpkeError) : Prop :=
-  (∃ v q, r.1 = .Ok v ∧ s = .Ok q ∧ v.val = q.1.b.val ∧ SimInv m a r.2 q.2) ∨
-  ((∃ e, r.1 = .Err e) ∧ (∃ e, s = .Err e) ∧ SimInv m a r.2 t)
-
-/-- One call on a real context: `Context::seal` or `Context::open`. -/
-inductive RealOp
-  | seal (aad pt : Slice U8)
-  | open_ (aad ct : Slice U8)
-
-/-- One call on a reference context: `ContextS_Seal` or `ContextR_Open`. -/
-inductive RefOp
-  | seal (aad pt : Ref.hacspec_lib.Seq U8)
-  | open_ (aad ct : Ref.hacspec_lib.Seq U8)
-
-/-- The spec operation of a real call. -/
-def RealOp.spec : RealOp → Op
-  | .seal aad pt => .seal aad.val pt.val
-  | .open_ aad ct => .open_ aad.val ct.val
-
-/-- The spec operation of a reference call. -/
-def RefOp.spec : RefOp → Op
-  | .seal aad pt => .seal aad.b.val pt.b.val
-  | .open_ aad ct => .open_ aad.b.val ct.b.val
-
-/-- The length conditions of one operation for the AEAD domain `D`. A seal needs
-`D |aad| |pt|` and `|pt| + 16 ≤ Usize.max`. An open needs `D |aad| (|ct| - 16)`. -/
-def OpOk (D : AeadDomain) : Op → Prop
-  | .seal aad pt => D aad.length pt.length ∧ pt.length + 16 ≤ Usize.max
-  | .open_ aad ct => D aad.length (ct.length - 16)
-
-/-- One call on the real context `c`. -/
-noncomputable def realStep {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
-    (c : Real.Context C P E1 E2) :
-    RealOp → Result (core.result.Result (alloc.vec.Vec U8) Real.HpkeError × Real.Context C P E1 E2)
-  | .seal aad pt => Real.Context.seal inst c aad pt
-  | .open_ aad ct => Real.Context.open inst c aad ct
-
-/-- The calls `ops` on the real context `c`, one after the other. It returns the result of
-each call and the last context. hpke-rs returns a context on every call. -/
-noncomputable def realRun {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
-    (c : Real.Context C P E1 E2) :
-    List RealOp →
-      Result (List (core.result.Result (alloc.vec.Vec U8) Real.HpkeError) × Real.Context C P E1 E2)
-  | [] => ok ([], c)
-  | op :: ops => do
-    let p ← realStep inst c op
-    let q ← realRun inst p.2 ops
-    ok (p.1 :: q.1, q.2)
-
-/-- One call on the reference context `t`. On error the context stays `t`, because the
-reference returns no context on error. -/
-def refStep (a : Ref.hpke_aead.AEAD)
-    (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8)
-    (op : RefOp) :
-    Result (core.result.Result (Ref.hacspec_lib.Seq U8) Ref.hpke_errors.HpkeError ×
-      (Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8)) := do
-  let s ← match op with
-    | .seal aad pt => Ref.ContextS_Seal a t aad pt
-    | .open_ aad ct => Ref.ContextR_Open a t aad ct
-  match s with
-  | .Ok (o, t') => ok (.Ok o, t')
-  | .Err e => ok (.Err e, t)
-
-/-- The calls `ops` on the reference context `t`, one after the other. It returns the result
-of each call and the last context. -/
-def refRun (a : Ref.hpke_aead.AEAD)
-    (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8) :
-    List RefOp →
-      Result (List (core.result.Result (Ref.hacspec_lib.Seq U8) Ref.hpke_errors.HpkeError) ×
-        (Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8))
-  | [] => ok ([], t)
-  | op :: ops => do
-    let p ← refStep a t op
-    let q ← refRun a p.2 ops
-    ok (p.1 :: q.1, q.2)
-
-/-- The output relation of one call in a run: both sides return `Ok` with the same bytes, or
-both sides return an error. -/
-def OutRel (x : core.result.Result (alloc.vec.Vec U8) Real.HpkeError)
-    (y : core.result.Result (Ref.hacspec_lib.Seq U8) Ref.hpke_errors.HpkeError) : Prop :=
-  (∃ v w, x = .Ok v ∧ y = .Ok w ∧ v.val = w.b.val) ∨ ((∃ e, x = .Err e) ∧ ∃ e, y = .Err e)
-
-/-- The output relation of a run: the outputs satisfy `OutRel` call by call, and the last
-contexts satisfy `SimInv`. -/
-def RunRel {C P E1 E2 : Type} (m : Shared.Aead) (a : Ref.hpke_aead.AEAD)
-    (r : List (core.result.Result (alloc.vec.Vec U8) Real.HpkeError) × Real.Context C P E1 E2)
-    (s : List (core.result.Result (Ref.hacspec_lib.Seq U8) Ref.hpke_errors.HpkeError) ×
-      (Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8)) : Prop :=
-  List.Forall₂ OutRel r.1 s.1 ∧ SimInv m a r.2 s.2
-
-/-- Every run from `c` and `t` agrees: for all lists of calls with the same bytes and the
-length conditions `OpOk D`, `realRun` and `refRun` satisfy `RunRel`. -/
-def RunsAgree {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
-    (m : Shared.Aead) (a : Ref.hpke_aead.AEAD) (D : AeadDomain) (c : Real.Context C P E1 E2)
-    (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8) : Prop :=
-  ∀ (ops : List RealOp) (rops : List RefOp), ops.map RealOp.spec = rops.map RefOp.spec →
-    (∀ op ∈ ops, OpOk D op.spec) → rel (realRun inst c ops) (refRun a t rops) (RunRel m a)
 
 /-! ### Helper lemmas -/
 

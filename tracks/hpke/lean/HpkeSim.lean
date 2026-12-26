@@ -23,11 +23,13 @@ public import HpkeSim.SealOpen.Proofs
 -- Multi-shot contexts: lemmas about the pure spec (RFC 9180 §5.2).
 public import HpkeSim.Context.SpecLemmas
 -- Multi-shot contexts: hpke-spec and hpke-rs for any sequence number.
+public import HpkeSim.Context.Defs
 public import HpkeSim.Context.RefProofs
 public import HpkeSim.Context.RealProofs
 -- Multi-shot contexts: relational steps, runs and setup followed by a run.
 public import HpkeSim.Context.Proofs
 -- Secret export, base mode (RFC 9180 §5.3, §6.2).
+public import HpkeSim.Export.Defs
 public import HpkeSim.Export.Proofs
 -- Seal and open for keys of every length.
 public import HpkeSim.KeyLen.Proofs
