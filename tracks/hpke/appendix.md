@@ -805,8 +805,10 @@ with the premise `ExportSpec` (section 5).
    `lean/comparator/ComparatorChallenge.lean`, or if a proof uses an axiom outside the
    list of section 5. Run `lake build ComparatorChallenge ComparatorSolution` first. The
    statements of the relational theorems use from `Sim.RefPure` only the constant
-   `maxInfoLen` and, through `realAead`, the type `AeadId`. The statements of the halves
-   also use its functions.
+   `maxInfoLen` and, through `realAead`, the type `AeadId`, for the single-shot layers and
+   export. The context step and run theorems also use `Ctx.Wf`, `Suite` and `Aead` through
+   `SimInv`, and `Op` through `RealOp.spec` and `OpOk`. The statements of the halves also
+   use its functions.
 3. Running `make-ref-shim.sh`, `ref-extract.sh`, `real-extract.sh` and
    `patch-externals.py` again gives files in `lean/Ref` and `lean/Real` that are identical
    to the committed ones (2026-12-23). On 2026-12-26, `ref-extract.sh` gained the five

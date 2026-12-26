@@ -22,12 +22,13 @@ reading of RFC 9180. The only reading of RFC 9180 in this project is hpke-spec.
 
 For each layer, one theorem proves that the Aeneas translation of hpke-spec computes the
 function here, and a second theorem proves that the translation of hpke-rs computes it. The
-relational theorem follows from the two. Its statement uses from this file only `maxInfoLen`
-and, through `realAead`, the type `AeadId`. The reference theorems are
-`ref_key_schedule_base_spec`, `ref_encap_spec`, `ref_decap_spec`, `ref_setup_base_s_spec`,
-`ref_setup_base_r_spec`, `ref_seal_base_spec` and `ref_open_base_spec`. They use `ctxSeal`,
-`ctxOpen` and `computeNonce` at sequence number 0 only. At other sequence numbers no theorem
-ties these functions to hpke-spec.
+relational theorem follows from the two. Its statement uses from this file only `maxInfoLen` and, through `realAead`, the type `AeadId`, for the
+single-shot layers and export. The context step and run theorems also use `Ctx.Wf`, `Suite`
+and `Aead` through `SimInv`, and `Op` through `RealOp.spec` and `OpOk`.
+The single-shot reference theorems `ref_seal_base_spec` and `ref_open_base_spec` use
+`ctxSeal`, `ctxOpen` and `computeNonce` at sequence number 0. The context theorems
+`ref_context_s_seal_spec` and `ref_context_r_open_spec` (`Context/RefProofs.lean`) tie them
+to hpke-spec at every sequence number.
 
 Design choices:
 1. `dh` rejects the all-zero X25519 output on the sender and on the recipient side.

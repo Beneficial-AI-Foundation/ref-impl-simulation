@@ -315,8 +315,10 @@ form of hpke-spec over the shared models. For each of these layers, a reference 
 that hpke-spec computes the `Sim.RefPure` function, and a real half proves that hpke-rs
 computes it. `rel_of_specs` joins the two halves into the relational theorem. The three
 labeled KDF theorems state the closed form of each side with `spec_mono` in the same way. The relational theorems do
-not trust `Sim.RefPure`: the reference half proves that hpke-spec computes it. Their
-statements use from it only `maxInfoLen` and, through `realAead`, the type `AeadId`.
+not trust `Sim.RefPure`: the reference half proves that hpke-spec computes it. For the
+single-shot layers and export, their statements use from it only `maxInfoLen` and, through
+`realAead`, the type `AeadId`. The context step and run theorems also use `Ctx.Wf`, `Suite`
+and `Aead` through `SimInv`, and `Op` through `RealOp.spec` and `OpOk`.
 
 Five differences of representation need a lemma or a relation:
 

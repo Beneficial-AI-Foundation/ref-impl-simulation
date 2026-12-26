@@ -176,8 +176,9 @@ change the challenge too.
    (`SealIsShared`, `OpenIsShared`). Seal takes `SetupSpec` and `SealIsShared`, and open
    takes `SetupSpec` and `OpenIsShared`. Seal also takes `RngYields`. The theorems for keys of
    every length also take `DhRejectsLen`. The context step and run theorems take
-   `LengthsStd` and the AEAD premises. The export theorems take `ExportSpec`, with
-   HKDF-SHA256 Expand on the wider domain `exportExpandDom`. The lower layers take
+   `LengthsStd` and the AEAD premises. `send_export_refines` and `receiver_export_refines`
+   take `ExportSpec`: `SetupSpec` and HKDF-SHA256 Expand on the wider domain
+   `exportExpandDom`. `context_export_refines` takes only that Expand premise. The lower layers take
    subsets, except for their HKDF premises. `key_schedule_base_refines` and the three KDF
    theorems take their HKDF premises on all inputs, for Expand on every PRK of the hash
    length, which is stronger than any real provider allows. `key_schedule_base_refines_on` and
