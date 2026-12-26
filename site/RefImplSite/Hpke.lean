@@ -341,7 +341,8 @@ like every other theorem, so they add work, not trust.
 :::
 
 `lake comparator`, the Lean audit tool, checks 66 theorems: the relational theorems, their
-halves, the export-only lemmas, the two theorems for keys of every length, three lemmas about
+halves, the export-only lemmas of single-shot seal and open and of the reference context
+functions, the two theorems for keys of every length, three lemmas about
 the spec of a context and the eight witness theorems. The challenge
 `ComparatorChallenge.lean` states them with `sorry` and imports only the translations,
 `HpkeSim/Rel.lean`, `HpkeSim/RefPure.lean` and the `HpkeSim` modules that prove nothing. Comparator checks
