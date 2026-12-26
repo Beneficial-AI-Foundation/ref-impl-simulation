@@ -18,7 +18,8 @@ number. They use no translated code.
 2. One step: a step either fails and keeps the context, or succeeds and increments the
    sequence number. Each step keeps `Ctx.Wf` and `CtxLen`.
 3. The counter limit: at `seq = 2^64 - 1`, every step fails and keeps the context.
-4. Nonces: for a base nonce of at least 8 bytes, `computeNonce` is injective in `seq`.
+4. Nonces: for a base nonce of at least 8 bytes, `computeNonce` is injective in `seq` on
+   sequence numbers below `2^64`.
 -/
 
 @[expose] public section

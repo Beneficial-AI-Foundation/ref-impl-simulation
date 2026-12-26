@@ -118,9 +118,12 @@ states this for the programs, and no run of `2^64` calls is needed. `computeNonc
 states that for a base nonce of at least 8 bytes, different sequence numbers below `2^64`
 give different nonces.
 
-For the export-only AEAD, only the reference side has a lemma:
-`ref_context_s_seal_export_only` and `ref_context_r_open_export_only` state that
-`ContextS_Seal` and `ContextR_Open` return an error.
+For the export-only AEAD, each side has its own lemma, and no relational theorem joins them.
+On the real side, `real_context_seal_export` and `real_context_open_export` state that
+`Context::seal` and `Context::open` return `InvalidConfig` and keep the context. On the
+reference side, `ref_context_s_seal_export_only` and `ref_context_r_open_export_only` state
+that `ContextS_Seal` and `ContextR_Open` return an error, if the context is well formed for an
+export-only suite.
 
 ## Secret export
 
@@ -200,7 +203,7 @@ each theorem, and `D` for the RustCrypto and libsignal providers.
 ## Limitations
 
 1. Contexts. The step and run theorems cover the three AEADs with a key. For the
-   export-only AEAD, only the reference side has a lemma. A run is a Lean model of a caller
+   export-only AEAD, each side has an error lemma, but no relational theorem joins them. A run is a Lean model of a caller
    (`realRun`, `refRun`), not translated code. The theorems say nothing about round trips:
    that `open` of the output of `seal` gives the plaintext back
    ([Multi-shot contexts](#multi-shot-contexts)).
@@ -221,8 +224,9 @@ each theorem, and `D` for the RustCrypto and libsignal providers.
    ([appendix section 6](appendix.md#6-proof-structure)).
 6. The AEAD domain `D` and the length premises. The seal, open, step and run theorems say
    nothing outside `D`, and no theorem fixes `D` for a real provider
-   ([appendix section 5](appendix.md#5-trusted-base)). They also take
-   `|info| ≤ maxInfoLen` and `200 + |info| ≤ Usize.max`, and seal takes
+   ([appendix section 5](appendix.md#5-trusted-base)). The single-shot seal and open theorems
+   and the setup run corollaries also take `|info| ≤ maxInfoLen` and
+   `200 + |info| ≤ Usize.max`. The seal theorems and the seal step take
    `|pt| + 16 ≤ Usize.max` ([appendix section 4](appendix.md#4-statements)).
 7. Provider premises. No theorem proves `ProviderSpec`, `ExportSpec` or `RngYields` for a
    real provider,

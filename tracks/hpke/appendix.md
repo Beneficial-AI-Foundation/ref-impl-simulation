@@ -47,7 +47,8 @@ from `KeySchedule`, `HpkeSeal`, `HpkeOpen`, `ContextS_Seal`, `ContextR_Open`,
 `Context_Export`, `SendExport` and `ReceiveExport` (`ref-extract.sh`). The real extraction
 covers the whole public surface (section 3). These results are missing:
 
-1. `Context::seal` and `Context::open` for the export-only AEAD on the real side, and round
+1. A relational theorem for `Context::seal` and `Context::open` with the export-only AEAD
+   (each side has only its own error lemma), and round
    trips (that `open` of the output of `seal` gives the plaintext back).
 2. The behavior of a real provider's HKDF-Expand for `8160 < L ≤ 65535`. The export theorems
    take it as the premise `ExportSpec` (section 5).
@@ -330,7 +331,9 @@ value. `CtxLen m x` states that the key has `Nk` bytes, the base nonce has 12 by
    states the same with `OpenIsShared` and `D |aad| (|ct| - 16)`.
 3. `ref_context_s_seal_export_only` and `ref_context_r_open_export_only`: if `refCtx t` is
    well formed for an export-only suite, `ContextS_Seal` and `ContextR_Open` with
-   `Export_only` return an error. No real-side or relational lemma covers this case.
+   `Export_only` return an error. On the real side, `real_context_seal_export` and `real_context_open_export`
+   (`lean/HpkeSim/SealOpen/Proofs.lean`) state that `Context::seal` and `Context::open` return
+   `InvalidConfig` and keep the context. No relational lemma joins the two sides.
 
 `SimInv m a c t` (`lean/HpkeSim/Context/Defs.lean`) is `CtxRel c t`, `refAead a = .seal m`,
 `realAead c.hpke.aead_id = .seal m` and `(realCtx c).Wf ⟨x25519, .seal m⟩`. The step
@@ -431,8 +434,9 @@ and inputs with equal bytes, and its relation `SendExportRel` also compares `enc
 
 For `8160 < L ≤ 65535`, the reference returns `InvalidParameters` from `LabeledExpand`, and
 hpke-rs passes `L` to the provider. `ExportSpec` says that the provider then returns an
-error, so both sides return an error. For `L > 65535`, both sides return an error without a
-provider call.
+error, so both sides return an error. For `L > 65535`, `Context.export` and `Context_Export` both
+return an error without an Expand call. `send_export` and `receiver_export` call the provider in
+setup first, so for them the premises of setup still apply.
 
 ## 5. Trusted base
 

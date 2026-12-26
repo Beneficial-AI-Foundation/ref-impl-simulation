@@ -19,11 +19,15 @@ that joins them. Then the same for the single-shot export API: `send_export` aga
 `SendExport`, and `receiver_export` against `ReceiveExport`.
 
 The theorems hold for every AEAD identifier, export-only included, because export does not
-use the AEAD. They hold for every output length `L`:
+use the AEAD. They hold for every output length `L`. For `Context.export`, and for the single-shot API
+after a setup that succeeds on both sides:
 * `L ≤ 8160`: both sides return the `L` bytes of `LabeledExpand`.
 * `8160 < L ≤ 65535`: hpke-spec rejects `L` itself. hpke-rs passes `L` to the provider, and the
   premise `ExportSpec` says that the provider returns an error.
 * `L > 65535`: both sides reject `L` themselves.
+
+In the single-shot API, setup runs first and can fail for every `L`, for example on an
+all-zero DH result. Then both sides return an error.
 
 `Export/Defs.lean` defines the spec functions `sendExportBase` and `receiveExportBase`, the
 single-shot export API of RFC 9180 §6.2 in base mode, and the output relations `ExportRel` and

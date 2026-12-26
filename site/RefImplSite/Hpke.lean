@@ -403,12 +403,14 @@ libsignal provider or fixes its domain `D`.
    AEAD premises and a simulation invariant on the two contexts. `setup_sender_run_refines`
    and `setup_receiver_run_refines` join them with the setup. Under the premises of the step
    halves, both programs return an error at the counter limit `2^64 - 1`. This follows from
-   the step halves and `ctxStep_at_limit`. Round trips are not proved, and for
-   the export-only AEAD only the reference side has a lemma.
+   the step halves and `ctxStep_at_limit`. Round trips are not proved. For the export-only AEAD, each side has an
+   error lemma, but no relational theorem joins them.
 2. Secret export is now proved, in base mode for every AEAD identifier and every `L`:
-   `context_export_refines`, `send_export_refines` and `receiver_export_refines`. They take
-   the premise `ExportSpec`, HKDF-SHA256 Expand on `L ≤ 65535`. For `8160 < L ≤ 65535` it
-   says that the provider returns an error.
+   `context_export_refines`, `send_export_refines` and `receiver_export_refines`. `context_export_refines`
+   takes `ExpandIsSharedOn` for HKDF-SHA256 on the wider domain `exportExpandDom`
+   (`L ≤ 65535`). `send_export_refines` and `receiver_export_refines` take `ExportSpec`, which
+   is `SetupSpec` plus that Expand premise. For `8160 < L ≤ 65535` the Expand premise says that
+   the provider returns an error.
 3. Base mode only. The PSK, Auth and AuthPSK modes, `AuthEncap` and `AuthDecap` are not
    proved.
 4. One KEM and one KDF: DHKEM(X25519, HKDF-SHA256) and HKDF-SHA256. For HKDF-SHA384 and
