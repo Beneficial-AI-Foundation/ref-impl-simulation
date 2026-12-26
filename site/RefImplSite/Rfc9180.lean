@@ -1,10 +1,10 @@
 import VersoManual
 import RefImplSite.Card
 import RefImplSite.Extract
+import HpkeSim
 
 /-! Chapter: the steps of RFC 9180 on the proved path of track C, each next to the code of
-hpke-spec and hpke-rs and the Lean theorems that relate them. Track C builds on another Lean
-version than the site, so this page reads all Lean code as text from the files of track C. -/
+hpke-spec and hpke-rs and the Lean theorems that relate them. The page imports track C. -/
 
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
@@ -127,22 +127,22 @@ def LabeledExtract(salt, label, ikm):
 ```
 :::::
 :::::col "ref-rust"
-{rustOfLean "tracks/hpke/lean/Ref/Funs.lean" "def hpke_kdf.LabeledExtract"}
+{rustOf "Ref.hpke_kdf.LabeledExtract"}
 
 {rustItem "tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs" "pub fn hkdf_extract("}
 :::::
 :::::col "ref-lean"
-{leanDecl "tracks/hpke/lean/Ref/Funs.lean" "def hpke_kdf.LabeledExtract"}
+{definition "Ref.hpke_kdf.LabeledExtract"}
 
-{leanDecl "tracks/hpke/lean/Ref/FunsExternal.lean" "def hacspec_cryptolib.hkdf_extract"}
+{definition "hacspec_cryptolib.hkdf_extract"}
 :::::
 :::::col "real-rust"
-{rustOfLean "tracks/hpke/lean/Real/Funs.lean" "def kdf.labeled_extract"}
+{rustOf "Real.kdf.labeled_extract"}
 
 {rustItem "tracks/hpke/real-work/traits/src/lib.rs" "fn kdf_extract("}
 :::::
 :::::col "real-lean"
-{leanDecl "tracks/hpke/lean/Real/Funs.lean" "def kdf.labeled_extract"}
+{definition "Real.kdf.labeled_extract"}
 :::::
 ::::::
 ::::results
@@ -153,9 +153,9 @@ premise `ExtractIsShared` covers all input lengths. The second theorem relates t
 `[0x00]` of hpke-rs to the empty salt of the reference: both give the same pseudorandom key,
 because HMAC pads a short key with zeros.
 
-{leanStmt "tracks/hpke/lean/Sim/Kdf/Proofs.lean" "theorem labeled_extract_refines"}
+{statement "Sim.labeled_extract_refines"}
 
-{leanStmt "tracks/hpke/lean/Sim/Kdf/Proofs.lean" "theorem labeled_extract_refines_zero_salt"}
+{statement "Sim.labeled_extract_refines_zero_salt"}
 ::::
 :::::::
 
@@ -178,22 +178,22 @@ def LabeledExpand(prk, label, info, L):
 ```
 :::::
 :::::col "ref-rust"
-{rustOfLean "tracks/hpke/lean/Ref/Funs.lean" "def hpke_kdf.LabeledExpand"}
+{rustOf "Ref.hpke_kdf.LabeledExpand"}
 
 {rustItem "tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs" "pub fn hkdf_expand("}
 :::::
 :::::col "ref-lean"
-{leanDecl "tracks/hpke/lean/Ref/Funs.lean" "def hpke_kdf.LabeledExpand"}
+{definition "Ref.hpke_kdf.LabeledExpand"}
 
-{leanDecl "tracks/hpke/lean/Ref/FunsExternal.lean" "def hacspec_cryptolib.hkdf_expand"}
+{definition "hacspec_cryptolib.hkdf_expand"}
 :::::
 :::::col "real-rust"
-{rustOfLean "tracks/hpke/lean/Real/Funs.lean" "def kdf.labeled_expand"}
+{rustOf "Real.kdf.labeled_expand"}
 
 {rustItem "tracks/hpke/real-work/traits/src/lib.rs" "fn kdf_expand("}
 :::::
 :::::col "real-lean"
-{leanDecl "tracks/hpke/lean/Real/Funs.lean" "def kdf.labeled_expand"}
+{definition "Real.kdf.labeled_expand"}
 :::::
 ::::::
 ::::results
@@ -202,7 +202,7 @@ def LabeledExpand(prk, label, info, L):
 The theorem needs `L ≤ 255 * Nh`. The reference rejects a larger `L`. hpke-rs rejects only
 `L > 65535` and leaves the rest to the provider.
 
-{leanStmt "tracks/hpke/lean/Sim/Kdf/Proofs.lean" "theorem labeled_expand_refines"}
+{statement "Sim.labeled_expand_refines"}
 ::::
 :::::::
 
@@ -220,16 +220,16 @@ number := false
 > "For X25519 and X448, public keys and Diffie-Hellman outputs MUST be validated as described in \[RFC7748\]. In particular, recipients MUST check whether the Diffie-Hellman shared secret is the all-zero value and abort if so."
 :::::
 :::::col "ref-rust"
-{rustOfLean "tracks/hpke/lean/Ref/Funs.lean" "def hpke_kem.DH"}
+{rustOf "Ref.hpke_kem.DH"}
 
-{rustOfLean "tracks/hpke/lean/Ref/Funs.lean" "def hpke_kem.all_zero"}
+{rustOf "Ref.hpke_kem.all_zero"}
 
 {rustItem "tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs" "pub fn ecdh("}
 :::::
 :::::col "ref-lean"
-{leanDecl "tracks/hpke/lean/Ref/Funs.lean" "def hpke_kem.DH"}
+{definition "Ref.hpke_kem.DH"}
 
-{leanDecl "tracks/hpke/lean/Ref/FunsExternal.lean" "noncomputable def hacspec_cryptolib.ecdh"}
+{definition "hacspec_cryptolib.ecdh"}
 :::::
 :::::col "real-rust"
 {rustItem "tracks/hpke/real-work/traits/src/lib.rs" "fn dh("}
@@ -250,9 +250,9 @@ the all-zero output, and only then. The KEM theorems of the next two cards use b
 The reference checks the output in `DH`, so on the sender side as well as on the recipient
 side.
 
-{leanStmt "tracks/hpke/lean/Sim/DhKem/Proofs.lean" "theorem ref_all_zero"}
+{statement "Sim.ref_all_zero"}
 
-{leanDecl "tracks/hpke/lean/Sim/Provider.lean" "def DhIsShared"}
+{definition "Sim.DhIsShared"}
 ::::
 :::::::
 
@@ -294,34 +294,34 @@ def DeriveKeyPair(ikm):
 ```
 :::::
 :::::col "ref-rust"
-{rustOfLean "tracks/hpke/lean/Ref/Funs.lean" "def hpke_kem.Encap"}
+{rustOf "Ref.hpke_kem.Encap"}
 
-{rustOfLean "tracks/hpke/lean/Ref/Funs.lean" "def hpke_kem.DeriveKeyPair"}
+{rustOf "Ref.hpke_kem.DeriveKeyPair"}
 
-{rustOfLean "tracks/hpke/lean/Ref/Funs.lean" "def hpke_kem.ExtractAndExpand"}
+{rustOf "Ref.hpke_kem.ExtractAndExpand"}
 :::::
 :::::col "ref-lean"
-{leanDecl "tracks/hpke/lean/Ref/Funs.lean" "def hpke_kem.Encap"}
+{definition "Ref.hpke_kem.Encap"}
 
-{leanDecl "tracks/hpke/lean/Ref/Funs.lean" "def hpke_kem.DeriveKeyPair"}
+{definition "Ref.hpke_kem.DeriveKeyPair"}
 
-{leanDecl "tracks/hpke/lean/Ref/Funs.lean" "def hpke_kem.ExtractAndExpand"}
+{definition "Ref.hpke_kem.ExtractAndExpand"}
 :::::
 :::::col "real-rust"
-{rustOfLean "tracks/hpke/lean/Real/Funs.lean" "def kem.encaps"}
+{rustOf "Real.kem.encaps"}
 
-{rustOfLean "tracks/hpke/lean/Real/Funs.lean" "def dh_kem.encaps"}
+{rustOf "Real.dh_kem.encaps"}
 
-{rustOfLean "tracks/hpke/lean/Real/Funs.lean" "def dh_kem.derive_key_pair"}
+{rustOf "Real.dh_kem.derive_key_pair"}
 
-{rustOfLean "tracks/hpke/lean/Real/Funs.lean" "def dh_kem.extract_and_expand"}
+{rustOf "Real.dh_kem.extract_and_expand"}
 :::::
 :::::col "real-lean"
-{leanDecl "tracks/hpke/lean/Real/Funs.lean" "def kem.encaps"}
+{definition "Real.kem.encaps"}
 
-{leanDecl "tracks/hpke/lean/Real/Funs.lean" "def dh_kem.encaps"}
+{definition "Real.dh_kem.encaps"}
 
-{leanDecl "tracks/hpke/lean/Real/Funs.lean" "def dh_kem.extract_and_expand"}
+{definition "Real.dh_kem.extract_and_expand"}
 :::::
 ::::::
 ::::results
@@ -332,7 +332,7 @@ bytes from the generator of the provider. The premise `RngYields` makes these by
 argument of the reference. The theorem needs a 32-byte `pkR`. Both sides return an error
 exactly when the X25519 output is all zero.
 
-{leanStmt "tracks/hpke/lean/Sim/DhKem/Proofs.lean" "theorem encap_refines"}
+{statement "Sim.encap_refines"}
 ::::
 :::::::
 
@@ -358,20 +358,20 @@ def Decap(enc, skR):
 ```
 :::::
 :::::col "ref-rust"
-{rustOfLean "tracks/hpke/lean/Ref/Funs.lean" "def hpke_kem.Decap"}
+{rustOf "Ref.hpke_kem.Decap"}
 :::::
 :::::col "ref-lean"
-{leanDecl "tracks/hpke/lean/Ref/Funs.lean" "def hpke_kem.Decap"}
+{definition "Ref.hpke_kem.Decap"}
 :::::
 :::::col "real-rust"
-{rustOfLean "tracks/hpke/lean/Real/Funs.lean" "def kem.decaps"}
+{rustOf "Real.kem.decaps"}
 
-{rustOfLean "tracks/hpke/lean/Real/Funs.lean" "def dh_kem.decaps"}
+{rustOf "Real.dh_kem.decaps"}
 :::::
 :::::col "real-lean"
-{leanDecl "tracks/hpke/lean/Real/Funs.lean" "def kem.decaps"}
+{definition "Real.kem.decaps"}
 
-{leanDecl "tracks/hpke/lean/Real/Funs.lean" "def dh_kem.decaps"}
+{definition "Real.dh_kem.decaps"}
 :::::
 ::::::
 ::::results
@@ -380,7 +380,7 @@ def Decap(enc, skR):
 The theorem needs a 32-byte `enc` and `skR`. Both sides return an error exactly when the
 X25519 output is all zero.
 
-{leanStmt "tracks/hpke/lean/Sim/DhKem/Proofs.lean" "theorem decap_refines"}
+{statement "Sim.decap_refines"}
 ::::
 :::::::
 
@@ -405,16 +405,16 @@ suite_id = concat(
 ```
 :::::
 :::::col "ref-rust"
-{rustOfLean "tracks/hpke/lean/Ref/Funs.lean" "def suite_id"}
+{rustOf "Ref.suite_id"}
 :::::
 :::::col "ref-lean"
-{leanDecl "tracks/hpke/lean/Ref/Funs.lean" "def suite_id"}
+{definition "Ref.suite_id"}
 :::::
 :::::col "real-rust"
-{rustOfLean "tracks/hpke/lean/Real/Funs.lean" "def Hpke.ciphersuite"}
+{rustOf "Real.Hpke.ciphersuite"}
 :::::
 :::::col "real-lean"
-{leanDecl "tracks/hpke/lean/Real/Funs.lean" "def Hpke.ciphersuite"}
+{definition "Real.Hpke.ciphersuite"}
 :::::
 ::::::
 ::::results
@@ -423,9 +423,9 @@ suite_id = concat(
 No theorem relates the two functions alone. The proof of the key schedule computes each
 side in closed form with these two lemmas.
 
-{leanStmt "tracks/hpke/lean/Sim/KeySchedule/Lemmas.lean" "theorem ref_suite_id"}
+{statement "Sim.ref_suite_id"}
 
-{leanStmt "tracks/hpke/lean/Sim/KeySchedule/Lemmas.lean" "theorem real_ciphersuite"}
+{statement "Sim.real_ciphersuite"}
 ::::
 :::::::
 
@@ -454,16 +454,16 @@ def VerifyPSKInputs(mode, psk, psk_id):
 ```
 :::::
 :::::col "ref-rust"
-{rustOfLean "tracks/hpke/lean/Ref/Funs.lean" "def VerifyPSKInputs"}
+{rustOf "Ref.VerifyPSKInputs"}
 :::::
 :::::col "ref-lean"
-{leanDecl "tracks/hpke/lean/Ref/Funs.lean" "def VerifyPSKInputs"}
+{definition "Ref.VerifyPSKInputs"}
 :::::
 :::::col "real-rust"
-{rustOfLean "tracks/hpke/lean/Real/Funs.lean" "def Hpke.verify_psk_inputs"}
+{rustOf "Real.Hpke.verify_psk_inputs"}
 :::::
 :::::col "real-lean"
-{leanDecl "tracks/hpke/lean/Real/Funs.lean" "def Hpke.verify_psk_inputs"}
+{definition "Real.Hpke.verify_psk_inputs"}
 :::::
 ::::::
 ::::results
@@ -473,9 +473,9 @@ The two lemmas state that both checks return `Ok ()` in base mode with an empty 
 empty PSK identifier. No lemma covers other inputs. In the PSK modes, hpke-rs rejects a
 nonempty PSK of fewer than 32 bytes, and the reference accepts it.
 
-{leanStmt "tracks/hpke/lean/Sim/KeySchedule/Lemmas.lean" "theorem ref_verify_base"}
+{statement "Sim.ref_verify_base"}
 
-{leanStmt "tracks/hpke/lean/Sim/KeySchedule/Lemmas.lean" "theorem real_verify_base"}
+{statement "Sim.real_verify_base"}
 ::::
 :::::::
 
@@ -514,20 +514,20 @@ def KeySchedule<ROLE>(mode, shared_secret, info, psk, psk_id):
 ```
 :::::
 :::::col "ref-rust"
-{rustOfLean "tracks/hpke/lean/Ref/Funs.lean" "def KeySchedule"}
+{rustOf "Ref.KeySchedule"}
 :::::
 :::::col "ref-lean"
-{leanDecl "tracks/hpke/lean/Ref/Funs.lean" "def KeySchedule"}
+{definition "Ref.KeySchedule"}
 :::::
 :::::col "real-rust"
-{rustOfLean "tracks/hpke/lean/Real/Funs.lean" "def Hpke.key_schedule"}
+{rustOf "Real.Hpke.key_schedule"}
 
-{rustOfLean "tracks/hpke/lean/Real/Funs.lean" "def Hpke.key_schedule_context"}
+{rustOf "Real.Hpke.key_schedule_context"}
 :::::
 :::::col "real-lean"
-{leanDecl "tracks/hpke/lean/Real/Funs.lean" "def Hpke.key_schedule"}
+{definition "Real.Hpke.key_schedule"}
 
-{leanDecl "tracks/hpke/lean/Real/Funs.lean" "def Hpke.key_schedule_context"}
+{definition "Real.Hpke.key_schedule_context"}
 :::::
 ::::::
 ::::results
@@ -543,9 +543,9 @@ the three extract inputs of the key schedule, and for Expand every labeled info 
 200 bytes with every output of at most 64 bytes. `KsRel` has no error case: each Expand requests at most 255 times the hash
 length.
 
-{leanStmt "tracks/hpke/lean/Sim/KeySchedule/Proofs.lean" "theorem key_schedule_base_refines_base"}
+{statement "Sim.key_schedule_base_refines_base"}
 
-{leanStmt "tracks/hpke/lean/Sim/KeySchedule/Proofs.lean" "theorem key_schedule_base_refines"}
+{statement "Sim.key_schedule_base_refines"}
 ::::
 :::::::
 
@@ -571,24 +571,24 @@ def SetupBaseR(enc, skR, info):
 ```
 :::::
 :::::col "ref-rust"
-{rustOfLean "tracks/hpke/lean/Ref/Funs.lean" "def SetupBaseS"}
+{rustOf "Ref.SetupBaseS"}
 
-{rustOfLean "tracks/hpke/lean/Ref/Funs.lean" "def SetupBaseR"}
+{rustOf "Ref.SetupBaseR"}
 :::::
 :::::col "ref-lean"
-{leanDecl "tracks/hpke/lean/Ref/Funs.lean" "def SetupBaseS"}
+{definition "Ref.SetupBaseS"}
 
-{leanDecl "tracks/hpke/lean/Ref/Funs.lean" "def SetupBaseR"}
+{definition "Ref.SetupBaseR"}
 :::::
 :::::col "real-rust"
-{rustOfLean "tracks/hpke/lean/Real/Funs.lean" "def Hpke.setup_sender"}
+{rustOf "Real.Hpke.setup_sender"}
 
-{rustOfLean "tracks/hpke/lean/Real/Funs.lean" "def Hpke.setup_receiver"}
+{rustOf "Real.Hpke.setup_receiver"}
 :::::
 :::::col "real-lean"
-{leanDecl "tracks/hpke/lean/Real/Funs.lean" "def Hpke.setup_sender"}
+{definition "Real.Hpke.setup_sender"}
 
-{leanDecl "tracks/hpke/lean/Real/Funs.lean" "def Hpke.setup_receiver"}
+{definition "Real.Hpke.setup_receiver"}
 :::::
 ::::::
 ::::results
@@ -599,9 +599,9 @@ them in base mode with no PSK, no PSK identifier and no sender key. The provider
 `SetupSpec`. The keys have 32 bytes. Both sides return an error exactly when the X25519
 output is all zero.
 
-{leanStmt "tracks/hpke/lean/Sim/Setup/Proofs.lean" "theorem setup_sender_refines"}
+{statement "Sim.setup_sender_refines"}
 
-{leanStmt "tracks/hpke/lean/Sim/Setup/Proofs.lean" "theorem setup_receiver_refines"}
+{statement "Sim.setup_receiver_refines"}
 ::::
 :::::::
 
@@ -642,44 +642,44 @@ def Context<ROLE>.IncrementSeq():
 ```
 :::::
 :::::col "ref-rust"
-{rustOfLean "tracks/hpke/lean/Ref/Funs.lean" "def hpke_aead.AeadSeal"}
+{rustOf "Ref.hpke_aead.AeadSeal"}
 
-{rustOfLean "tracks/hpke/lean/Ref/Funs.lean" "def hpke_aead.AeadOpen"}
+{rustOf "Ref.hpke_aead.AeadOpen"}
 
 {rustItem "tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs" "pub fn aead_encrypt("}
 
 {rustItem "tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs" "pub fn aead_decrypt("}
 :::::
 :::::col "ref-lean"
-{leanDecl "tracks/hpke/lean/Ref/Funs.lean" "def hpke_aead.AeadSeal"}
+{definition "Ref.hpke_aead.AeadSeal"}
 
-{leanDecl "tracks/hpke/lean/Ref/Funs.lean" "def hpke_aead.AeadOpen"}
+{definition "Ref.hpke_aead.AeadOpen"}
 
-{leanDecl "tracks/hpke/lean/Ref/FunsExternal.lean" "def hacspec_cryptolib.aead_encrypt"}
+{definition "hacspec_cryptolib.aead_encrypt"}
 
-{leanDecl "tracks/hpke/lean/Ref/FunsExternal.lean" "def hacspec_cryptolib.aead_decrypt"}
+{definition "hacspec_cryptolib.aead_decrypt"}
 :::::
 :::::col "real-rust"
-{rustOfLean "tracks/hpke/lean/Real/Funs.lean" "def Context.seal"}
+{rustOf "Real.Context.seal"}
 
-{rustOfLean "tracks/hpke/lean/Real/Funs.lean" "def Context.open"}
+{rustOf "Real.Context.open"}
 
-{rustOfLean "tracks/hpke/lean/Real/Funs.lean" "def Context.compute_nonce"}
+{rustOf "Real.Context.compute_nonce"}
 
-{rustOfLean "tracks/hpke/lean/Real/Funs.lean" "def Context.increment_seq"}
+{rustOf "Real.Context.increment_seq"}
 
 {rustItem "tracks/hpke/real-work/traits/src/lib.rs" "fn aead_seal("}
 
 {rustItem "tracks/hpke/real-work/traits/src/lib.rs" "fn aead_open("}
 :::::
 :::::col "real-lean"
-{leanDecl "tracks/hpke/lean/Real/Funs.lean" "def Context.seal"}
+{definition "Real.Context.seal"}
 
-{leanDecl "tracks/hpke/lean/Real/Funs.lean" "def Context.open"}
+{definition "Real.Context.open"}
 
-{leanDecl "tracks/hpke/lean/Real/Funs.lean" "def Context.compute_nonce"}
+{definition "Real.Context.compute_nonce"}
 
-{leanDecl "tracks/hpke/lean/Real/Funs.lean" "def Context.increment_seq"}
+{definition "Real.Context.increment_seq"}
 :::::
 ::::::
 ::::results
@@ -692,9 +692,9 @@ hpke-rs is the base nonce and the increment succeeds. The premises `SealIsShared
 `OpenIsShared` state that the AEAD of the provider computes the shared AEAD model on the
 domain `D`. No theorem covers other sequence numbers or the counter limit.
 
-{leanStmt "tracks/hpke/lean/Sim/SealOpen/Proofs.lean" "theorem real_compute_nonce_zero"}
+{statement "Sim.real_compute_nonce_zero"}
 
-{leanStmt "tracks/hpke/lean/Sim/SealOpen/Proofs.lean" "theorem real_increment_seq_zero"}
+{statement "Sim.real_increment_seq_zero"}
 ::::
 :::::::
 
@@ -721,24 +721,24 @@ def Open<MODE>(enc, skR, info, aad, ct, ...):
 ```
 :::::
 :::::col "ref-rust"
-{rustOfLean "tracks/hpke/lean/Ref/Funs.lean" "def HpkeSeal"}
+{rustOf "Ref.HpkeSeal"}
 
-{rustOfLean "tracks/hpke/lean/Ref/Funs.lean" "def HpkeOpen"}
+{rustOf "Ref.HpkeOpen"}
 :::::
 :::::col "ref-lean"
-{leanDecl "tracks/hpke/lean/Ref/Funs.lean" "def HpkeSeal"}
+{definition "Ref.HpkeSeal"}
 
-{leanDecl "tracks/hpke/lean/Ref/Funs.lean" "def HpkeOpen"}
+{definition "Ref.HpkeOpen"}
 :::::
 :::::col "real-rust"
-{rustOfLean "tracks/hpke/lean/Real/Funs.lean" "def Hpke.seal"}
+{rustOf "Real.Hpke.seal"}
 
-{rustOfLean "tracks/hpke/lean/Real/Funs.lean" "def Hpke.open"}
+{rustOf "Real.Hpke.open"}
 :::::
 :::::col "real-lean"
-{leanDecl "tracks/hpke/lean/Real/Funs.lean" "def Hpke.seal"}
+{definition "Real.Hpke.seal"}
 
-{leanDecl "tracks/hpke/lean/Real/Funs.lean" "def Hpke.open"}
+{definition "Real.Hpke.open"}
 :::::
 ::::::
 ::::results
@@ -750,9 +750,9 @@ generator yields the randomness of the reference. Both sides return an error exa
 the X25519 output is all zero or the shared AEAD has no value. For the export-only AEAD,
 four one-sided lemmas show that both sides return an error.
 
-{leanStmt "tracks/hpke/lean/Sim/SealOpen/Proofs.lean" "theorem seal_base_refines"}
+{statement "Sim.seal_base_refines"}
 
-{leanStmt "tracks/hpke/lean/Sim/SealOpen/Proofs.lean" "theorem open_base_refines"}
+{statement "Sim.open_base_refines"}
 ::::
 :::::::
 
@@ -815,7 +815,7 @@ number := false
 ```
 :::::
 :::::col "ref-rust"
-{rustOfLean "tracks/hpke/lean/Ref/Funs.lean" "def SetupPSKS"}
+{rustOf "Ref.SetupPSKS"}
 :::::
 :::::col "ref-lean"
 :::box "col-none"
@@ -823,7 +823,7 @@ The reference context functions and the export functions are not extracted.
 :::
 :::::
 :::::col "real-rust"
-{rustOfLean "tracks/hpke/lean/Real/Funs.lean" "def kem.auth_encaps"}
+{rustOf "Real.kem.auth_encaps"}
 :::::
 :::::col "real-lean"
 :::box "col-none"
@@ -856,79 +856,79 @@ number := false
 
 The relational triple and the output relations:
 
-{leanDecl "tracks/hpke/lean/Sim/Rel.lean" "def rel"}
+{definition "Sim.rel"}
 
-{leanDecl "tracks/hpke/lean/Sim/Kdf/Defs.lean" "def OkRel"}
+{definition "Sim.OkRel"}
 
-{leanDecl "tracks/hpke/lean/Sim/DhKem/Defs.lean" "def EncapRel"}
+{definition "Sim.EncapRel"}
 
-{leanDecl "tracks/hpke/lean/Sim/DhKem/Defs.lean" "def DecapRel"}
+{definition "Sim.DecapRel"}
 
-{leanDecl "tracks/hpke/lean/Sim/KeySchedule/Defs.lean" "def CtxRel"}
+{definition "Sim.CtxRel"}
 
-{leanDecl "tracks/hpke/lean/Sim/KeySchedule/Defs.lean" "def KsRel"}
+{definition "Sim.KsRel"}
 
-{leanDecl "tracks/hpke/lean/Sim/Setup/Defs.lean" "def SetupSRel"}
+{definition "Sim.SetupSRel"}
 
-{leanDecl "tracks/hpke/lean/Sim/Setup/Defs.lean" "def SetupRRel"}
+{definition "Sim.SetupRRel"}
 
-{leanDecl "tracks/hpke/lean/Sim/SealOpen/Defs.lean" "def SealRel"}
+{definition "Sim.SealRel"}
 
-{leanDecl "tracks/hpke/lean/Sim/SealOpen/Defs.lean" "def OpenRel"}
+{definition "Sim.OpenRel"}
 
 The relations between the identifiers of the two sides:
 
-{leanDecl "tracks/hpke/lean/Sim/Kdf/Defs.lean" "def KdfRel"}
+{definition "Sim.KdfRel"}
 
-{leanDecl "tracks/hpke/lean/Sim/KeySchedule/Defs.lean" "inductive KemRel"}
+{definition "Sim.KemRel"}
 
-{leanDecl "tracks/hpke/lean/Sim/KeySchedule/Defs.lean" "inductive KdfIdRel"}
+{definition "Sim.KdfIdRel"}
 
-{leanDecl "tracks/hpke/lean/Sim/KeySchedule/Defs.lean" "inductive AeadRel"}
+{definition "Sim.AeadRel"}
 
-{leanDecl "tracks/hpke/lean/Sim/KeySchedule/SpecDefs.lean" "def realAead"}
+{definition "Sim.realAead"}
 
-{leanDecl "tracks/hpke/lean/Sim/KeySchedule/SpecDefs.lean" "def refAead"}
+{definition "Sim.refAead"}
 
 The premises on the provider:
 
-{leanDecl "tracks/hpke/lean/Sim/Kdf/Defs.lean" "def ExtractIsShared"}
+{definition "Sim.ExtractIsShared"}
 
-{leanDecl "tracks/hpke/lean/Sim/Kdf/Defs.lean" "def ExtractIsSharedOn"}
+{definition "Sim.ExtractIsSharedOn"}
 
-{leanDecl "tracks/hpke/lean/Sim/Kdf/Defs.lean" "def baseExtractDom"}
+{definition "Sim.baseExtractDom"}
 
-{leanDecl "tracks/hpke/lean/Sim/Kdf/Defs.lean" "def ExpandIsShared"}
+{definition "Sim.ExpandIsShared"}
 
-{leanDecl "tracks/hpke/lean/Sim/Kdf/Defs.lean" "def ExpandIsSharedOn"}
+{definition "Sim.ExpandIsSharedOn"}
 
-{leanDecl "tracks/hpke/lean/Sim/Kdf/Defs.lean" "def baseExpandDom"}
+{definition "Sim.baseExpandDom"}
 
-{leanDecl "tracks/hpke/lean/Sim/KeySchedule/Defs.lean" "def LengthsStd"}
+{definition "Sim.LengthsStd"}
 
-{leanDecl "tracks/hpke/lean/Sim/Provider.lean" "def PkIsShared"}
+{definition "Sim.PkIsShared"}
 
-{leanDecl "tracks/hpke/lean/Sim/Provider.lean" "abbrev AeadDomain"}
+{definition "Sim.AeadDomain"}
 
-{leanDecl "tracks/hpke/lean/Sim/Provider.lean" "def SealIsShared"}
+{definition "Sim.SealIsShared"}
 
-{leanDecl "tracks/hpke/lean/Sim/Provider.lean" "def OpenIsShared"}
+{definition "Sim.OpenIsShared"}
 
-{leanDecl "tracks/hpke/lean/Sim/Provider.lean" "def RngYields"}
+{definition "Sim.RngYields"}
 
-{leanDecl "tracks/hpke/lean/Sim/Provider.lean" "structure SetupSpec"}
+{definition "Sim.SetupSpec"}
 
-{leanDecl "tracks/hpke/lean/Sim/Provider.lean" "structure ProviderSpec"}
+{definition "Sim.ProviderSpec"}
 
 The constants:
 
-{leanDecl "tracks/hpke/lean/Sim/RefPure.lean" "def maxInfoLen"}
+{definition "Sim.RefPure.maxInfoLen"}
 
-{leanDecl "tracks/hpke/lean/Sim/Kdf/Defs.lean" "def nhRef"}
+{definition "Sim.nhRef"}
 
-{leanDecl "tracks/hpke/lean/Sim/Kdf/Defs.lean" "def kdfHash"}
+{definition "Sim.kdfHash"}
 
-{leanDecl "tracks/hpke/lean/Sim/Kdf/Defs.lean" "def refHash"}
+{definition "Sim.refHash"}
 
 # Source of the RFC text
 %%%

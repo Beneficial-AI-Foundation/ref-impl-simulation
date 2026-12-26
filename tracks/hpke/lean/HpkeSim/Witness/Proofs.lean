@@ -6,9 +6,9 @@ Authors: Beneficial AI Foundation
 
 module
 
-public import Sim.KeySchedule.Proofs
-public import Sim.Provider
-public import Sim.Witness.Defs
+public import HpkeSim.KeySchedule.Proofs
+public import HpkeSim.Provider
+public import HpkeSim.Witness.Defs
 
 /-!
 # Witness provider: proofs

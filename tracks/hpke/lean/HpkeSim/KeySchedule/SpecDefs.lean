@@ -6,8 +6,8 @@ Authors: Beneficial AI Foundation
 
 module
 
-public import Sim.KeySchedule.Defs
-public import Sim.RefPure
+public import HpkeSim.KeySchedule.Defs
+public import HpkeSim.RefPure
 
 /-!
 # Key schedule: spec definitions

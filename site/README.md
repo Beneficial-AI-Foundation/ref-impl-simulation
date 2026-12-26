@@ -22,11 +22,8 @@ track C (HPKE):
    `set_option refImplSite.cards "hpke"`, which selects the RFC and the column titles
    (`cardSet` in `RefImplSite/Card.lean`).
 
-The site imports track B. `{docstring}` and `{name}` show the real declarations, with their
-types on hover. If a name is wrong, the build fails. The site does not import track C,
-because track C builds on Lean `v4.36.0` and the site on Lean `v4.31.0`. The HPKE chapters
-read the Lean files of track C as text, with the commands `leanDecl`, `leanStmt` and
-`rustOfLean` below. Their Lean code has no hover.
+The site imports tracks B and C. `{docstring}` and `{name}` show the real declarations, with
+their types on hover. If a name is wrong, the build fails.
 
 `RefImplSite/Card.lean` defines the blocks of the site (`card`, `cols`, `col`, `results`,
 `colBar`, `rfc`, `fold`, `box`), the role `badge`, the style sheet and the script that folds
@@ -39,7 +36,8 @@ Each command fails the build if it does not find the code:
    line starts with `start`, up to its closing brace.
 2. `{rustOf "lean.name"}` shows the Rust function that Aeneas translated to the Lean
    definition `lean.name`. It reads the file and the lines from the `Source:` line of the
-   Aeneas docstring.
+   Aeneas docstring. For the reference of track C, the hpke-spec code comes from the clone
+   `tracks/hpke/hpke-spec/` that `bootstrap.sh` makes, and links to the fork on GitHub.
 3. `{leanSource "Module" "name"}` (`RefImplSite/Source.lean`) shows the full source of a
    definition, with highlighting and hovers. It reads the file that
    `lake build +Module:highlighted` writes, and `build.sh` runs that command for
@@ -49,20 +47,14 @@ Each command fails the build if it does not find the code:
    10 minutes to build.
 5. `{sourceLines "path" "start"}` shows the lines of a file from the line that starts with
    `start` to the next empty line.
-6. `{leanDecl "path" "start"}` shows the Lean declaration of a file whose first line starts
-   with `start`, with its doc comment. For a theorem, it shows the statement without the
-   proof. `{leanStmt "path" "start"}` shows the same without the doc comment.
-7. `{rustOfLean "path" "start"}` shows the Rust function that Aeneas translated to the Lean
-   definition of a file of track C whose first line starts with `start`. It reads the
-   `Source:` line of the doc comment. The hpke-spec code comes from the clone
-   `tracks/hpke/hpke-spec/` that `bootstrap.sh` makes, and links to the fork on GitHub.
 
 `{statement "Lean.name"}` (`RefImplSite/Extract.lean`) shows the statement of a theorem in
 the box of `{docstring}`, without the docstring. The cards use it for their results.
 
 `{definition "Lean.name"}` shows the same box for a definition, with the source text of the
 definition inside. The section "Definitions used by the results" uses it for the definitions
-that several results share. The names in the theorem statements link to these boxes.
+that several results share. The names in the theorem statements link to these boxes. The
+HPKE chapters also use it for the Lean code of track C in the columns.
 
 Each piece of code has a caption with its crate and version or its Lean module, its file and
 its lines, and a link to the file on GitHub.
@@ -85,7 +77,8 @@ The badges name the claim of a card:
 
 ## Build
 
-The site uses Lean `v4.31.0` and the Lake packages of `shared/dalek/lean`, like track B.
+The site uses Lean `v4.36.0`, Verso `v4.36.0` and the Lake packages of `shared/dalek/lean`,
+like track B.
 
 1. Run `site/bootstrap.sh` once. It creates `shared/dalek/lean/aeneas-backend` from the
    Aeneas release, and `shared/dalek/lean/primecert` and the hpke-spec clone

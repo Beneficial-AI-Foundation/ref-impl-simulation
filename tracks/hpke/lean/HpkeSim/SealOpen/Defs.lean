@@ -6,7 +6,7 @@ Authors: Beneficial AI Foundation
 
 module
 
-public import Sim.Setup.Defs
+public import HpkeSim.Setup.Defs
 
 /-!
 # Seal and open: definitions

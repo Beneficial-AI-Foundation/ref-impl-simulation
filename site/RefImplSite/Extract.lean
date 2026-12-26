@@ -43,9 +43,9 @@ def commentSpans (code : String) : Verso.Output.Html := Id.run do
     let isComment := inBlock || start || t.startsWith "//" || t.startsWith "--"
     if start then inBlock := true
     if inBlock && (t.endsWith "-/") then inBlock := false
-    let line : Verso.Output.Html := .text true l
-    out := out.push (if isComment then .tag "span" #[("class", "cm")] line else line)
-    out := out.push (.text true "\n")
+    let line : Verso.Output.Html := .text l
+    out := out.push (if isComment then .element "span" #[("class", "cm")] line else line)
+    out := out.push (.text "\n")
   return .seq (out.pop)
 
 /-- The lines of the code that are not comments: not `//` or `--` lines, and not in a Lean
@@ -270,6 +270,7 @@ def moduleOf (n : Name) : DocElabM Name := do
 def leanRoot : String → Option String
   | "Curve25519Dalek" | "DalekSim" => some "shared/dalek/lean"
   | "X25519Ref" | "X25519Dalek" | "Sim" => some "tracks/x25519/lean"
+  | "HpkeSim" | "Ref" | "Real" | "Shared" => some "tracks/hpke/lean"
   | _ => none
 
 /-- The folder, relative to the repository root, against which Aeneas wrote the `Source:`
@@ -278,6 +279,8 @@ def rustRoot : String → Option String
   | "Curve25519Dalek" => some "tracks/x25519/real-dalek"
   | "X25519Ref" => some "tracks/x25519/ref-plain"
   | "X25519Dalek" => some "tracks/x25519/real-x25519"
+  | "Real" => some "tracks/hpke/real-work"
+  | "Ref" => some hpkeSpecRoot
   | _ => none
 
 /-- The Lean module of a `.lean` file under one of the Lean folders of `leanRoot`. -/
@@ -285,7 +288,7 @@ def leanModuleOf (file : String) : Option String := do
   guard (file.endsWith ".lean")
   let dir ← ["shared/dalek/lean/", "tracks/x25519/lean/", "tracks/hpke/lean/"].find? (file.startsWith ·)
   let rel := (file.drop dir.length).toString
-  let rel := rel.dropRight ".lean".length
+  let rel := (rel.dropEnd ".lean".length).toString
   return ".".intercalate (rel.splitOn "/")
 
 def moduleRoot (mod : Name) : String :=
@@ -418,145 +421,5 @@ def definition : BlockCommandOf NameArg
     ``(Verso.Doc.Block.other
         (Verso.Genre.Manual.Block.docstring $(quote name) $(quote declType) $(quote signature) none #[])
         #[$body])
-
-/-! Commands that read a Lean file as text. Track C builds on another Lean version than the
-site, so the site cannot import it. These commands find a declaration by the text of its
-first line, and fail the build if they do not find it. -/
-
-/-- The 0-based index of the one line of `file` that starts, after its indentation, with
-`start`, followed by white space or the end of the line, outside block comments. -/
-def findStart (file : String) (lines : Array String) (start : String) : DocElabM Nat := do
-  -- The lines inside a `/- -/` block comment do not count, so commented-out code fails.
-  let mut inComment : Array Bool := #[]
-  let mut depth := 0
-  for l in lines do
-    let t := l.trimAscii.toString
-    inComment := inComment.push (depth > 0 || t.startsWith "/-")
-    depth := depth + (t.splitOn "/-").length - 1
-    depth := depth - ((t.splitOn "-/").length - 1)
-  let hits := (List.range lines.size).filter fun i =>
-    let t := (lines[i]!).trimAsciiStart.toString
-    !inComment[i]! && t.startsWith start &&
-      match (t.drop start.length).toString.toList.head? with
-      | some c => c == ' '
-      | none => true
-  match hits with
-  | [i] => pure i
-  | [] => throwError "no line of {file} starts with `{start}`"
-  | _ => throwError "{hits.length} lines of {file} start with `{start}`"
-
-/-- The 0-based index of the first line of the doc comment and the attributes right above
-line `i`, or `i` if there are none. -/
-def leanDocStart (lines : Array String) (i : Nat) : Nat := Id.run do
-  let mut j := i
-  while j > 0 do
-    let prev := (lines[j - 1]!).trimAscii.toString
-    if prev.startsWith "@[" then j := j - 1
-    else if prev.endsWith "-/" then
-      let mut k := j - 1
-      while k > 0 && !((lines[k]!).trimAsciiStart.toString.startsWith "/--") do k := k - 1
-      if (lines[k]!).trimAsciiStart.toString.startsWith "/--" then j := k else break
-    else break
-  return j
-
-/-- The position of the first `:=` in `l` outside all brackets, given the bracket depth at the
-start of the line, and the depth at the end of the line. A `:=` inside brackets is a named
-argument or a field, not the start of a proof. -/
-def topAssign (l : String) (depth : Nat) : Option Nat × Nat := Id.run do
-  let cs := l.toList.toArray
-  let mut d := depth
-  for k in [0:cs.size] do
-    let c := cs[k]!
-    if c == '(' || c == '[' || c == '{' || c == '⟨' || c == '⦃' then d := d + 1
-    else if c == ')' || c == ']' || c == '}' || c == '⟩' || c == '⦄' then d := d - 1
-    else if c == ':' && cs[k + 1]? == some '=' && d == 0 then return (some k, d)
-  return (none, d)
-
-/-- Whether a line starts a new top-level item: a declaration, a doc comment, an attribute
-or a command at the first column. -/
-def startsItem (l : String) : Bool :=
-  ["def ", "theorem ", "lemma ", "abbrev ", "structure ", "inductive ", "instance ", "opaque ",
-   "noncomputable ", "private ", "protected ", "axiom ", "/--", "@[", "end ", "namespace ",
-   "section", "open ", "#", "set_option ", "attribute "].any (l.startsWith ·)
-
-/-- The lines of the declaration at line `i` (0-based), without its doc comment. A `theorem`
-or `lemma` ends before the first `:=` outside brackets, or before a `where` at the end of a
-line, so the proof is left out. Any declaration ends at the next empty line or at the next
-line that starts a new item at the first column. -/
-def leanDeclLines (lines : Array String) (i : Nat) : Array String := Id.run do
-  let t := (lines[i]!).trimAsciiStart.toString
-  -- The keyword can follow attributes and modifiers on the same line.
-  let thm := ((" " ++ t).splitOn " theorem ").length > 1 || ((" " ++ t).splitOn " lemma ").length > 1
-  let mut out : Array String := #[]
-  let mut j := i
-  let mut depth := 0
-  while j < lines.size && !(lines[j]!).trimAscii.isEmpty && (j == i || !startsItem lines[j]!) do
-    let l := lines[j]!
-    let (pos, d) := topAssign l depth
-    depth := d
-    if thm then
-      if let some k := pos then
-        return out.push (String.ofList (l.toList.take k)).trimAsciiEnd.toString
-      -- A proof in structure-instance form starts with `where` at the end of a line.
-      if depth == 0 && l.trimAsciiEnd.toString.endsWith " where" then
-        return out.push (l.trimAsciiEnd.toString.dropEnd " where".length).toString
-    out := out.push l
-    j := j + 1
-  return out
-
-/-- A source block of the declaration of `file` whose first line starts with `start`. With
-`doc`, the block also holds the doc comment and the attributes above it. -/
-def leanDeclBlock (file start : String) (doc : Bool) : DocElabM Term := do
-  let lines ← readLines file
-  let i ← findStart file lines start
-  let decl := leanDeclLines lines i
-  let first := if doc then leanDocStart lines i else i
-  let shown := (lines.extract first i) ++ decl
-  let code := dedent shown
-  let (f, l) := (first + 1, first + shown.size)
-  let mod := (leanModuleOf file).getD file
-  let caption := s!"{mod} · {file}, {lineRange f l}"
-  ``(Verso.Doc.Block.other (Block.source $(quote caption) $(quote (fileUrl file f l)) $(quote code)) #[])
-
-structure FileDeclArgs where
-  file : String
-  start : String
-
-instance : FromArgs FileDeclArgs DocElabM where
-  fromArgs := FileDeclArgs.mk <$> .positional' `file <*> .positional' `start
-
-/-- `{leanDecl "tracks/hpke/lean/Sim/SealOpen/Defs.lean" "def SealRel"}` shows a Lean
-declaration with its doc comment, read as text. For a theorem it shows the statement
-without the proof. -/
-@[block_command]
-def leanDecl : BlockCommandOf FileDeclArgs
-  | args => leanDeclBlock args.file args.start true
-
-/-- `{leanStmt "tracks/hpke/lean/Sim/SealOpen/Proofs.lean" "theorem seal_base_refines"}` shows
-a Lean declaration without its doc comment, read as text. For a theorem it shows the
-statement without the proof. -/
-@[block_command]
-def leanStmt : BlockCommandOf FileDeclArgs
-  | args => leanDeclBlock args.file args.start false
-
-/-- The folder against which Aeneas wrote the `Source:` paths of a generated Lean file of
-track C: `Real/` translates hpke-rs, and `Ref/` translates the hpke-spec fork. -/
-def rustRootOfFile (file : String) : Option String :=
-  if file.startsWith "tracks/hpke/lean/Real/" then some "tracks/hpke/real-work"
-  else if file.startsWith "tracks/hpke/lean/Ref/" then some hpkeSpecRoot
-  else none
-
-/-- `{rustOfLean "tracks/hpke/lean/Real/Funs.lean" "def kdf.labeled_extract"}` shows the Rust
-item that Aeneas translated to the Lean definition whose first line starts with the given
-text. It reads the `Source:` line of the doc comment above that line. -/
-@[block_command]
-def rustOfLean : BlockCommandOf FileDeclArgs
-  | args => do
-    let lines ← readLines args.file
-    let i ← findStart args.file lines args.start
-    let doc := "\n".intercalate (lines.extract (leanDocStart lines i) i).toList
-    let some base := rustRootOfFile args.file
-      | throwError "no Rust folder is known for {args.file}"
-    rustOfDoc args.start doc base
 
 end RefImplSite

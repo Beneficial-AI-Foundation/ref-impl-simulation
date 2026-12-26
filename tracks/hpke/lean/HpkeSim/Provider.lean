@@ -6,7 +6,7 @@ Authors: Beneficial AI Foundation
 
 module
 
-public import Sim.KeySchedule.Defs
+public import HpkeSim.KeySchedule.Defs
 public import Shared.X25519
 public import Shared.Aead
 

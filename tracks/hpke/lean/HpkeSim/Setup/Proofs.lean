@@ -6,8 +6,8 @@ Authors: Beneficial AI Foundation
 
 module
 
-public import Sim.DhKem.Proofs
-public import Sim.Setup.Defs
+public import HpkeSim.DhKem.Proofs
+public import HpkeSim.Setup.Defs
 
 /-!
 # Setup: proofs

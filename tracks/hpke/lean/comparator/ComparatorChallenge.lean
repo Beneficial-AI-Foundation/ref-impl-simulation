@@ -6,14 +6,14 @@ Authors: Beneficial AI Foundation
 
 module
 
-public import Sim.Rel
-public import Sim.Kdf.Defs
-public import Sim.KeySchedule.Defs
-public import Sim.KeySchedule.SpecDefs
-public import Sim.Witness.Defs
-public import Sim.DhKem.Defs
-public import Sim.Setup.Defs
-public import Sim.SealOpen.Defs
+public import HpkeSim.Rel
+public import HpkeSim.Kdf.Defs
+public import HpkeSim.KeySchedule.Defs
+public import HpkeSim.KeySchedule.SpecDefs
+public import HpkeSim.Witness.Defs
+public import HpkeSim.DhKem.Defs
+public import HpkeSim.Setup.Defs
+public import HpkeSim.SealOpen.Defs
 
 /-!
 # Comparator challenge
@@ -24,7 +24,7 @@ seal and open, the export-only lemmas, and the witness theorems. It imports only
 prove none of these theorems.
 `lake comparator` checks that `ComparatorSolution.lean` proves the same statements about the
 same definitions, with only the axioms that `comparator.json` permits. Each statement here
-must match its copy in `Sim/`.
+must match its copy in `HpkeSim/`.
 -/
 
 @[expose] public section

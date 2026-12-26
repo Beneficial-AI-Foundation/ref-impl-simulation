@@ -207,7 +207,7 @@ x25519-dalek 3.0.0, the versions in libsignal, through the fork.
 | Path | Content |
 |---|---|
 | `tracks/<track>/README.md` | the full description of the track |
-| `tracks/<track>/lean/` | the Lake project: generated code, hand-written models, proofs in `Sim/` (`ForkSim/`, `ForkRistretto/` and `ForkCommon/` in `tracks/fork/`) |
+| `tracks/<track>/lean/` | the Lake project: generated code, hand-written models, proofs in `Sim/` (`HpkeSim/` in track C, `ForkSim/`, `ForkRistretto/` and `ForkCommon/` in `tracks/fork/`) |
 | `shared/dalek/` | the curve25519-dalek extraction and Lean library that tracks B and D import ([README](../shared/dalek/README.md)). `lean/Curve25519Dalek/Specs/` has the field specs, the point specs and the spec of `Scalar::as_radix_16`. Most point specs state their results in the group of `DalekSim/Edwards.lean`. A `#guard_msgs` check shows that each of the 41 top-level specs uses the standard axioms only. It also extracts the basepoint table path of the X25519 public key. It proves that entry `j` of row `i` of the table encodes `[(j + 1) 256^i] B` mod `p`. Every limb is below `2^52` |
 | `tools/` | scripts that compute certificates and witness points for the proofs in `shared/dalek/lean/DalekSim/`. The proofs check them, so the scripts are not trusted |
 | `tracks/<track>/` other directories | work copies of the Rust sources and extraction scripts |

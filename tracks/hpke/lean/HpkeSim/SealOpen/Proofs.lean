@@ -6,8 +6,8 @@ Authors: Beneficial AI Foundation
 
 module
 
-public import Sim.Setup.Proofs
-public import Sim.SealOpen.Defs
+public import HpkeSim.Setup.Proofs
+public import HpkeSim.SealOpen.Defs
 
 /-!
 # Seal and open: proofs

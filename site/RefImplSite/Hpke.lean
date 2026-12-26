@@ -3,11 +3,11 @@ import RefImplSite.Card
 import RefImplSite.Extract
 import RefImplSite.Heading
 import RefImplSite.Rfc9180
+import HpkeSim
 
 /-! Chapter: HPKE (track C). Its sections are `heading` blocks, so that they stay on one page.
-The RFC 9180 page is its only subchapter. Track C builds on Lean `v4.36.0` and the site on
-Lean `v4.31.0`, so the site does not import track C. The chapter reads the Lean statements
-as text from the files of track C (`RefImplSite/Extract.lean`). -/
+The RFC 9180 page is its only subchapter. The chapter imports track C and shows its
+declarations with `statement` and `definition` (`RefImplSite/Extract.lean`). -/
 
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
@@ -56,10 +56,8 @@ against `HpkeSeal`, and `Hpke::open` against `HpkeOpen`. The subchapter
 {ref "rfc9180"}[RFC 9180 and the Lean proofs] puts each step of the RFC on this path next to
 the code and the theorems.
 
-The site does not import track C, because track C builds on Lean `v4.36.0` and the site on
-Lean `v4.31.0`. So the statements on these pages are plain text. The site copies each
-statement from its Lean file when it builds, and the build fails if it does not find it. The
-statements have no hover and no links to their names.
+The site imports track C. The statements on these pages are the Lean declarations, with their
+types on hover and links to their names. If a name is wrong, the build fails.
 
 :::heading "1. The two programs"
 :::
@@ -96,7 +94,7 @@ divergence on either side makes it false. In the notation of the
 [refinement method](./), the hypotheses of a theorem are $`R_{in}`, and the relation of its
 conclusion is $`R_{out}`.
 
-{leanDecl "tracks/hpke/lean/Sim/Rel.lean" "def rel"}
+{definition "Sim.rel"}
 
 *Seal.* Let the `Hpke` value of hpke-rs be in base mode with DHKEM(X25519, HKDF-SHA256),
 HKDF-SHA256 and an AEAD whose shared model is `m`, and let the reference AEAD `a` correspond
@@ -115,15 +113,15 @@ Both sides return an error exactly when the X25519 output is all zero or the sha
 has no value.
 
 :::fold "seal_base_refines in Lean"
-{leanDecl "tracks/hpke/lean/Sim/SealOpen/Proofs.lean" "theorem seal_base_refines"}
+{statement "Sim.seal_base_refines"}
 
-{leanDecl "tracks/hpke/lean/Sim/SealOpen/Defs.lean" "def SealRel"}
+{definition "Sim.SealRel"}
 :::
 
 :::fold "open_base_refines in Lean"
-{leanDecl "tracks/hpke/lean/Sim/SealOpen/Proofs.lean" "theorem open_base_refines"}
+{statement "Sim.open_base_refines"}
 
-{leanDecl "tracks/hpke/lean/Sim/SealOpen/Defs.lean" "def OpenRel"}
+{definition "Sim.OpenRel"}
 :::
 
 For the export-only AEAD, `sealBase` and `openBase` do not exist. Four one-sided lemmas,
@@ -172,31 +170,31 @@ identifier of RFC 9180. The labeled KDF theorems take on the provider only the H
 of their KDF, and on the inputs equal bytes and bounds on the lengths.
 
 :::fold "The setup theorems in Lean"
-{leanDecl "tracks/hpke/lean/Sim/Setup/Proofs.lean" "theorem setup_sender_refines"}
+{statement "Sim.setup_sender_refines"}
 
-{leanDecl "tracks/hpke/lean/Sim/Setup/Proofs.lean" "theorem setup_receiver_refines"}
+{statement "Sim.setup_receiver_refines"}
 :::
 
 :::fold "The KEM theorems in Lean"
-{leanDecl "tracks/hpke/lean/Sim/DhKem/Proofs.lean" "theorem encap_refines"}
+{statement "Sim.encap_refines"}
 
-{leanDecl "tracks/hpke/lean/Sim/DhKem/Proofs.lean" "theorem decap_refines"}
+{statement "Sim.decap_refines"}
 :::
 
 :::fold "The key schedule theorems in Lean"
-{leanDecl "tracks/hpke/lean/Sim/KeySchedule/Proofs.lean" "theorem key_schedule_base_refines_on"}
+{statement "Sim.key_schedule_base_refines_on"}
 
-{leanDecl "tracks/hpke/lean/Sim/KeySchedule/Proofs.lean" "theorem key_schedule_base_refines_base"}
+{statement "Sim.key_schedule_base_refines_base"}
 
-{leanDecl "tracks/hpke/lean/Sim/KeySchedule/Proofs.lean" "theorem key_schedule_base_refines"}
+{statement "Sim.key_schedule_base_refines"}
 :::
 
 :::fold "The labeled KDF theorems in Lean"
-{leanDecl "tracks/hpke/lean/Sim/Kdf/Proofs.lean" "theorem labeled_extract_refines"}
+{statement "Sim.labeled_extract_refines"}
 
-{leanDecl "tracks/hpke/lean/Sim/Kdf/Proofs.lean" "theorem labeled_extract_refines_zero_salt"}
+{statement "Sim.labeled_extract_refines_zero_salt"}
 
-{leanDecl "tracks/hpke/lean/Sim/Kdf/Proofs.lean" "theorem labeled_expand_refines"}
+{statement "Sim.labeled_expand_refines"}
 :::
 
 :::heading "4. The premises"
@@ -228,15 +226,15 @@ matching identifiers, `200 + |info| ≤ Usize.max` so that no concatenation over
 `|pt| + 16 ≤ Usize.max`.
 
 :::fold "ProviderSpec, SetupSpec and RngYields in Lean"
-{leanDecl "tracks/hpke/lean/Sim/Provider.lean" "structure ProviderSpec"}
+{definition "Sim.ProviderSpec"}
 
-{leanDecl "tracks/hpke/lean/Sim/Provider.lean" "structure SetupSpec"}
+{definition "Sim.SetupSpec"}
 
-{leanDecl "tracks/hpke/lean/Sim/Provider.lean" "def RngYields"}
+{definition "Sim.RngYields"}
 
-{leanDecl "tracks/hpke/lean/Sim/Provider.lean" "def SealIsShared"}
+{definition "Sim.SealIsShared"}
 
-{leanDecl "tracks/hpke/lean/Sim/Provider.lean" "def OpenIsShared"}
+{definition "Sim.OpenIsShared"}
 :::
 
 The seal and open theorems say nothing outside `D`. `D` is a parameter, and no theorem fixes
@@ -275,9 +273,9 @@ for AES-128-GCM and every domain `D`, and `rngYields` proves `RngYields` for eve
 provider of hpke-rs.
 
 :::fold "The witness in Lean"
-{leanDecl "tracks/hpke/lean/Sim/Witness/Proofs.lean" "theorem providerSpec"}
+{statement "Sim.Witness.providerSpec"}
 
-{leanDecl "tracks/hpke/lean/Sim/Witness/Proofs.lean" "theorem rngYields"}
+{statement "Sim.Witness.rngYields"}
 :::
 
 :::heading "6. Proof structure"
@@ -317,7 +315,7 @@ like every other theorem, so they add work, not trust.
 `lake comparator`, the Lean audit tool, checks 35 theorems: the relational theorems, their
 halves, the four export-only lemmas and the four witness theorems. The challenge
 `ComparatorChallenge.lean` states them with `sorry` and imports only the translations,
-`Sim/Rel.lean`, `Sim/RefPure.lean` and the `Sim` modules that prove nothing. Comparator checks
+`HpkeSim/Rel.lean`, `HpkeSim/RefPure.lean` and the `HpkeSim` modules that prove nothing. Comparator checks
 that the proofs have these statements and use only the permitted axioms:
 
 * `propext`, `Quot.sound`, `Classical.choice`,

@@ -8,6 +8,13 @@ packagesDir = "../shared/dalek/lean/.lake/packages"
 autoImplicit = false
 relaxedAutoImplicit = false
 
+# Track C: the HPKE reference, hpke-rs and the proofs. The HPKE chapters show their
+# declarations. Tracks B and C both require a path package `aeneas`. Lake takes the later
+# require, so track B comes next and the site uses the copy of shared/dalek/lean.
+[[require]]
+name = "hpkesim"
+path = "../tracks/hpke/lean"
+
 # Track B: the reference, x25519-dalek and the proofs. The site shows their declarations.
 [[require]]
 name = "x25519sim"
@@ -17,7 +24,7 @@ path = "../tracks/x25519/lean"
 [[require]]
 name = "verso"
 git = "https://github.com/leanprover/verso"
-rev = "v4.31.0"
+rev = "v4.36.0"
 
 [[lean_lib]]
 name = "RefImplSite"

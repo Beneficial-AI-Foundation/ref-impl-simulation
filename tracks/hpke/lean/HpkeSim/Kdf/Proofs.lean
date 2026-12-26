@@ -8,7 +8,7 @@ module
 
 public import Ref
 public import Real
-public import Sim.Kdf.Defs
+public import HpkeSim.Kdf.Defs
 
 /-!
 # Labeled KDF: proofs

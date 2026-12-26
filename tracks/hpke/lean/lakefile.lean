@@ -9,7 +9,7 @@ package hpkesim where
 @[default_target] lean_lib Shared
 @[default_target] lean_lib Ref
 @[default_target] lean_lib Real
-@[default_target] lean_lib Sim
+@[default_target] lean_lib HpkeSim
 
 
 -- `lake comparator --config comparator.json` checks the published theorems against the

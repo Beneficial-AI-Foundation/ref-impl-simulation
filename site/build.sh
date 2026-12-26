@@ -2,9 +2,9 @@
 # Build the docs site into site/_out/html-multi.
 # Run site/bootstrap.sh once first: it creates the Aeneas backend and PrimeCert that track B
 # needs, and the clone of the hpke-spec fork that the HPKE chapters show. The site imports
-# track B, so this script builds track B, the shared dalek library and the checks of track B
-# (the axiom lists and the RFC test vectors). The site does not import track C, which builds on
-# another Lean version: the HPKE chapters read its files as text.
+# tracks B and C, so this script builds track B, the shared dalek library, the checks of
+# track B (the axiom lists and the RFC test vectors) and track C. The HPKE chapters also read
+# the files of track C as text.
 set -euo pipefail
 cd "$(dirname "$0")"
 # Tracks B and D and this site share the build folders of shared/dalek/lean. The lock is the

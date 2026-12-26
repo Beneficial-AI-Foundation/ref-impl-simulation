@@ -323,7 +323,7 @@ block_extension Block.colBar (set : String) where
     some <| fun _ _ _ data _ => do
       let .str set := data | Verso.reportError "Bad data for a column bar"; pure .empty
       let buttons : Array Html := (cardSet set).2.toArray.map fun (kind, title, _, _) =>
-        {{<button type="button" data-col={{kind}}>{{Html.text true title}}</button>}}
+        {{<button type="button" data-col={{kind}}>{{Html.text title}}</button>}}
       pure {{<div class="col-bar"><span>"Columns in all cards:"</span>{{buttons}}</div>}}
 
 -- The RFC side of a two-sided card. The data is the RFC number and its sections.

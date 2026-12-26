@@ -6,9 +6,9 @@ Authors: Beneficial AI Foundation
 
 module
 
-public import Sim.KeySchedule.Lemmas
-public import Sim.RefPure
-public import Sim.KeySchedule.SpecDefs
+public import HpkeSim.KeySchedule.Lemmas
+public import HpkeSim.RefPure
+public import HpkeSim.KeySchedule.SpecDefs
 import all Aeneas.Std.String
 
 /-!

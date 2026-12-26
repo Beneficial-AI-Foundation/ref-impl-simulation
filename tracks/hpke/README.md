@@ -31,7 +31,7 @@ The sources are hpke-rs `e1a4b12d` and the hpke-spec fork `50f1ca61`. The fork p
 
 ## What is proved
 
-The main theorem for seal (`lean/Sim/SealOpen/Proofs.lean`):
+The main theorem for seal (`lean/HpkeSim/SealOpen/Proofs.lean`):
 
 ```lean
 theorem seal_base_refines (inst : HpkeCrypto C P E1 E2)
@@ -52,7 +52,7 @@ theorem seal_base_refines (inst : HpkeCrypto C P E1 E2)
       (fun r s => SealRel r.1 s)
 ```
 
-`rel m₁ m₂ R` (`lean/Sim/Rel.lean`) states that the real program `m₁` returns some `a`,
+`rel m₁ m₂ R` (`lean/HpkeSim/Rel.lean`) states that the real program `m₁` returns some `a`,
 the reference `m₂` returns some `b`, and `R a b` holds. A panic, an overflow or divergence
 on either side makes it false. `SealRel` states that both sides return `Ok` with equal
 `enc` and ciphertext bytes, or both return an error. If the X25519 output is all zero or
@@ -64,7 +64,7 @@ Each layer below the API, from the setup down to the labeled KDF, has its own re
 theorem ([appendix section 6](appendix.md#6-proof-structure)). Each relational theorem from
 the key schedule up is a corollary of two halves, one per side, against a pure Lean form of
 hpke-spec in `Sim.RefPure`. Four lemmas show that seal and open with the export-only AEAD
-return an error on both sides. The 4 witness theorems of `lean/Sim/Witness/Proofs.lean` show
+return an error on both sides. The 4 witness theorems of `lean/HpkeSim/Witness/Proofs.lean` show
 that the premises can hold together. [Appendix section 4](appendix.md#4-statements) gives
 every statement.
 
@@ -73,7 +73,7 @@ every statement.
 `lake comparator`, the Lean audit tool, checks 35 theorems: the relational theorems, the
 halves, the export-only lemmas and the witness theorems. The challenge
 `lean/comparator/ComparatorChallenge.lean` states them with `sorry` and imports only the
-translations, `Sim/Rel.lean`, `Sim/RefPure.lean` and the `Sim` modules that prove nothing.
+translations, `HpkeSim/Rel.lean`, `HpkeSim/RefPure.lean` and the `HpkeSim` modules that prove nothing.
 The two named modules prove only generic rules and lemmas about their own definitions, none
 of the 35 theorems. Comparator makes sure that the proofs have these statements and use
 only the axioms that `lean/comparator.json` permits. The tool runs in a `bwrap` sandbox,

@@ -6,13 +6,13 @@ Authors: Beneficial AI Foundation
 
 module
 
-public import Sim.KeySchedule.SpecDefs
-public import Sim.Provider
+public import HpkeSim.KeySchedule.SpecDefs
+public import HpkeSim.Provider
 
 /-!
 # Witness provider: definitions
 
-The witness provider and the inputs that the statements of `Sim/Witness/Proofs.lean` use. This
+The witness provider and the inputs that the statements of `HpkeSim/Witness/Proofs.lean` use. This
 module proves nothing, so a `lake comparator` challenge can import it.
 -/
 

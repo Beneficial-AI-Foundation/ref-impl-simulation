@@ -30,7 +30,7 @@ CHAPTERS = [
 ]
 
 KINDS = ["rfc", "ref-rust", "ref-lean", "real-rust", "real-lean"]
-COMMAND = re.compile(r'^\{(rustItem|rustOf|rustOfLean|leanSource|leanText|leanDecl|leanStmt|sourceLines) "[^"]*"( "[^"]*")?\}$')
+COMMAND = re.compile(r'^\{(rustItem|rustOf|leanSource|leanText|definition|statement|sourceLines) "[^"]*"( "[^"]*")?\}$')
 
 
 def rfc_lines(rfc, page_break):

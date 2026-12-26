@@ -13,7 +13,7 @@ public import Aeneas
 
 Shared model of HKDF (RFC 5869) over HMAC (RFC 2104) for SHA-256, SHA-384 and SHA-512.
 The reference and the real code use this one model. `Ref/FunsExternal.lean` defines the
-hacspec functions `hkdf_extract` and `hkdf_expand` from it. The premises in `Sim/Kdf/Defs.lean`
+hacspec functions `hkdf_extract` and `hkdf_expand` from it. The premises in `HpkeSim/Kdf/Defs.lean`
 say that the HKDF of the hpke-rs provider computes it.
 
 Opaque: `hmacBlock`, HMAC on a normalised key, and `longKey`, the normalised key of a key

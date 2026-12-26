@@ -11,13 +11,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/../shared/dalek/lean"
 
-AENEAS_RELEASE=nightly-2026.10.12-d119a47
+AENEAS_RELEASE=nightly-2026.12.17-ab0f217
 AENEAS_URL=https://github.com/AeneasVerif/aeneas/releases/download/$AENEAS_RELEASE/aeneas-linux-x86_64.tar.gz
 # sha256sum of the list of "sha256  path" lines of the files of backends/lean, sorted
 # bytewise (LC_ALL=C), so that the hash does not depend on the locale.
-AENEAS_BACKEND_HASH=872e7f1bb0387474c63d1f89d3d75cfe9046f90cf055bb63693ba911b7974df2
+AENEAS_BACKEND_HASH=bbb0baca58a8ce689f098f75042d8ab7a7a8968a1a8b062c66c604ca6ab168e2
 PRIMECERT_URL=https://github.com/b-mehta/PrimeCert.git
-PRIMECERT_REV=f699a3e5d3efb381b9ddfb61a1ca51be25f456bd
+PRIMECERT_REV=facd28a9b31c0434ed9b486efb0bfbcbc5505598
 HPKE_SPEC_URL=https://github.com/Beneficial-AI-Foundation/hpke-spec.git
 HPKE_SPEC_REV=50f1ca614fbf54f9625633ea2bad2c44c841548b
 
