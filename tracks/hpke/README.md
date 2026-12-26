@@ -107,6 +107,9 @@ change the challenge too.
    functions as axioms, because their bodies are outside the translation. They occur only
    on error paths, and each is a function into an inhabited type.
 7. hpke-spec is a correct reading of RFC 9180.
+8. The two source edits in hpke-rs that Aeneas needs keep the behavior. No proof covers
+   them. Differential tests against the upstream source, with a mock provider for the
+   error exit, give evidence (appendix, section 7, item 6).
 
 [Appendix section 5](appendix.md#5-trusted-base) gives each item in detail, the axioms of
 each theorem, and `D` for the RustCrypto and libsignal providers.

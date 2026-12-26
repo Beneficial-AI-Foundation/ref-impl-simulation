@@ -1,0 +1,30 @@
+# The original hpke-rs source (the upstream clone at e1a4b12d) under another package name,
+# so that it can sit next to the edited copy in one lockfile. The library path points into
+# the clone, so nothing is copied. The trait crate and the RustCrypto provider are the ones
+# of real-work: tests/differential.rs checks that they are identical in both trees.
+[package]
+name = "hpke-rs-orig"
+version = "0.6.1"
+edition = "2021"
+publish = false
+license = "MPL-2.0"
+
+[lib]
+path = "../../hpke-rs/src/lib.rs"
+
+[dependencies]
+log = "0.4"
+subtle = { version = "2.6", default-features = false }
+zeroize = { version = "1.5", features = ["zeroize_derive"] }
+hpke-rs-crypto = { version = "0.6.1", path = "../../real-work/traits", default-features = false }
+libcrux-sha3 = { version = "0.0.9" }
+
+[features]
+default = []
+std = ["hpke-rs-crypto/std"]
+hazmat = []
+rustcrypto = []
+libcrux = []
+serialization = []
+hpke-test = ["std"]
+hpke-test-prng = []

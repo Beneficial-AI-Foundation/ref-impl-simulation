@@ -79,7 +79,10 @@ translation, each function of hpke-rs takes a provider as an argument.
   (section 8).
 * Two source edits to hpke-rs make it extract. `label: &'static str` became `label: &str`,
   and a `return` inside a loop of `dh_kem::derive_key_pair` became `break` and `?`. No proof
-  shows that the edits keep the behavior.
+  shows that the edits keep the behavior. Differential tests in `tracks/hpke/edit-check/`
+  give evidence that they do. The tests run upstream hpke-rs and the edited copy on the
+  same inputs and compare the results, errors included. A mock provider drives the edited
+  loop through each of its exits.
 * The RustCrypto provider of hpke-rs does not extract. The Lean code has no translation of
   a real provider, so no theorem is about one (section 10).
 
@@ -365,6 +368,8 @@ parts, which no proof checks:
 7. hpke-spec is a correct reading of RFC 9180. With the `kat` feature, the shim gives the
    crypto functions real bodies, and the reference passes 24 RFC 9180 test vectors on
    x86-64.
+8. The two source edits to hpke-rs keep the behavior. Tests give evidence for this, not a
+   proof (section 1, limitations).
 
 :::heading "9. The libsignal version"
 :::

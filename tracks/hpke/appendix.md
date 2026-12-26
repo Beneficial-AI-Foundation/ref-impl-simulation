@@ -81,10 +81,12 @@ removes the 5 per-crate toolchain files and adds a lockfile.
 
 Real. hpke-rs is generic over the trait `HpkeCrypto`, which supplies the primitives. Aeneas
 turns the trait into a structure, so every function takes an instance as a parameter. Two
-source edits keep the behavior. `label: &'static str` became `label: &str`
-(`real-work/src/kdf.rs`). In `dh_kem::derive_key_pair`, the edited P-curve loop leaves with
-`break Ok(..)` and `break Err(..)`, followed by `?`, in place of a `return` inside the loop,
-which Aeneas rejects (`real-work/src/dh_kem.rs`). `util::xor_bytes` is opaque.
+source edits change the code. `label: &'static str` became `label: &str`
+(`real-work/src/kdf.rs`). Aeneas rejects a `return` inside a loop. So in
+`dh_kem::derive_key_pair` (`real-work/src/dh_kem.rs`), the P-curve loop now leaves with
+`break Ok(..)` and `break Err(..)`, and a `?` follows the loop. No proof shows that the
+edits keep the behavior. Differential tests in `edit-check/` give evidence that they do
+(section 7, item 6). `util::xor_bytes` is opaque.
 `real-extract.sh` extracts the whole public surface and the types of the trait crate
 (`--include hpke_rs_crypto::types`), so the key lengths, the KDF conversion and the AEAD
 equality are translated code. The
@@ -616,7 +618,23 @@ only `L > 65535` and leaves the rest to the provider.
 5. `scripts/check-short-names.py` finds no name in `lean/Ref` and `lean/Real` that Lean
    binds to a different declaration from the crate-level one
    (Aeneas issue #1458). The script reads text and does not elaborate.
-6. CI does not run these checks. They run by hand.
+6. `cargo test --release` in `edit-check/` passes. These are tests, not a proof. They give
+   evidence that the two source edits of section 3 keep the behavior. Each test runs the
+   upstream hpke-rs at `e1a4b12d` and the edited copy in `real-work/` on the same inputs.
+   It then checks that the results are equal byte for byte, errors included. The tests
+   cover these calls:
+   - `derive_key_pair` for P-256, P-384, secp256k1 and X25519, on 500 inputs per KEM.
+   - The key schedule in all four modes, with 3 KDFs and 3 AEADs, followed by export and
+     seal.
+   - `setup_receiver` in all four modes, followed by export and open.
+   - The loop of `derive_key_pair`, with a mock provider. It stops the loop at each
+     counter from 0 to 255, and it makes the loop fail after counter 255. A real provider
+     reaches this error exit with negligible probability.
+
+   If the loop bound in `real-work` changes from `u8::MAX` to 254, 3 of the 7 tests fail.
+   The upstream hpke-rs tests `test_hpke` and `test_hpke_kat` also pass on `real-work`.
+   `test_hpke_kat` runs the RFC 9180 test vectors.
+7. CI does not run these checks. They run by hand.
 
 ## 8. Reproduce
 
@@ -629,6 +647,13 @@ cd lean && python3 patch-externals.py && lake build
 lake build ComparatorChallenge ComparatorSolution
 lake comparator --config comparator.json
 for d in Ref Real; do ../../../scripts/check-short-names.py $(ls $d/*.lean | grep -v _Template); done
+```
+
+To run the tests of section 7, item 6, run these commands in `tracks/hpke/`:
+
+```bash
+(cd edit-check && cargo test --release)
+(cd real-work && cargo test --features rustcrypto,hpke-test,hazmat --test test_hpke_kat --test test_hpke)
 ```
 
 The extraction scripts overwrite `lean/Ref` and `lean/Real`. The committed files are their
