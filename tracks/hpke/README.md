@@ -151,7 +151,8 @@ the sender, `RngYields`. `Sim.Witness.exportSpec` shows that the witness provide
 ## Check
 
 `lake comparator`, the Lean audit tool, checks 66 theorems: the relational theorems, the
-halves, the run halves, the export-only lemmas, the two theorems for keys of every length,
+halves, the run halves, the export-only lemmas of single-shot seal and open and of the
+reference context functions, the two theorems for keys of every length,
 three lemmas about the spec of a context (`computeNonce_inj`, `ctxStep_at_limit`,
 `ctxRun_limit`) and the witness theorems. The challenge
 `lean/comparator/ComparatorChallenge.lean` states them with `sorry` and imports only the
