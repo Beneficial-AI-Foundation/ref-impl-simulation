@@ -4,7 +4,7 @@
 
 1. Each card has the five columns rfc, ref-rust, ref-lean, real-rust and real-lean, in
    this order.
-2. Quotes (`> ` lines) occur only in rfc columns. The rfc columns hold only quotes (`> "..."` lines) and code blocks, and each one occurs
+2. Quotes (lines that start with `>`, after any spaces) occur only in rfc columns. The rfc columns hold only quotes (`> "..."` lines) and code blocks, and each one occurs
    in the text of the RFC (rfc7748.txt or rfc9180.txt). Quotes are compared after the page breaks of the
    RFC are removed, a line that ends in a hyphen is joined to the next without a space, and
    all white space is collapsed. Code blocks are compared line by line, with their
@@ -161,7 +161,8 @@ def check_chapter(name, rfc_name, page_break):
     # A quote outside an rfc column is not checked against the RFC, so it is an error.
     in_rfc = {n for _, cols in cards for kind, _, body in cols if kind == "rfc" for n, _ in body}
     for n, line in enumerate(chapter.read_text().splitlines(), 1):
-        if line.startswith("> ") and n not in in_rfc:
+        # Lean also reads a blockquote after leading spaces and without a space after `>`.
+        if line.lstrip().startswith(">") and n not in in_rfc:
             bad.append((n, "quote outside an rfc column"))
     for n, why in sorted(bad):
         print(f"{chapter.relative_to(SITE)}:{n}: {why}")
