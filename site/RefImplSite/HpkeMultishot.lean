@@ -684,7 +684,9 @@ tag := "ms-checks"
 number := false
 %%%
 
-The Lean kernel checks every theorem on this page when the site builds. `lake comparator`
+The Lean kernel checks every theorem on this page when Lake builds the module of the
+theorem. The site build builds track C first, and Lake rebuilds a module when its source
+changes. `lake comparator`
 (chapter {ref "hpke"}[HPKE], section 7) also checks the statements and the axioms of 26
 theorems of this work: the relational theorems of the cards, their halves,
 `ref_context_s_seal_export_only`, `ref_context_r_open_export_only`, `exportSpec`,
