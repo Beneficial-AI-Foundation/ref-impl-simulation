@@ -24,10 +24,10 @@ lake build Checks
 # shows ({leanSource}, RefImplSite/Source.lean). Curve25519Dalek.Funs is not among them:
 # its extraction takes more than 10 minutes.
 lake build +X25519Ref.Funs:highlighted +X25519Dalek.Funs:highlighted
-# The RFC 7748, HPKE and RFC 9180 chapters read Rust and Lean files when they build
+# The RFC 7748, HPKE, RFC 9180 and multi-shot chapters read Rust and Lean files when they build
 # (RefImplSite/Extract.lean). Lake does not track those files, so remove the traces of the
 # chapters: they build again and read the current files.
-rm -f .lake/build/lib/lean/RefImplSite/{Rfc7748,Hpke,Rfc9180}.trace
+rm -f .lake/build/lib/lean/RefImplSite/{Rfc7748,Hpke,Rfc9180,HpkeMultishot}.trace
 lake build
 # Verso writes into the existing output and keeps old files, so start from an empty output.
 rm -rf _out/figures _out/html-multi
