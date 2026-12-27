@@ -3,10 +3,11 @@ import RefImplSite.Card
 import RefImplSite.Extract
 import RefImplSite.Heading
 import RefImplSite.Rfc9180
+import RefImplSite.HpkeMultishot
 import HpkeSim
 
 /-! Chapter: HPKE (track C). Its sections are `heading` blocks, so that they stay on one page.
-The RFC 9180 page is its only subchapter. The chapter imports track C and shows its
+Its subchapters are the RFC 9180 page and the page on multi-shot contexts and secret export. The chapter imports track C and shows its
 declarations with `statement` and `definition` (`RefImplSite/Extract.lean`). -/
 
 open Verso.Genre Manual
@@ -55,7 +56,9 @@ a hacspec reference for RFC 9180. The implementation $`I` is
 The result is full refinement for one pair of API functions in base mode: `Hpke::seal`
 against `HpkeSeal`, and `Hpke::open` against `HpkeOpen`. The subchapter
 {ref "rfc9180"}[RFC 9180 and the Lean proofs] puts each step of the RFC on this path next to
-the code and the theorems.
+the code and the theorems. The subchapter
+{ref "hpke-multishot"}[Multi-shot contexts and secret export] does the same for context
+`seal` and `open` at every sequence number and for secret export.
 
 :::heading "1. The two programs"
 :::
@@ -407,7 +410,8 @@ libsignal provider or fixes its domain `D`.
    and `setup_receiver_run_refines` join them with the setup. Under the premises of the step
    halves, both programs return an error at the counter limit `2^64 - 1`. This follows from
    the step halves and `ctxStep_at_limit`. Round trips are not proved. For the export-only AEAD, each side has an
-   error lemma, but no relational theorem joins them.
+   error lemma, but no relational theorem joins them. The subchapter
+   {ref "hpke-multishot"}[Multi-shot contexts and secret export] gives these theorems.
 2. Secret export is now proved, in base mode for every AEAD identifier and every `L`:
    `context_export_refines`, `send_export_refines` and `receiver_export_refines`. `context_export_refines`
    takes `ExpandIsSharedOn` for HKDF-SHA256 on the wider domain `exportExpandDom`
@@ -443,3 +447,5 @@ gives the sources at their commits, every statement and its axioms, the edits an
 to reproduce the proofs.
 
 {include 1 RefImplSite.Rfc9180}
+
+{include 1 RefImplSite.HpkeMultishot}

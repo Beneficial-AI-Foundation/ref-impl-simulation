@@ -26,8 +26,8 @@ single-shot `seal` and `open` in base mode run, for the suite DHKEM(X25519, HKDF
 HKDF-SHA256 and one AEAD. The cards are in three groups: the steps that both `seal` and
 `open` run, the steps of `seal` only, and the steps of `open` only. The last cards list
 what the theorems do not cover. Context `seal` and `open` at every sequence number
-(RFC 9180 §5.2) and secret export (§5.3, §6.2) are also proved. The chapter
-{ref "hpke"}[HPKE] lists those theorems. Each card has five columns:
+(RFC 9180 §5.2) and secret export (§5.3, §6.2) are also proved. The subchapter
+{ref "hpke-multishot"}[Multi-shot contexts and secret export] gives those theorems. Each card has five columns:
 
 1. RFC 9180: unchanged quotes from the RFC. A script checks each quote against the RFC
    text.

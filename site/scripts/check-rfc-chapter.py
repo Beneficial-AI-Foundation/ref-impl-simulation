@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Check the cards of the RFC chapters: RFC 7748 (RefImplSite/Rfc7748.lean) and RFC 9180
-(RefImplSite/Rfc9180.lean).
+(RefImplSite/Rfc9180.lean and RefImplSite/HpkeMultishot.lean).
 
 1. Each card has the five columns rfc, ref-rust, ref-lean, real-rust and real-lean, in
    this order.
@@ -26,6 +26,8 @@ CHAPTERS = [
     ("Rfc7748.lean", "rfc7748.txt",
      re.compile(r"^(Langley, et al\. .*\[Page \d+\]|RFC 7748 .* January 2016)$")),
     ("Rfc9180.lean", "rfc9180.txt",
+     re.compile(r"^(Barnes, et al\. .*\[Page \d+\]|RFC 9180 .* February 2022)$")),
+    ("HpkeMultishot.lean", "rfc9180.txt",
      re.compile(r"^(Barnes, et al\. .*\[Page \d+\]|RFC 9180 .* February 2022)$")),
 ]
 

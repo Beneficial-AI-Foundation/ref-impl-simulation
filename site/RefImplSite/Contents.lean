@@ -83,7 +83,9 @@ code. The chapter {ref "hpke"}[HPKE] gives the HPKE proof: single-shot `seal` an
 base mode, context `seal` and `open` at every sequence number, and secret export, under
 premises on the crypto provider. Its subchapter
 {ref "rfc9180"}[RFC 9180 and the Lean proofs] puts each step of RFC 9180 on this path next to
-its Lean code.
+its Lean code, and its subchapter
+{ref "hpke-multishot"}[Multi-shot contexts and secret export] does the same for the context
+API and secret export.
 
 ![The setting](figures/fig1-setting.svg)
 
