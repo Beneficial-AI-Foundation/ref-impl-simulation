@@ -376,7 +376,8 @@ the calls one after the other, keeps the context after an error and goes on.
 * Provider: `LengthsStd`, and both `SealIsShared` and `OpenIsShared` for the AEAD of `c`,
   `m` and `D`, also for a run with only one kind of call.
 * Contexts: `SimInv m a c t`.
-* Inputs: the two lists of calls have the same bytes, call by call.
+* Inputs: the two lists of calls have the same kind (seal or open) and the same bytes, call
+  by call (`ops.map RealOp.spec = rops.map RefOp.spec`).
 * Lengths: every call satisfies `OpOk D`, the length premises of the step theorems.
 
 Then both runs return, and the results satisfy `RunRel m a`: call by call, the same bytes or
@@ -429,13 +430,14 @@ number := false
 {badge "proved"}[proved against the reference]
 
 The step and run theorems take `SimInv` as a premise. The two theorems below show that the
-base-mode setup gives contexts from which every run agrees. They take `ProviderSpec` for the
-AEAD of the `Hpke` value, `m` and `D`, and the premises of `setup_sender_refines` and
-`setup_receiver_refines`: 32-byte keys, `200 + |info| ≤ Usize.max`,
+base-mode setup gives contexts from which every run agrees. They take an `Hpke` value with
+DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and an AEAD that is not export-only
+(`realAead self.aead_id = .seal m`), `AeadRel a self.aead_id`, `ProviderSpec` for that AEAD,
+`m` and `D`, and the premises of `setup_sender_refines` and `setup_receiver_refines`: 32-byte keys, `200 + |info| ≤ Usize.max`,
 `|info| ≤ 2^61 - 91` and, for the sender, `RngYields`. Both setups return an error. Or both
 return `Ok`, with the same `enc` on the sender side, and contexts `c` and `t` with
 `RunsAgree inst m a D c t`: `run_refines` holds from `c` and `t` for every pair of lists of
-calls with the same bytes and `OpOk D`.
+calls with the same kinds, the same bytes and `OpOk D`.
 
 {statement "Sim.setup_sender_run_refines"}
 

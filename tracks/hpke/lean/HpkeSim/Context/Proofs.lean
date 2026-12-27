@@ -293,7 +293,7 @@ Premises:
 * Provider: `inst` satisfies `LengthsStd`, and `SealIsShared` and `OpenIsShared` for the
   AEAD of `c`, `m` and the domain `D`.
 * Contexts: `SimInv m a c t`.
-* Inputs: `ops` and `rops` have the same bytes, call by call.
+* Inputs: `ops` and `rops` have the same kind (seal or open) and bytes, call by call.
 * Lengths: every call satisfies `OpOk D`.
 
 Conclusion: both runs return, and their results satisfy `RunRel m a`: call by call the same

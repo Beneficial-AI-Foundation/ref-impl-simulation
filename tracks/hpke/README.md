@@ -104,10 +104,12 @@ sender context must not open and a receiver context must not seal. Both programs
 so the theorem covers it.
 
 `setup_sender_run_refines` and `setup_receiver_run_refines` join the base-mode setup with any
-run. They take `ProviderSpec` and the setup conditions of the single-shot result: 32-byte
+run. They take an AEAD that is not export-only (`realAead self.aead_id = .seal m`),
+`ProviderSpec` and the setup conditions of the single-shot result: 32-byte
 keys, the two bounds on `info` and, for the sender, `RngYields`. Both setups return an
 error, or both return `Ok`, with the same `enc` on the sender side, and every run from the
-two new contexts agrees (`RunsAgree`).
+two new contexts agrees (`RunsAgree`): every pair of lists of calls with the same kinds and
+bytes and `OpOk D`.
 
 The counter limit. The step halves `real_context_seal_spec`, `ref_context_s_seal_spec` and
 their open forms relate each call to `ctxStep` of `Sim.RefPure`. `ctxStep_at_limit` and

@@ -132,8 +132,8 @@ def RunRel {C P E1 E2 : Type} (m : Shared.Aead) (a : Ref.hpke_aead.AEAD)
       (Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8)) : Prop :=
   List.Forall₂ OutRel r.1 s.1 ∧ SimInv m a r.2 s.2
 
-/-- Every run from `c` and `t` agrees: for all lists of calls with the same bytes and the
-length conditions `OpOk D`, `realRun` and `refRun` satisfy `RunRel`. -/
+/-- Every run from `c` and `t` agrees: for all lists of calls with the same kinds and bytes
+and the length conditions `OpOk D`, `realRun` and `refRun` satisfy `RunRel`. -/
 def RunsAgree {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (m : Shared.Aead) (a : Ref.hpke_aead.AEAD) (D : AeadDomain) (c : Real.Context C P E1 E2)
     (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8) : Prop :=

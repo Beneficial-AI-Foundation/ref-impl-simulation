@@ -367,15 +367,16 @@ one call.
    `ctxRun` call by call, and the last context is the last spec context.
 2. `ref_run_spec`: for `refAead a = .seal m`, `CtxLen m (refCtx t)` and
    `|pt| + 16 ≤ Usize.max` for every seal, `refRun` agrees with `ctxRun`.
-3. `run_refines`: for `SimInv m a c t`, `LengthsStd`, both AEAD premises, calls with equal
-   bytes and `OpOk D` for every call, `realRun` and `refRun` satisfy `RunRel m a`: the
+3. `run_refines`: for `SimInv m a c t`, `LengthsStd`, both AEAD premises, calls of equal
+   kind and bytes and `OpOk D` for every call, `realRun` and `refRun` satisfy `RunRel m a`: the
    results satisfy `OutRel` call by call (equal bytes, or an error on both sides), and the
    last contexts satisfy `SimInv`.
 4. `setup_sender_run_refines`: for the premises of `setup_sender_refines` with
    `ProviderSpec inst self.aead_id m D` in place of `SetupSpec`, and
    `realAead self.aead_id = .seal m`, both setups return an error, or both return `Ok` with
    equal `enc` and contexts `c` and `t` with `RunsAgree inst m a D c t`: `run_refines` holds
-   from `c` and `t` for all lists of calls. `setup_receiver_run_refines` states the same for
+   from `c` and `t` for all lists of calls of equal kinds and bytes with `OpOk D`.
+   `setup_receiver_run_refines` states the same for
    the receiver.
 
 Three lemmas about the spec (`lean/HpkeSim/Context/SpecLemmas.lean`) need no translated code.
