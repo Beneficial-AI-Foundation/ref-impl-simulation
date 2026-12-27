@@ -610,7 +610,7 @@ def SendExport<MODE>(pkR, info, exporter_context, L, ...):
 {badge "proved"}[proved against the reference]
 
 `send_export_refines` takes base mode with DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and any
-AEAD, `ExportSpec`, `RngYields`, no PSK, no PSK identifier and no sender key, the same
+AEAD, `AeadRel a self.aead_id`, `ExportSpec`, `RngYields`, no PSK, no PSK identifier and no sender key, the same
 inputs on both sides, a 32-byte `pkR`, the two bounds on `info` of setup and the two bounds
 on the exporter context of `context_export_refines`. Then both programs return, and the
 results satisfy `SendExportRel`: the same `enc` and the same exported secret, or an error on

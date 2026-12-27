@@ -89,8 +89,8 @@ real context `c` and a reference context `t`:
 
 `context_seal_refines` and `context_open_refines` state that one call keeps `SimInv`. They
 take `LengthsStd`, and `SealIsShared` for seal or `OpenIsShared` for open, on the domain `D`.
-The inputs have equal bytes and their lengths are in `D`. Seal also takes
-`|pt| + 16 ≤ Usize.max`. Then both sides return `Ok` with equal bytes and new contexts that
+The inputs have equal bytes. Seal takes `D |aad| |pt|` and `|pt| + 16 ≤ Usize.max`. Open
+takes `D |aad| (|ct| - 16)`. Then both sides return `Ok` with equal bytes and new contexts that
 satisfy `SimInv`, or both return an error and the real context still satisfies `SimInv` with
 the old reference context. So a failed call leaves the key, the base nonce, the sequence
 number and the exporter secret of the real context unchanged.
