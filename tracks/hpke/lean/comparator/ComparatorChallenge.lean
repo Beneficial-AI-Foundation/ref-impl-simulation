@@ -23,8 +23,9 @@ public import HpkeSim.Export.Defs
 Challenge for `lake comparator`. It states the track C theorems with `sorry` proofs: the
 relational theorems, the reference and real halves of the key schedule, DHKEM, setup,
 single-shot seal and open, multi-shot context steps and runs, and secret export, the
-export-only lemmas, three lemmas about the pure spec of a context, and the witness theorems. It imports only modules that
-prove none of these theorems.
+export-only lemmas of single-shot seal and open and of the reference context functions,
+three lemmas about the pure spec of a context, and the witness theorems. It imports only
+modules that prove none of these theorems.
 `lake comparator` checks that `ComparatorSolution.lean` proves the same statements about the
 same definitions, with only the axioms that `comparator.json` permits. Each statement here
 must match its copy in `HpkeSim/`.
