@@ -229,7 +229,7 @@ and `OpenIsShared`:
 
 1. `ExtractIsSharedOn` and `ExpandIsSharedOn` for HKDF-SHA256 on the base-mode domains:
    HKDF-Extract on a salt of at most 64 bytes and an input of at most `2^61 - 65` bytes, and
-   HKDF-Expand on a 32-byte key and a labeled info of at most `2^61 - 98` bytes with an
+   HKDF-Expand on every 32-byte key and every info of at most `2^61 - 98` bytes with an
    output of at most `255 * 32` bytes, compute the shared HKDF model.
 2. `LengthsStd`: the key, nonce and digest lengths of the provider are the RFC 9180 values,
    and 0 for the key and the nonce of the export-only AEAD.

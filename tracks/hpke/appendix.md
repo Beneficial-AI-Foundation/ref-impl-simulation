@@ -452,8 +452,8 @@ Premises. They appear in the statement.
    provider's `kdf_expand` returns the shared model's HKDF-Expand. If the model fails, the
    provider returns some error. RFC 5869 requires a PRK of at least the hash length, and
    the key schedule passes exactly that length. `key_schedule_base_refines_base` takes
-   `ExpandIsSharedOn inst .HkdfSha256 baseExpandDom`: only for an output of at most
-   `255 * 32` bytes and a labeled info of at most `2^61 - 98` bytes. All three key
+   `ExpandIsSharedOn inst .HkdfSha256 baseExpandDom`: for every output of at most
+   `255 * 32` bytes and every info of at most `2^61 - 98` bytes. All three key
    schedule theorems are instances of `key_schedule_base_refines_on`. It takes the
    premises on any domains `DX` and `DE` that contain the three extract inputs of the key
    schedule, and, for expansion, every labeled info of at most 200 bytes with every

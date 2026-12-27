@@ -510,8 +510,8 @@ sides, three cases occur:
 3. `L > 65535`: both sides reject `L` themselves, without a call to Expand.
 
 The premise on Expand is `ExpandIsSharedOn inst .HkdfSha256 exportExpandDom`: HKDF-SHA256
-Expand of the provider computes the shared model for a labeled info of at most `2^61 - 98`
-bytes and `L ≤ 65535`. The shared model has no value above 8160 bytes, so in case 2 the
+Expand of the provider computes the shared model for every 32-byte PRK, every info of at
+most `2^61 - 98` bytes and every `L ≤ 65535`. The shared model has no value above 8160 bytes, so in case 2 the
 premise requires an error from the provider. `ExportSpec` is `SetupSpec` together with this
 premise.
 
