@@ -41,7 +41,8 @@ translated code. The trusted base is the one of the chapter {ref "hpke"}[HPKE], 
 :::
 
 This page continues the subchapter {ref "rfc9180"}[RFC 9180 and the Lean proofs]. That page
-covers single-shot `seal` and `open`, which run one context call at sequence number 0. This
+covers single-shot `seal` and `open`. In hpke-rs they run one context call at sequence number
+0. The reference calls the AEAD directly with the base nonce. This
 page covers the context API of [RFC 9180](https://www.rfc-editor.org/rfc/rfc9180): seal and
 open at every sequence number (section 5.2), and secret export (sections 5.3 and 6.2). The
 cards have the same five columns, and a script checks each quote against the RFC text.
@@ -612,7 +613,8 @@ def SendExport<MODE>(pkR, info, exporter_context, L, ...):
 {badge "proved"}[proved against the reference]
 
 `send_export_refines` takes base mode with DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and any
-AEAD, `AeadRel a self.aead_id`, `ExportSpec`, `RngYields`, no PSK, no PSK identifier and no sender key, the same
+AEAD, `AeadRel a self.aead_id`, `ExportSpec`, `RngYields` with the reference randomness equal to the bytes that the
+generator yields, no PSK, no PSK identifier and no sender key, the same
 inputs on both sides, a 32-byte `pkR`, the two bounds on `info` of setup and the two bounds
 on the exporter context of `context_export_refines`. Then both programs return, and the
 results satisfy `SendExportRel`: the same `enc` and the same exported secret, or an error on
