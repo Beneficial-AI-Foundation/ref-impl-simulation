@@ -433,8 +433,10 @@ The step and run theorems take `SimInv` as a premise. The two theorems below sho
 base-mode setup gives contexts from which every run agrees. They take an `Hpke` value with
 DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and an AEAD that is not export-only
 (`realAead self.aead_id = .seal m`), `AeadRel a self.aead_id`, `ProviderSpec` for that AEAD,
-`m` and `D`, and the premises of `setup_sender_refines` and `setup_receiver_refines`: 32-byte keys, `200 + |info| ≤ Usize.max`,
-`|info| ≤ 2^61 - 91` and, for the sender, `RngYields`. Both setups return an error. Or both
+`m` and `D`, and the premises of `setup_sender_refines` and `setup_receiver_refines`: the same
+inputs on both sides, 32-byte keys, `200 + |info| ≤ Usize.max`,
+`|info| ≤ 2^61 - 91` and, for the sender, `RngYields` with the reference randomness equal to
+the bytes that the generator yields. Both setups return an error. Or both
 return `Ok`, with the same `enc` on the sender side, and contexts `c` and `t` with
 `RunsAgree inst m a D c t`: `run_refines` holds from `c` and `t` for every pair of lists of
 calls with the same kinds, the same bytes and `OpOk D`.
