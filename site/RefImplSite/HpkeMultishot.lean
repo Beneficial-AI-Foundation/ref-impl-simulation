@@ -154,8 +154,9 @@ def Context<ROLE>.ComputeNonce(seq):
 Both programs keep the sequence number in a `u64`. The reference writes its 8 big-endian
 bytes at the end of `Nn` zero bytes. hpke-rs writes `Nn - 8` zero bytes and then the 8 bytes.
 The two lemmas below show that each side returns `computeNonce` of `Sim.RefPure`: the base
-nonce xor `I2OSP(seq, Nn)`. The reference lemma needs a 12-byte base nonce, and the hpke-rs
-lemma a nonce of at least 8 bytes. No relational theorem is about this step alone. The step
+nonce xor `I2OSP(seq, Nn)`. The reference lemma needs an AEAD that is not export-only
+(`refAead a = .seal m`) and a 12-byte base nonce. The hpke-rs lemma needs a nonce of at least
+8 bytes. No relational theorem is about this step alone. The step
 theorems of the cards {ref "ms-seal"}[ContextS.Seal] and {ref "ms-open"}[ContextR.Open] use
 both lemmas.
 
@@ -209,7 +210,8 @@ sequence number in a `u64`, so they use the shorter counter that the RFC allows.
 reference checks `seq = 2^64 - 1` in addition to the RFC test. hpke-rs makes the RFC test,
 with the nonce length of the provider, and then a checked addition. Under `LengthsStd`, that
 nonce length is 12. So both return an error at `seq = 2^64 - 1`, and hpke-rs then
-keeps the context.
+keeps the context. The reference lemmas need `refAead a = .seal m`. The hpke-rs lemma needs
+`LengthsStd` and an AEAD that is not `HpkeExport`.
 
 {statement "Sim.ref_increment_seq_ok"}
 
@@ -431,8 +433,8 @@ number := false
 {badge "proved"}[proved against the reference]
 
 The step and run theorems take `SimInv` as a premise. The two theorems below show that the
-base-mode setup gives contexts from which every run agrees. They take an `Hpke` value with
-DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and an AEAD that is not export-only
+base-mode setup gives contexts from which every run agrees. They take an `Hpke` value in base
+mode, with no PSK, no PSK identifier and no sender key, DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and an AEAD that is not export-only
 (`realAead self.aead_id = .seal m`), `AeadRel a self.aead_id`, `ProviderSpec` for that AEAD,
 `m` and `D`, and the premises of `setup_sender_refines` and `setup_receiver_refines`: the same
 inputs on both sides, 32-byte keys, `200 + |info| ≤ Usize.max`,
