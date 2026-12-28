@@ -30,8 +30,8 @@ DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and one of AES-128-GCM, AES-256-GCM and
 ChaCha20-Poly1305. Seal returns the same `enc` and the same ciphertext on both sides, open
 returns the same plaintext, or both sides return an error. The theorems hold for every
 crypto provider of hpke-rs that meets the premises on HKDF, X25519, the AEAD, the lengths
-and the generator, for 32-byte keys, for AEAD input lengths in a domain `D`, and
-for bounded `info` lengths. Two more theorems cover keys of every length under one more
+and the generator, for 32-byte keys, for bounded `info` lengths, and for AEAD input lengths
+on which the premises on the AEAD apply (section 2). Two more theorems cover keys of every length under one more
 premise on X25519.
 
 The theorems are about the Lean translations of the two programs. To read them as
@@ -84,69 +84,191 @@ instance of `HpkeCrypto`. In the Lean translation, each function that is generic
 * The RustCrypto provider of hpke-rs does not extract. The Lean code has no translation of
   a real provider, so no theorem is about one (section 10).
 
-:::heading "2. The main theorems"
+:::heading "2. Definitions"
 :::
 
-*Relational triple.* For Lean programs `m₁` and `m₂` and a relation `R`, `rel m₁ m₂ R` holds
-if `m₁` returns `ok a`, `m₂` returns `ok b`, and `R a b` holds. A panic, an overflow or
-divergence on either side makes it false. In the notation of the
-[refinement method](./), the hypotheses of a theorem are $`R_{in}`, and the relation of its
+This section defines every term that the theorems of sections 3 and 4 use. Each definition
+names its Lean declaration. The folds show the Lean source.
+
+*Notation.* For a byte string `x`, `|x|` is the number of bytes of `x`. `Usize.max` is the
+largest value of the Rust type `usize`. `maxInfoLen` is `2^61 - 91`, the bound on the length
+of `info` for HKDF-SHA256 in RFC 9180, section 7.2.1. Lengths are natural numbers, so
+`|ct| - 16` is 0 when `|ct| < 16`.
+
+*Definition 1 (shared models).* The shared models are Lean functions that both sides reach
+through their crypto layers. They are HKDF-Extract and HKDF-Expand over SHA-256, X25519, and
+for each AEAD model `m` the functions `Shared.aeadSeal m` and `Shared.aeadOpen m`. An AEAD
+model is one of AES-128-GCM, AES-256-GCM and ChaCha20-Poly1305. HMAC, X25519 and the AEAD
+are opaque (section 8). An AEAD function returns bytes or no value. No value is an encryption
+or decryption failure. HKDF-Expand has no value for an output of more than `255 * 32 = 8160`
+bytes.
+
+*Definition 2 (AEAD identifiers).* hpke-rs and the reference each have a type of AEAD
+identifiers, with AES-128-GCM, AES-256-GCM, ChaCha20-Poly1305 and the export-only AEAD.
+`AeadRel a id` holds when the reference identifier `a` and the hpke-rs identifier `id` name
+the same AEAD. `realAead id = .seal m` states that `id` names an AEAD with a key and that `m`
+is its shared model. For the export-only identifier, `realAead id = .exportOnly`.
+
+*Definition 3 (AEAD domain).* An AEAD domain `D` is a predicate on two lengths
+(`AeadDomain`). `D aadLen ptLen` states that the premises on the AEAD of the provider apply
+to associated data of `aadLen` bytes and a plaintext of `ptLen` bytes. `D` is a parameter of
+the theorems, and no theorem fixes it.
+
+_Example._ The table gives `D` for two providers. Each value is the largest bound at which
+the provider returns a value without a panic, or the NIST SP 800-38D bound where the provider
+accepts more. No theorem proves these values, because neither provider extracts.
+
+:::table +header
+* * Provider
+  * AEAD
+  * `D aadLen ptLen`
+* * RustCrypto (hpke-rs `rust_crypto_provider`)
+  * AES-128-GCM, AES-256-GCM
+  * `ptLen ≤ 2^36 - 32` and `aadLen ≤ 2^36`
+* * RustCrypto
+  * ChaCha20-Poly1305
+  * `ptLen ≤ 2^38 - 128`
+* * libsignal `fc90b90f`
+  * AES-256-GCM
+  * `ptLen ≤ 2^36 - 48` and `aadLen ≤ 2^61 - 1`
+:::
+
+*Definition 4 (premises on the provider).* Let `inst` be a provider, `id` an hpke-rs AEAD
+identifier, `m` an AEAD model and `D` an AEAD domain. The premises are:
+
+1. `ExtractIsSharedOn inst .HkdfSha256 baseExtractDom`: HKDF-Extract of `inst` computes the
+   shared model for a salt of at most 64 bytes and an input of at most `2^61 - 65` bytes.
+2. `ExpandIsSharedOn inst .HkdfSha256 baseExpandDom`: HKDF-Expand of `inst` computes the
+   shared model for every 32-byte key, every info of at most `2^61 - 98` bytes and every
+   output of at most `255 * 32` bytes.
+3. `LengthsStd inst`: the key, nonce and digest lengths of `inst` are the values of RFC 9180,
+   and 0 for the key and the nonce of the export-only AEAD.
+4. The constructor `prng` of the random generator of `inst` returns `ok`.
+5. `DhIsShared inst`: `dh` of X25519 on two 32-byte keys returns the shared X25519 value, and
+   an error if and only if that value is all zero.
+6. `PkIsShared inst`: `secret_to_public` of X25519 on a 32-byte key returns the shared X25519
+   multiple of the base point.
+7. `SealIsShared inst id m D`: for a key of `stdNk id` bytes, a 12-byte nonce, associated data
+   `aad` and a plaintext `pt` with `D |aad| |pt|` and `|pt| + 16 ≤ Usize.max`, `aead_seal`
+   of `inst` returns `Ok` with the bytes of `Shared.aeadSeal m` when the model has a value,
+   and an error when it has none.
+8. `OpenIsShared inst id m D`: the same for `aead_open` and `Shared.aeadOpen m`, for a
+   ciphertext `ct` with `D |aad| (|ct| - 16)`.
+9. `RngYields inst p rand`: `rand` has 32 bytes, and from the generator state `p`, the
+   generator fills the zeroed 32-byte buffer of `Hpke::random` with `rand`.
+10. `DhRejectsLen inst`: `dh` of X25519 returns an error when a key does not have 32 bytes.
+
+`stdNk id` is the key length that RFC 9180 gives for the AEAD `id`: 16 bytes for
+AES-128-GCM, 32 bytes for AES-256-GCM and ChaCha20-Poly1305, and 0 for export-only.
+`SetupSpec inst` is the conjunction of items 1 to 6. `ProviderSpec inst id m D` is
+`SetupSpec inst` together with items 7 and 8.
+
+:::fold "The premises on the provider in Lean"
+{definition "Sim.SetupSpec"}
+
+{definition "Sim.SealIsShared"}
+
+{definition "Sim.OpenIsShared"}
+
+{definition "Sim.RngYields"}
+
+{definition "Sim.ProviderSpec"}
+
+{definition "Sim.DhRejectsLen"}
+:::
+
+:::fold "stdNk in Lean"
+{definition "Sim.stdNk"}
+:::
+
+The section {ref "rfc9180-definitions"}[Definitions used by the results] of the chapter
+{ref "rfc9180"}[RFC 9180] shows the Lean source of `maxInfoLen`, `AeadRel`, `realAead` and
+`AeadDomain`.
+
+*Definition 5 (relational triple).* For Lean programs `m₁` and `m₂` and a relation `R`,
+`rel m₁ m₂ R` holds if `m₁` returns `ok x`, `m₂` returns `ok y`, and `R x y` holds. A panic,
+an overflow or divergence on either side makes it false. In the notation of the
+[refinement method](./), the premises of a theorem are $`R_{in}`, and the relation of its
 conclusion is $`R_{out}`.
 
 {definition "Sim.rel"}
 
-*Seal.* `seal_base_refines` has these premises.
+*Definition 6 (output relations).* `SealRel r s` holds if both results are `Ok` with the
+same `enc` and the same ciphertext, or both results are errors. The Lean translation of
+`Hpke::seal` returns a pair: the HPKE result and the updated `Hpke` value. The seal theorem
+uses the relation `fun r s => SealRel r.1 s`, so it compares only the HPKE result and says
+nothing about the updated `Hpke` value. `OpenRel r s` holds if both
+results are `Ok` with the same plaintext, or both results are errors.
 
-* Suite: the `Hpke` value of hpke-rs is in base mode with DHKEM(X25519, HKDF-SHA256),
-  HKDF-SHA256 and an AEAD whose shared model is `m`. The reference AEAD `a` corresponds
-  to it.
-* Provider: the provider meets `SetupSpec`, and `SealIsShared` for this AEAD on the domain
-  `D`. Its
-  generator yields the 32 bytes `rand`.
-* Inputs: both sides get the same `pkR`, `info`, `aad` and `pt`, with no PSK, no PSK
-  identifier and no sender key. The reference gets `rand` as its randomness.
-* Lengths: `|pkR| = 32`, `200 + |info| ≤ Usize.max`, `|info| ≤ 2^61 - 91`,
-  `|pt| + 16 ≤ Usize.max` and `D |aad| |pt|`.
-
-Then both programs return. Both return `Ok` with the same `enc` and the same ciphertext,
-or both return an error.
-
-*Open.* `open_base_refines` has the same suite and provider premises, with `OpenIsShared`
-in place of `SealIsShared` and without `RngYields`.
-Both sides get the same `enc`, `ct`, `skR`, `info` and `aad`, again with no PSK, no PSK
-identifier and no sender key. The length premises are `|enc| = 32`, `|skR| = 32`, the two
-bounds on `|info|` and `D |aad| (|ct| - 16)`. Then both programs return. Both return `Ok`
-with the same plaintext, or both return an error.
-
-Both sides return an error exactly when the X25519 output is all zero or the shared AEAD
-has no value.
-
-:::fold "seal_base_refines in Lean"
-{statement "Sim.seal_base_refines"}
-
+:::fold "SealRel and OpenRel in Lean"
 {definition "Sim.SealRel"}
-:::
-
-:::fold "open_base_refines in Lean"
-{statement "Sim.open_base_refines"}
 
 {definition "Sim.OpenRel"}
 :::
 
-For the export-only AEAD, `sealBase` and `openBase` do not exist. Four one-sided lemmas,
-`real_seal_export_only`, `real_open_export_only`, `ref_seal_export_only` and
-`ref_open_export_only`, show that both sides return an error for it.
+:::heading "3. The main theorems"
+:::
 
-:::heading "3. The layers below"
+In the theorems below, `inst` is a provider, and `self` is an `Hpke` value of hpke-rs in base
+mode, with the KEM DHKEM(X25519, HKDF-SHA256), the KDF HKDF-SHA256 and the AEAD identifier
+`id`. `m` is an AEAD model with `realAead id = .seal m`, `a` is a reference AEAD identifier
+with `AeadRel a id`, and `D` is an AEAD domain. Both programs get no PSK, no PSK identifier
+and no sender key, and the reference gets the suite of `self` with `a` as its AEAD.
+
+*Theorem 1 (`seal_base_refines`).* Assume `SetupSpec inst`, `SealIsShared inst id m D` and
+`RngYields inst p rand`, where `p` is the generator state of `self`. Let `pkR`, `info`, `aad`
+and `pt` be byte strings with
+
+* `|pkR| = 32`,
+* `200 + |info| ≤ Usize.max` and `|info| ≤ maxInfoLen`,
+* `|pt| + 16 ≤ Usize.max` and `D |aad| |pt|`.
+
+Let hpke-rs run `Hpke::seal` on these inputs, and let the reference run `HpkeSeal` on the
+same bytes with the randomness `rand`. Then `rel` holds with `fun r s => SealRel r.1 s`:
+both programs return,
+and both return `Ok` with the same `enc` and the same ciphertext, or both return an error.
+
+*Theorem 2 (`open_base_refines`).* Assume `SetupSpec inst` and `OpenIsShared inst id m D`.
+Let `enc`, `skR`, `info`, `aad` and `ct` be byte strings with
+
+* `|enc| = 32` and `|skR| = 32`,
+* `200 + |info| ≤ Usize.max` and `|info| ≤ maxInfoLen`,
+* `D |aad| (|ct| - 16)`.
+
+Let hpke-rs run `Hpke::open` on these inputs, and let the reference run `HpkeOpen` on the
+same bytes, with `enc` and `ct` as one pair. Then `rel` holds with `OpenRel`: both programs
+return, and both return `Ok` with the same plaintext, or both return an error.
+
+In both theorems, both sides return an error exactly when the X25519 output is all zero or
+the shared AEAD has no value.
+
+*Theorem 3 (`seal_base_refines_any_key`, `open_base_refines_any_key`).* Assume the premises
+of Theorem 1 or Theorem 2 without the premises on the key lengths, and assume
+`DhRejectsLen inst`. Then the conclusion of Theorem 1 or Theorem 2 holds. If a key does not
+have 32 bytes, both sides return an error. RustCrypto and libsignal meet `DhRejectsLen`.
+
+:::fold "seal_base_refines in Lean"
+{statement "Sim.seal_base_refines"}
+:::
+
+:::fold "open_base_refines in Lean"
+{statement "Sim.open_base_refines"}
+:::
+
+For the export-only AEAD, `realAead id = .exportOnly`, so the theorems do not apply. Four
+one-sided lemmas, `real_seal_export_only`, `real_open_export_only`, `ref_seal_export_only`
+and `ref_open_export_only`, show that both sides return an error for it.
+
+:::heading "4. The layers below"
 :::
 
 ![The call trees of seal](figures/hpke-fig1-calltree.svg)
 
 _Figure 1. The call trees of `seal` in the two programs. A grey line goes from a function to
 a function that it calls. A green arrow pairs two functions and names the refinement theorem
-about them. A grey arrow pairs two calls that compute the same shared model. The two
-`labeled_extract` calls of `key_schedule_context` pass the salt `[0x00]` where the reference
-passes the empty salt._
+about them. A grey arrow pairs two calls that compute the same shared model. A function
+without an arrow has no relational theorem on this page. The two `labeled_extract` calls of
+`key_schedule_context` pass the salt `[0x00]` where the reference passes the empty salt._
 
 ![The call trees of open](figures/hpke-fig2-open-calltree.svg)
 
@@ -154,8 +276,7 @@ _Figure 2. The call trees of `open`. The key schedule and the layers below it ar
 in Figure 1. The KEM differs from the one of `seal`. The receiver deserializes `enc` and
 computes its own public key. No key pair is derived, and `Hpke::random` does not run._
 
-The table lists the refinement theorems of each layer, from the API down. Each relational
-theorem from the key schedule up is a corollary of two halves, one per side (section 6).
+The table lists the refinement theorems of each layer, from the API down.
 
 :::table +header
 * * Layer
@@ -184,6 +305,44 @@ theorem from the key schedule up is a corollary of two halves, one per side (sec
   * `labeled_extract_refines`, `labeled_extract_refines_zero_salt`, `labeled_expand_refines`
 :::
 
+*Why some functions have no arrow.* In Figures 1 and 2, some functions of one side have no
+partner on the other side. `Hpke::random` and `key_schedule_context` exist only in hpke-rs.
+`Context::seal` has no partner in single-shot seal, because the reference calls
+`AeadSeal` directly from `HpkeSeal`. The subchapter
+{ref "hpke-multishot"}[Multi-shot contexts and secret export] relates `Context::seal` to
+`ContextS_Seal`. Other pairs derive a key pair in the same way, but with other arguments
+and results. The reference `GenerateKeyPair` gets the randomness as an argument, and
+hpke-rs draws it in `Hpke::random` and then calls `derive_key_pair`. The reference
+`DeriveKeyPair` returns `(sk, pk)`, and `derive_key_pair` returns `(pk, sk)`. A relational
+theorem for such a pair needs its own relation on inputs and results, and no theorem above
+it uses one.
+
+The proofs do not need these arrows, because no relational theorem is proved by pairing
+the steps of the two programs. Each relational theorem of the table is proved in three
+parts, as section 6 describes:
+
+1. A real half: a Lean theorem that the hpke-rs function returns the value of a pure Lean
+   function `f`, or an error when `f` has no value. Above the labeled KDF, `f` is a function
+   of `Sim.RefPure`. For the labeled KDF, `f` is the shared model `Shared.extract` or
+   `Shared.expand` itself.
+2. A reference half: the same statement for the hpke-spec function and the same `f`.
+3. `rel_of_specs`: if the real program returns a value with the property `P`, the reference
+   program returns a value with the property `Q`, and `P x` and `Q y` imply `R x y`, then
+   `rel` holds with `R`. The labeled KDF theorems make this step with `spec_mono`.
+
+Each half is proved on its own side only. It uses the halves of the functions that its
+function calls on that side, for example `real_derive_key_pair` and `ref_derive_key_pair`,
+which state that each side computes `deriveKeyPair` of `Sim.RefPure`. The two sides meet only
+in `f`. So a function without an arrow is still proved: it has a one-sided theorem, and the
+relational theorem of the layer above uses it. Most of these theorems are against
+`Sim.RefPure`. `real_random` is an exception: it states that `Hpke::random` returns the bytes
+`rand` of the premise `RngYields`.
+
+Theorem 3 is proved by cases. When the keys have 32 bytes, its proofs apply Theorem 1 or
+Theorem 2. Otherwise, `rel_of_specs` joins two one-sided lemmas, `real_seal_bad` and
+`ref_seal_bad` or `real_open_bad` and `ref_open_bad`, which state an error on each side. `Sim.RefPure` does not
+enter the trusted base, because both halves are proved theorems.
+
 The setup and KEM theorems have the same premises as seal and open, restricted to the parts
 of the provider that they use. The setup theorems take `SetupSpec` without an
 AEAD premise. The KEM theorems take the HKDF premises on the base-mode domains,
@@ -191,6 +350,11 @@ AEAD premise. The KEM theorems take the HKDF premises on the base-mode domains,
 base mode, HKDF-SHA256 and an empty PSK and PSK identifier, and hold for every KEM
 identifier of RFC 9180. The labeled KDF theorems take on the provider only the HKDF premise
 of their KDF, and on the inputs equal bytes and bounds on the lengths.
+
+`key_schedule_base_refines` and the three labeled KDF theorems take their HKDF premises on
+all inputs, for Expand on every key of the hash length. No real provider meets this form.
+`key_schedule_base_refines_base` takes them on the base-mode domains, and
+`key_schedule_base_refines_on` on domains that the caller chooses.
 
 :::fold "The setup theorems in Lean"
 {statement "Sim.setup_sender_refines"}
@@ -220,76 +384,6 @@ of their KDF, and on the inputs equal bytes and bounds on the lengths.
 {statement "Sim.labeled_expand_refines"}
 :::
 
-:::heading "4. The premises"
-:::
-
-The theorems quantify over all providers. `ProviderSpec inst a m D` groups the premises on
-the provider `inst`. Seal takes items 1 to 5 and `SealIsShared`, and open takes items 1 to 5
-and `OpenIsShared`:
-
-1. `ExtractIsSharedOn` and `ExpandIsSharedOn` for HKDF-SHA256 on the base-mode domains:
-   HKDF-Extract on a salt of at most 64 bytes and an input of at most `2^61 - 65` bytes, and
-   HKDF-Expand on every 32-byte key and every info of at most `2^61 - 98` bytes with an
-   output of at most `255 * 32` bytes, compute the shared HKDF model.
-2. `LengthsStd`: the key, nonce and digest lengths of the provider are the RFC 9180 values,
-   and 0 for the key and the nonce of the export-only AEAD.
-3. The random generator constructor `prng` returns `ok`.
-4. `DhIsShared`: `dh` of X25519 on two 32-byte keys returns the shared X25519, and an error
-   for the all-zero output, and only then.
-5. `PkIsShared`: `secret_to_public` of X25519 on a 32-byte key returns the scalar
-   multiplication of the base point.
-6. `SealIsShared` and `OpenIsShared`: the AEAD of the provider returns the shared AEAD model
-   for a key of `Nk` bytes, a 12-byte nonce and lengths in the domain `D`, and an error when
-   the model has no value, and only then.
-
-Items 1 to 5 are `SetupSpec`. Seal also takes `RngYields inst p rand`: `rand` has 32 bytes,
-and from the state `p` the generator fills the zeroed 32-byte buffer of `Hpke::random` with
-`rand`. The other premises are on the inputs: 32-byte keys, equal bytes on both sides,
-matching identifiers, `200 + |info| ≤ Usize.max` so that no concatenation overflows,
-`|info| ≤ 2^61 - 91` (`maxInfoLen`, RFC 9180, section 7.2.1) and, for seal,
-`|pt| + 16 ≤ Usize.max`.
-
-`seal_base_refines_any_key` and `open_base_refines_any_key` drop the 32-byte keys. They take
-one more premise, `DhRejectsLen`: `dh` of X25519 returns an error when a key does not have
-32 bytes. RustCrypto and libsignal meet it. For such a key, both sides return an error.
-
-:::fold "ProviderSpec, SetupSpec and RngYields in Lean"
-{definition "Sim.ProviderSpec"}
-
-{definition "Sim.SetupSpec"}
-
-{definition "Sim.RngYields"}
-
-{definition "Sim.SealIsShared"}
-
-{definition "Sim.OpenIsShared"}
-:::
-
-The seal and open theorems say nothing outside `D`. `D` is a parameter, and no theorem fixes
-it. The table gives `D` for two providers. Each value is the largest bound at which the
-provider returns a value without a panic, or the NIST SP 800-38D bound where the provider
-accepts more. No theorem proves these values, because neither provider extracts.
-
-:::table +header
-* * Provider
-  * AEAD
-  * `D aadLen ptLen`
-* * RustCrypto (hpke-rs `rust_crypto_provider`)
-  * AES-128-GCM, AES-256-GCM
-  * `ptLen ≤ 2^36 - 32` and `aadLen ≤ 2^36`
-* * RustCrypto
-  * ChaCha20-Poly1305
-  * `ptLen ≤ 2^38 - 128`
-* * libsignal `fc90b90f`
-  * AES-256-GCM
-  * `ptLen ≤ 2^36 - 48` and `aadLen ≤ 2^61 - 1`
-:::
-
-`key_schedule_base_refines` and the three labeled KDF theorems take their HKDF premises on
-all inputs, for Expand on every key of the hash length. No real provider meets this form.
-`key_schedule_base_refines_base` takes them on the base-mode domains, and
-`key_schedule_base_refines_on` on domains that the caller chooses.
-
 :::heading "5. The premises can hold together"
 :::
 
@@ -313,15 +407,20 @@ length to this provider with AES-256-GCM. The witness is a model, not a provider
 hpke-rs groups the RFC steps into helper functions, maps errors after each primitive call
 and joins several slices in one `concat`. The reference follows the RFC step by step, with
 label functions and binary `concat`. So the proof cannot pair a real step with a reference
-step. From the key schedule up, each side is proved alone against `Sim.RefPure`, a pure Lean
-form of hpke-spec over the shared models. For each of these layers, a reference half proves
-that hpke-spec computes the `Sim.RefPure` function, and a real half proves that hpke-rs
-computes it. `rel_of_specs` joins the two halves into the relational theorem. The three
-labeled KDF theorems state the closed form of each side with `spec_mono` in the same way. The relational theorems do
-not trust `Sim.RefPure`: the reference half proves that hpke-spec computes it. For the
-single-shot layers and export, their statements use from it only `maxInfoLen` and, through
-`realAead`, the type `AeadId`. The context step and run theorems also use `Ctx.Wf`, `Suite`
-and `AeadId` through `SimInv`, and `Op` through `RealOp.spec` and `OpOk`.
+step. Instead, each side is proved alone against `Sim.RefPure`, a pure Lean form of
+hpke-spec over the shared models. For each layer of the table of section 4 above the
+labeled KDF, a reference half proves that hpke-spec computes a `Sim.RefPure` function, and a
+real half proves that hpke-rs computes the same function. For the labeled KDF, both halves
+state the shared model `Shared.extract` or `Shared.expand` directly. `rel_of_specs`, or `spec_mono` for the labeled KDF theorems,
+joins the two halves into the relational theorem. Section 4 explains why this needs no
+relational theorem for the functions below a layer.
+
+The relational theorems do not trust `Sim.RefPure`, because the reference half proves that
+hpke-spec computes it. The statements of the single-shot theorems and of the export theorems
+use from `Sim.RefPure` only `maxInfoLen` and, through `realAead`, the type `AeadId`. The
+statements of the context step and run theorems of the subchapter
+{ref "hpke-multishot"}[Multi-shot contexts and secret export] also use `Ctx.Wf`, `Suite` and
+`AeadId` through `SimInv`, and `Op` through `RealOp.spec` and `OpOk`.
 
 Five differences of representation need a lemma or a relation:
 

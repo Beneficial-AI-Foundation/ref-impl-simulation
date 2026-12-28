@@ -111,7 +111,17 @@ site imports both.
 
 ## 4. Statements
 
-`lean/HpkeSim/Rel.lean` defines a relational triple over two Aeneas programs:
+### 4.1 Definitions
+
+This subsection defines the terms that the statements below use. Paths are relative to
+`lean/`.
+
+Notation. For a byte string `x`, `|x|` is the number of bytes of `x`. `Usize.max` is the
+largest `usize` value. `maxInfoLen` is `2^61 - 91`, the bound on `info` of RFC 9180, section
+7.2.1. Lengths are natural numbers, so `|ct| - 16` is 0 when `|ct| < 16`. A provider is an
+instance `inst` of the trait `HpkeCrypto` of hpke-rs. In Lean it is a structure of functions.
+
+Relational triple. `HpkeSim/Rel.lean` defines a relational triple over two Aeneas programs:
 
 ```lean
 def rel (m₁ : Result α) (m₂ : Result β) (R : α → β → Prop) : Prop :=
@@ -121,6 +131,73 @@ def rel (m₁ : Result α) (m₂ : Result β) (R : α → β → Prop) : Prop :=
 `⦃ ⦄` is the Aeneas total-correctness triple. If `rel m₁ m₂ R` holds, the real program
 `m₁` returns `ok a`, the reference `m₂` returns `ok b`, and `R a b` holds. A panic, an overflow
 or divergence on either side makes it false.
+
+Shared models. `Shared/` defines HKDF-Extract and HKDF-Expand, X25519, and for an AEAD model
+`m` (`Shared.Aead`: AES-128-GCM, AES-256-GCM or ChaCha20-Poly1305) the functions
+`aeadSeal m` and `aeadOpen m`. HMAC, X25519 and the AEAD are opaque (section 5). An AEAD
+function or HKDF-Expand returns `some` bytes or `none`, and `none` is a failure. HKDF-Expand
+returns `none` for an output of more than `255 * Nh` bytes.
+
+Identifiers. `KemRel`, `KdfIdRel` and `AeadRel` (`HpkeSim/KeySchedule/Defs.lean`) relate a
+reference identifier to the hpke-rs identifier of the same algorithm. `realAead` and
+`refAead` map an AEAD identifier to `.seal m` for an AEAD with the shared model `m`, and to
+`.exportOnly` for the export-only AEAD. `realKem` and `refKem` do the same for KEMs.
+
+AEAD domain. An AEAD domain `D : AeadDomain` is a predicate `D aadLen ptLen` on two lengths.
+The AEAD premises apply only to lengths in `D`. No theorem fixes `D`.
+
+Spec. `Sim.RefPure` (`HpkeSim/RefPure.lean`) is a pure Lean form of hpke-spec over the
+shared models, for example `keyScheduleBase`, `deriveKeyPair`, `encap` and `sealBase`. It
+returns `Option` values. `Agrees r o same` (`HpkeSim/DhKem/Defs.lean`) states that the
+program result `r` agrees with the spec value `o`. If `o` is `some v`, then `r` is `Ok a`
+with `same a v`. If `o` is `none`, then `r` is an error.
+
+Premises on the provider. `HpkeSim/Kdf/Defs.lean`, `HpkeSim/KeySchedule/Defs.lean` and
+`HpkeSim/Provider.lean` define them. Section 5 says which theorem takes which premise.
+
+1. `ExtractIsShared inst alg` and `ExpandIsShared inst alg`: HKDF-Extract and HKDF-Expand of
+   `inst` for the KDF `alg` compute the shared model on all inputs, for Expand on every key
+   of the hash length. `ExtractIsSharedOn inst alg D` and `ExpandIsSharedOn inst alg D` state
+   the same only for lengths in `D`. `baseExtractDom` allows a salt of at most 64 bytes and
+   an input of at most `2^61 - 65` bytes. `baseExpandDom` allows an info of at most
+   `2^61 - 98` bytes and an output of at most `255 * 32` bytes.
+2. `LengthsStd inst`: the key, nonce and digest lengths of `inst` are the RFC 9180 values,
+   and 0 for the key and the nonce of the export-only AEAD.
+3. `DhIsShared inst`: `dh` of X25519 on two 32-byte keys returns the shared `x25519`, and an
+   error for the all-zero output, and only then.
+4. `PkIsShared inst`: `secret_to_public` of X25519 on a 32-byte key returns the scalar
+   multiplication of the base point.
+5. `SealIsShared inst a m D` and `OpenIsShared inst a m D`: the AEAD `a` of the provider
+   returns the shared `aeadSeal m` and `aeadOpen m`, for a key of `stdNk a` bytes (the RFC
+   9180 key length of `a`) and a 12-byte nonce. Seal needs `D |aad| |pt|` and
+   `|pt| + 16 ≤ Usize.max`. Open needs `D |aad| (|ct| - 16)`, where the subtraction gives 0
+   when `|ct| < 16`. The AEAD returns an error when the model has no value, and only then.
+6. `RngYields inst p rand`: `rand` has 32 bytes, and from the state `p`, the PRNG fills
+   the zeroed 32-byte buffer of `Hpke::random` with `rand`.
+7. `DhRejectsLen inst`: `dh` of X25519 returns an error when a key does not have 32 bytes.
+8. `SetupSpec inst` groups `ExtractIsSharedOn` and `ExpandIsSharedOn` for HKDF-SHA256 on
+   `baseExtractDom` and `baseExpandDom`, `LengthsStd`, the premise that the PRNG
+   constructor succeeds, `DhIsShared` and `PkIsShared`. `ProviderSpec inst a m D` adds the
+   two AEAD premises.
+
+Halves. Most relational theorems below are proved in three parts. A real half states that
+the hpke-rs function agrees with a pure Lean function `f`. A reference half states the same
+for the hpke-spec function and the same `f`. From the key schedule up, `f` is a function of
+`Sim.RefPure`. For the labeled KDF, `f` is the shared model `Shared.extract` or
+`Shared.expand`. `rel_of_specs`
+(`HpkeSim/Rel.lean`) turns two such one-sided triples and a pointwise implication into a
+relational triple. The labeled KDF theorems make this step with `spec_mono`. Each half is
+proved from the halves of the functions that its function calls on the same side, for
+example `real_derive_key_pair` and `ref_derive_key_pair`. So a relational theorem does not
+need a relational theorem about the functions that its programs call. Pairs such as
+`GenerateKeyPair` and `derive_key_pair`, which take their arguments in a different form,
+have no relational theorem, and no proof needs one. The any-key theorems apply the
+single-shot theorems to 32-byte keys. For other key lengths, `rel_of_specs` joins two
+one-sided lemmas (`real_seal_bad` and `ref_seal_bad`, or `real_open_bad` and `ref_open_bad`)
+that state an error on each side. `real_random` states that `Hpke::random` returns the bytes
+of the premise `RngYields`, not a value of `Sim.RefPure`.
+
+### 4.2 Single-shot theorems
 
 The key schedule theorem (`lean/HpkeSim/KeySchedule/Proofs.lean`):
 
@@ -167,9 +244,7 @@ secret of a context as a spec `Ctx`. The suite `s` comes from the configuration,
 3. `real_key_schedule_base_spec`: item 2 with the premises on `baseExtractDom` and
    `baseExpandDom`, for `|ss| ≤ 64` and `|info| ≤ maxInfoLen`.
 
-`rel_of_specs` (`lean/HpkeSim/Rel.lean`) turns two unary triples and a pointwise implication
-into a relational triple. `key_schedule_base_refines_on` follows from items 1 and 2 with
-it. `key_schedule_base_refines` and `key_schedule_base_refines_base` are its instances.
+`key_schedule_base_refines_on` follows from items 1 and 2 with `rel_of_specs`. `key_schedule_base_refines` and `key_schedule_base_refines_base` are its instances.
 
 Three lemma-level theorems in `lean/HpkeSim/Kdf/Proofs.lean` have the same form:
 `labeled_extract_refines`, `labeled_extract_refines_zero_salt` (real salt `[0x00]` against
@@ -177,9 +252,7 @@ reference salt empty) and `labeled_expand_refines`. Their relation `OkRel` state
 sides return `Ok` with equal bytes.
 
 The DHKEM theorems (`lean/HpkeSim/DhKem/Proofs.lean`) have the same form, against `encap pkR rand`
-and `decap enc skR` of `Sim.RefPure`. `Agrees r o same` states that the program result
-`r` agrees with the spec value `o`. If `o` is `some v`, then `r` is `Ok a` with
-`same a v`. If `o` is `none`, then `r` is an error.
+and `decap enc skR` of `Sim.RefPure`, with `Agrees` of section 4.1.
 
 1. `ref_encap_spec`: for a 32-byte `pkR` and `19 + |rand| ≤ Usize.max`,
    `Encap DHKEM_X25519_HKDF_SHA256 pkR rand` agrees with `encap pkR rand`: equal shared
@@ -226,23 +299,6 @@ the `rand` of the real generator. `SetupSRel` and `SetupRRel` state that both si
 `Ok` with contexts that satisfy `CtxRel` (and on the sender side the same `enc` bytes), or
 both sides return an error. Both sides return an error exactly when the X25519 output is
 all zero.
-
-`lean/HpkeSim/Provider.lean` states the other premises on the provider. Section 5 says which
-theorem takes which premise.
-
-1. `DhIsShared`: `dh` of X25519 on two 32-byte keys returns the shared `x25519`, and an
-   error for the all-zero output, and only then.
-2. `PkIsShared`: `secret_to_public` of X25519 on a 32-byte key returns the scalar
-   multiplication of the base point.
-3. `SealIsShared inst a m D` and `OpenIsShared inst a m D`: the AEAD `a` of the provider
-   returns the shared `aeadSeal m` and `aeadOpen m`, for a key of length `Nk`, a 12-byte
-   nonce and lengths in the AEAD domain `D`. Seal also needs `pt.length + 16 ≤ Usize.max`.
-   It returns an error when the model has no value, and only then.
-4. `RngYields inst p rand`: `rand` has 32 bytes, and from the state `p`, the PRNG fills
-   the zeroed 32-byte buffer of `Hpke::random` with `rand`.
-5. `SetupSpec inst` groups the HKDF premises on the base-mode domains, `LengthsStd`, the
-   premise that the PRNG constructor succeeds, `DhIsShared` and `PkIsShared`.
-   `ProviderSpec inst a m D` adds the two AEAD premises.
 
 The premises can hold together. `lean/HpkeSim/Witness/Defs.lean` defines a provider `instR rand`
 that computes HKDF, X25519 and the three AEADs with the shared models, has the RFC lengths, and
@@ -308,7 +364,7 @@ return an error. The reference returns `DeserializeError` or `ValidationError` b
 X25519 call with the bad key. hpke-rs passes the key to `dh`, which returns an error by
 `DhRejectsLen`.
 
-### Multi-shot contexts
+### 4.3 Multi-shot contexts
 
 The context theorems (`lean/HpkeSim/Context/`) relate `Context::seal` and `Context::open` of
 hpke-rs to `ContextS_Seal` and `ContextR_Open` of the reference, for every sequence number,
@@ -387,7 +443,7 @@ theorem states this for the programs directly. `computeNonce_inj` states that tw
 with the same base nonce of at least 8 bytes and sequence numbers below `2^64` have equal
 nonces only if their sequence numbers are equal.
 
-### Secret export
+### 4.4 Secret export
 
 The export theorems (`lean/HpkeSim/Export/Proofs.lean`) relate `Context::export`,
 `Hpke::send_export` and `Hpke::receiver_export` to `Context_Export`, `SendExport` and

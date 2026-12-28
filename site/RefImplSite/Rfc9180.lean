@@ -43,9 +43,10 @@ what the theorems do not cover. Context `seal` and `open` at every sequence numb
 
 Columns 2 to 5 hold only code copied from the sources when the site builds, and notes of one
 line. Below the columns, each card shows the Lean theorems that relate the two programs, or
-says that there are none. The section
-{ref "rfc9180-definitions"}[Definitions used by the results] shows the definitions that the
-main statements use.
+says that there are none. The cards use the terms that section 2 of the chapter
+{ref "hpke"}[HPKE] defines, for example `SetupSpec`, `SealIsShared`, the AEAD domain `D` and
+`rel`. The section {ref "rfc9180-definitions"}[Definitions used by the results] shows their
+Lean source.
 
 Click the head of a column to fold or expand it. The buttons below do this for all cards.
 

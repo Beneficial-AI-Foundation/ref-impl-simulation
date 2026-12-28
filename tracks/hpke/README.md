@@ -7,6 +7,35 @@ HKDF-SHA256 and one of AES-128-GCM, AES-256-GCM and ChaCha20-Poly1305. Export al
 the export-only AEAD. hpke-rs is generic over a provider, a trait instance that supplies
 the cryptographic primitives.
 
+## Terms
+
+These terms occur in the results below. `lean/HpkeSim/Provider.lean` and
+`lean/HpkeSim/Rel.lean` define them.
+
+- `|x|` is the number of bytes of the byte string `x`. `Usize.max` is the largest `usize`
+  value. `maxInfoLen` is `2^61 - 91`, the bound on `info` of RFC 9180, section 7.2.1.
+- The shared models are Lean functions for HKDF, X25519 and the AEAD that both sides reach.
+  An AEAD model `m` is one of AES-128-GCM, AES-256-GCM and ChaCha20-Poly1305. An AEAD model
+  returns bytes or no value, and no value is a failure.
+- An AEAD domain `D` is a predicate on the length of the associated data and the length of
+  the plaintext. The AEAD premises apply only to lengths in `D`. No theorem fixes `D`.
+- `SetupSpec inst`: HKDF-SHA256 of the provider `inst` computes the shared model on the
+  lengths of base mode, the key, nonce and digest lengths are those of RFC 9180
+  (`LengthsStd`), and the generator constructor succeeds. For X25519, `dh` on two 32-byte
+  keys computes the shared model, with an error exactly for the all-zero output
+  (`DhIsShared`). `secret_to_public` on every 32-byte private key succeeds and computes the
+  shared model (`PkIsShared`).
+- `SealIsShared inst id m D` and `OpenIsShared inst id m D`: the AEAD `id` of the provider
+  computes the shared model `m` on keys of `stdNk id` bytes (the RFC 9180 key length of
+  `id`) and 12-byte nonces, and returns an error exactly when the model has no value. Seal
+  needs `D |aad| |pt|` and `|pt| + 16 ≤ Usize.max`. Open needs `D |aad| (|ct| - 16)`, where
+  the subtraction gives 0 when `|ct| < 16`. `ProviderSpec` is `SetupSpec`
+  with both.
+- `RngYields inst p rand`: from the generator state `p`, the generator yields the 32 bytes
+  `rand`.
+- `rel m₁ m₂ R`: the real program `m₁` returns some `x`, the reference `m₂` returns some
+  `y`, and `R x y` holds. A panic, an overflow or divergence on either side makes it false.
+
 The single-shot result has these conditions:
 
 - The provider meets `SetupSpec`, the premises on HKDF, X25519, the lengths and the PRNG.
@@ -14,7 +43,8 @@ The single-shot result has these conditions:
 - The keys have 32 bytes. `seal_base_refines_any_key` and `open_base_refines_any_key` drop
   this condition, with one more premise on the provider (limitation 5).
 - The inputs of the two sides have the same bytes.
-- The AEAD input lengths are in the domain `D` of the provider.
+- For seal, `D |aad| |pt|`. For open, `D |aad| (|ct| - 16)`, where the subtraction gives 0
+  when `|ct| < 16`.
 - `|info| ≤ maxInfoLen` and `200 + |info| ≤ Usize.max`. For seal, also
   `|pt| + 16 ≤ Usize.max`.
 - The reference gets the 32 bytes of the real generator as its randomness.
@@ -55,9 +85,7 @@ theorem seal_base_refines (inst : HpkeCrypto C P E1 E2)
       (fun r s => SealRel r.1 s)
 ```
 
-`rel m₁ m₂ R` (`lean/HpkeSim/Rel.lean`) states that the real program `m₁` returns some `a`,
-the reference `m₂` returns some `b`, and `R a b` holds. A panic, an overflow or divergence
-on either side makes it false. `SealRel` states that both sides return `Ok` with equal
+`SealRel` states that both sides return `Ok` with equal
 `enc` and ciphertext bytes, or both return an error. If the X25519 output is all zero or
 the shared AEAD has no value, both return an error, and only then. `open_base_refines` has
 the same form, with `enc`, `skR` and `ct` in place of `pkR`, `pt` and `rand`, and with
@@ -68,12 +96,25 @@ the same form, with `enc`, `skR` and `ct` in place of `pkR`, `pt` and `rand`, an
 the two other results.
 
 Each layer below the API, from the setup down to the labeled KDF, has its own refinement
-theorem ([appendix section 6](appendix.md#6-proof-structure)). Each relational theorem from
-the key schedule up is a corollary of two halves, one per side, against a pure Lean form of
-hpke-spec in `Sim.RefPure`. Four lemmas show that seal and open with the export-only AEAD
-return an error on both sides. Two more theorems cover keys of every length. The 7 witness theorems of `lean/HpkeSim/Witness/Proofs.lean` show
-that the premises can hold together. [Appendix section 4](appendix.md#4-statements) gives
-every statement.
+theorem ([appendix section 6](appendix.md#6-proof-structure)). Most relational theorems are
+corollaries of two halves, one per side. A real half states that the hpke-rs function
+returns the value of a pure Lean function `f`. A reference half states the same for the
+hpke-spec function and the same `f`. From the key schedule up, `f` is a function of
+`Sim.RefPure`, a pure Lean form of hpke-spec. For the labeled KDF, `f` is the shared model
+`Shared.extract` or `Shared.expand`. `rel_of_specs`, or `spec_mono` for the labeled KDF,
+joins the halves. The any-key theorems apply the single-shot theorems to 32-byte keys. For
+other key lengths, `rel_of_specs` joins two one-sided lemmas that state an error on each
+side. `real_random` states that `Hpke::random` returns the bytes of the premise `RngYields`,
+not a value of `Sim.RefPure`. So a relational theorem does not need a relational theorem about the
+functions that its programs call. For example, no theorem relates `GenerateKeyPair` to
+`derive_key_pair`. The reference `GenerateKeyPair` takes the randomness as an argument, and
+hpke-rs draws it in `Hpke::random` and then calls `derive_key_pair`. Each side has its own
+lemma that it computes `deriveKeyPair` of `Sim.RefPure`, and the KEM halves use these
+lemmas. Four lemmas show that
+seal and open with the export-only AEAD return an error on both sides. Two more theorems
+cover keys of every length. The 7 witness theorems of `lean/HpkeSim/Witness/Proofs.lean`
+show that the premises can hold together. [Appendix section 4](appendix.md#4-statements)
+gives every statement.
 
 ## Multi-shot contexts
 
@@ -97,8 +138,9 @@ number and the exporter secret of the real context unchanged.
 
 `run_refines` extends this to a list of calls, seal and open mixed, on one context.
 `realRun` and `refRun` are Lean definitions in the statement, not translated code. They model
-a caller that makes the calls one after the other, keeps the context after an error and goes
-on. The theorem takes both AEAD premises, also for a run with only one kind of call. The
+a caller that makes the calls one after the other and goes on after an error. Each real call
+starts from the context that the call before it returned. The reference returns no context
+on error, so `refRun` then keeps the old context. The theorem takes both AEAD premises, also for a run with only one kind of call. The
 results agree call by call, and the last contexts satisfy `SimInv`. RFC 9180 says that a
 sender context must not open and a receiver context must not seal. Both programs allow it,
 so the theorem covers it.
