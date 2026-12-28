@@ -21,6 +21,9 @@ track C (HPKE):
    commit `50f1ca61` and hpke-rs at commit `e1a4b12d`. The page sets
    `set_option refImplSite.cards "hpke"`, which selects the RFC and the column titles
    (`cardSet` in `RefImplSite/Card.lean`).
+6. `RefImplSite/HpkeMultishot.lean` is the subchapter "Multi-shot contexts and secret
+   export" of the chapter "HPKE". It puts RFC 9180 sections 5.2, 5.3 and 6.2 next to the
+   context and export code of both programs, with the HPKE cards.
 
 The site imports tracks B and C. `{docstring}` and `{name}` show the real declarations, with
 their types on hover. If a name is wrong, the build fails.
