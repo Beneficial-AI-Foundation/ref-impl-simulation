@@ -80,9 +80,12 @@ of curve25519-dalek and x25519-dalek, one of them for the versions in libsignal.
 chapter {ref "x25519"}[X25519] gives the X25519 proof in detail. Its subchapter
 {ref "rfc7748"}[RFC 7748 and the Lean proofs] puts each part of RFC 7748 next to its Lean
 code. The chapter {ref "hpke"}[HPKE] gives the HPKE proof: single-shot `seal` and `open` in
-base mode, under premises on the crypto provider. Its subchapter
+base mode, context `seal` and `open` at every sequence number, and secret export, under
+premises on the crypto provider. Its subchapter
 {ref "rfc9180"}[RFC 9180 and the Lean proofs] puts each step of RFC 9180 on this path next to
-its Lean code.
+its Lean code, and its subchapter
+{ref "hpke-multishot"}[Multi-shot contexts and secret export] does the same for the context
+API and secret export.
 
 ![The setting](figures/fig1-setting.svg)
 
@@ -280,7 +283,8 @@ The proofs contain no `sorry`. No hand-written proof raises the heartbeat limit.
   * [hacspec](https://github.com/Beneficial-AI-Foundation/hpke-spec/tree/50f1ca614fbf54f9625633ea2bad2c44c841548b), behind a shim
   * [hpke-rs e1a4b12d](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82)
   * full, with premises: single-shot `seal` and `open` in base mode, with
-    DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and three AEADs, for keys of every length
+    DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and three AEADs, for keys of every length,
+    context `seal` and `open` at every sequence number, and secret export
 * * [RFC 9496](https://www.rfc-editor.org/rfc/rfc9496) (ristretto255)
   * [hacspec](https://github.com/hacspec/specs/blob/c511110d6f4bb4628da193a2c8e44c928d9555b8/ristretto/src/ristretto.rs), ported to plain Rust
   * [curve25519-dalek 4.2.0](https://crates.io/crates/curve25519-dalek/4.2.0), a copy

@@ -12,9 +12,9 @@ public import Real
 /-!
 # Labeled KDF: definitions
 
-Definitions that the statements of the labeled KDF theorems use: the KDF relation, the
-HKDF premises on the provider, their base-mode domains and the output relation `OkRel`.
-This module proves nothing, so a `lake comparator` challenge can import it.
+This module defines what the statements of the labeled KDF theorems use. These are the KDF
+relation, the HKDF premises on the provider, their base-mode domains and the output relation
+`OkRel`. This module has no proofs, so a `lake comparator` challenge can import it.
 -/
 
 @[expose] public section
@@ -60,10 +60,10 @@ def nhRef : Ref.hpke_kdf.KDF → Nat
   | .HKDF_SHA384 => 48
   | .HKDF_SHA512 => 64
 
-/-- For every PRK of the hash length `Nh` of the KDF `alg`, every info and every output length,
-`kdf_expand` of the provider for `alg` returns `Ok` with `Shared.expand` when the model has a
-value, and an error when it has none. RFC 5869 requires a PRK of at least `Nh` bytes, and
-RFC 9180 passes exactly `Nh` bytes. -/
+/-- Take any PRK of the hash length `Nh` of the KDF `alg`, any info and any output length. If
+the model `Shared.expand` has a value, `kdf_expand` of the provider for `alg` returns `Ok` with
+this value. If the model has no value, `kdf_expand` returns an error. RFC 5869 requires a PRK
+of at least `Nh` bytes, and RFC 9180 passes exactly `Nh` bytes. -/
 def ExpandIsShared {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (alg : Real.hpke_rs_crypto.types.KdfAlgorithm) : Prop :=
   ∀ prk info len, prk.val.length = Shared.hashLen (kdfHash alg) →
@@ -89,7 +89,7 @@ The bound on `n` keeps the HMAC-SHA256 message at most `2^61 - 1` bytes long. Th
 the 64-byte key block, the previous 32-byte block, the info and the counter byte. -/
 def baseExpandDom (n L : Nat) : Prop := n ≤ 2 ^ 61 - 98 ∧ L ≤ 255 * 32
 
-/-- Output relation: both succeed with the same bytes. -/
+/-- `OkRel r s` holds if `r` and `s` are both `Ok` with the same bytes. -/
 def OkRel (r : core.result.Result (alloc.vec.Vec U8) Real.hpke_rs_crypto.error.Error)
     (s : core.result.Result (Ref.hacspec_lib.Seq U8) Ref.hpke_errors.HpkeError) : Prop :=
   ∃ v q, r = .Ok v ∧ s = .Ok q ∧ v.val = q.b.val

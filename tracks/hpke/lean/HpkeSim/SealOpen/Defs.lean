@@ -11,9 +11,8 @@ public import HpkeSim.Setup.Defs
 /-!
 # Seal and open: definitions
 
-Definitions that the statements of the seal and open halves use: the output relations of
-single-shot seal and open. This module proves nothing, so a `lake comparator` challenge
-can import it.
+The output relations of single-shot seal and open in base mode. This module proves nothing,
+so a `lake comparator` challenge can import it.
 -/
 
 @[expose] public section

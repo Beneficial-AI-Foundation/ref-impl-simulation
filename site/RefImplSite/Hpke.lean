@@ -3,10 +3,11 @@ import RefImplSite.Card
 import RefImplSite.Extract
 import RefImplSite.Heading
 import RefImplSite.Rfc9180
+import RefImplSite.HpkeMultishot
 import HpkeSim
 
 /-! Chapter: HPKE (track C). Its sections are `heading` blocks, so that they stay on one page.
-The RFC 9180 page is its only subchapter. The chapter imports track C and shows its
+Its subchapters are the RFC 9180 page and the page on multi-shot contexts and secret export. The chapter imports track C and shows its
 declarations with `statement` and `definition` (`RefImplSite/Extract.lean`). -/
 
 open Verso.Genre Manual
@@ -55,7 +56,9 @@ a hacspec reference for RFC 9180. The implementation $`I` is
 The result is full refinement for one pair of API functions in base mode: `Hpke::seal`
 against `HpkeSeal`, and `Hpke::open` against `HpkeOpen`. The subchapter
 {ref "rfc9180"}[RFC 9180 and the Lean proofs] puts each step of the RFC on this path next to
-the code and the theorems.
+the code and the theorems. The subchapter
+{ref "hpke-multishot"}[Multi-shot contexts and secret export] does the same for context
+`seal` and `open` at every sequence number and for secret export.
 
 :::heading "1. The two programs"
 :::
@@ -226,7 +229,7 @@ and `OpenIsShared`:
 
 1. `ExtractIsSharedOn` and `ExpandIsSharedOn` for HKDF-SHA256 on the base-mode domains:
    HKDF-Extract on a salt of at most 64 bytes and an input of at most `2^61 - 65` bytes, and
-   HKDF-Expand on a 32-byte key and a labeled info of at most `2^61 - 98` bytes with an
+   HKDF-Expand on every 32-byte key and every info of at most `2^61 - 98` bytes with an
    output of at most `255 * 32` bytes, compute the shared HKDF model.
 2. `LengthsStd`: the key, nonce and digest lengths of the provider are the RFC 9180 values,
    and 0 for the key and the nonce of the export-only AEAD.
@@ -315,8 +318,10 @@ form of hpke-spec over the shared models. For each of these layers, a reference 
 that hpke-spec computes the `Sim.RefPure` function, and a real half proves that hpke-rs
 computes it. `rel_of_specs` joins the two halves into the relational theorem. The three
 labeled KDF theorems state the closed form of each side with `spec_mono` in the same way. The relational theorems do
-not trust `Sim.RefPure`: the reference half proves that hpke-spec computes it. Their
-statements use from it only `maxInfoLen` and, through `realAead`, the type `AeadId`.
+not trust `Sim.RefPure`: the reference half proves that hpke-spec computes it. For the
+single-shot layers and export, their statements use from it only `maxInfoLen` and, through
+`realAead`, the type `AeadId`. The context step and run theorems also use `Ctx.Wf`, `Suite`
+and `AeadId` through `SimInv`, and `Op` through `RealOp.spec` and `OpOk`.
 
 Five differences of representation need a lemma or a relation:
 
@@ -338,9 +343,10 @@ like every other theorem, so they add work, not trust.
 :::heading "7. The comparator check"
 :::
 
-`lake comparator`, the Lean audit tool, checks 40 theorems: the relational theorems, their
-halves, the four export-only lemmas, the two theorems for keys of every length and the seven
-witness theorems. The challenge
+`lake comparator`, the Lean audit tool, checks 66 theorems: the relational theorems, their
+halves, the export-only lemmas of single-shot seal and open and of the reference context
+functions, the two theorems for keys of every length, three lemmas about
+the spec of a context and the eight witness theorems. The challenge
 `ComparatorChallenge.lean` states them with `sorry` and imports only the translations,
 `HpkeSim/Rel.lean`, `HpkeSim/RefPure.lean` and the `HpkeSim` modules that prove nothing. Comparator checks
 that the proofs have these statements and use only the permitted axioms:
@@ -397,9 +403,21 @@ libsignal provider or fixes its domain `D`.
 :::heading "10. What is not covered"
 :::
 
-1. Single-shot only. Repeated `seal` and `open` on one context, sequence numbers other than
-   0 and the counter limit are not proved. They need a forward simulation of the context.
-2. No secret export, single-shot or from a context.
+1. Multi-shot contexts are now proved, in base mode for the three AEADs with a key.
+   `context_seal_refines`, `context_open_refines` and `run_refines` cover `seal` and `open`
+   at every sequence number and runs of these calls on one context, under `LengthsStd`, the
+   AEAD premises and a simulation invariant on the two contexts. `setup_sender_run_refines`
+   and `setup_receiver_run_refines` join them with the setup. Under the premises of the step
+   halves, both programs return an error at the counter limit `2^64 - 1`. This follows from
+   the step halves and `ctxStep_at_limit`. Round trips are not proved. For the export-only AEAD, each side has an
+   error lemma, but no relational theorem joins them. The subchapter
+   {ref "hpke-multishot"}[Multi-shot contexts and secret export] gives these theorems.
+2. Secret export is now proved, in base mode for every AEAD identifier and every `L`:
+   `context_export_refines`, `send_export_refines` and `receiver_export_refines`. `context_export_refines`
+   takes `ExpandIsSharedOn` for HKDF-SHA256 on the wider domain `exportExpandDom`
+   (`L ≤ 65535`). `send_export_refines` and `receiver_export_refines` take `ExportSpec`, which
+   is `SetupSpec` plus that Expand premise. For `8160 < L ≤ 65535` the Expand premise says that
+   the provider returns an error.
 3. Base mode only. The PSK, Auth and AuthPSK modes, `AuthEncap` and `AuthDecap` are not
    proved.
 4. One KEM and one KDF: DHKEM(X25519, HKDF-SHA256) and HKDF-SHA256. For HKDF-SHA384 and
@@ -418,7 +436,8 @@ The proof found three differences between hpke-rs and the reference. hpke-rs pas
 salt `[0x00]` where the RFC passes the empty string, which gives the same key. In the PSK
 modes, hpke-rs rejects a PSK shorter than 32 bytes, and the reference accepts any nonempty
 PSK. In `LabeledExpand`, hpke-rs checks `L > 65535` where the reference rejects
-`L > 255 * Nh`. The theorems exclude the last two by their premises.
+`L > 255 * Nh`. The seal and open theorems exclude the last two by their premises. The export
+theorems cover the last one with the premise `ExportSpec`.
 
 The
 [track README](https://github.com/Beneficial-AI-Foundation/ref-impl-simulation/blob/main/tracks/hpke/README.md)
@@ -428,3 +447,5 @@ gives the sources at their commits, every statement and its axioms, the edits an
 to reproduce the proofs.
 
 {include 1 RefImplSite.Rfc9180}
+
+{include 1 RefImplSite.HpkeMultishot}

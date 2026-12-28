@@ -5,4 +5,5 @@ import RefImplSite.X25519
 import RefImplSite.Rfc7748
 import RefImplSite.Hpke
 import RefImplSite.Rfc9180
+import RefImplSite.HpkeMultishot
 import RefImplSite.Contents

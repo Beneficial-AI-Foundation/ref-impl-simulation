@@ -12,8 +12,8 @@ public import HpkeSim.Provider
 /-!
 # Witness provider: definitions
 
-The witness provider and the inputs that the statements of `HpkeSim/Witness/Proofs.lean` use. This
-module proves nothing, so a `lake comparator` challenge can import it.
+The witness provider `instR`, built on the shared models, and the suites and inputs of its
+instance theorems. This module proves nothing, so a `lake comparator` challenge can import it.
 -/
 
 @[expose] public section
@@ -41,8 +41,8 @@ def tryRng : Real.rand_core.TryRng Unit Unit :=
 def vec32 (z : Shared.B32) : alloc.vec.Vec U8 :=
   alloc.vec.Vec.from z.val (by rw [z.property]; scalar_tac)
 
-/-- X25519 with the shared model. It rejects keys that do not have 32 bytes and the all-zero
-output. -/
+/-- X25519 with the shared model. It returns an error for a key that does not have 32 bytes
+and for the all-zero output. -/
 def dhModel (pk sk : Slice U8) : core.result.Result (alloc.vec.Vec U8) error.Error :=
   if hp : pk.val.length = 32 then
     if hs : sk.val.length = 32 then
@@ -124,7 +124,7 @@ def instR (rand : List U8) : HpkeCrypto Unit Unit Unit Unit where
   aead_key_length := fun a => ok (stdNk a)
   aead_nonce_length := fun a => ok (stdNn a)
 
-/-- The provider with an all-zero PRNG output. -/
+/-- The provider `instR` with 32 zero bytes of randomness. -/
 abbrev inst : HpkeCrypto Unit Unit Unit Unit := instR (List.replicate 32 0#u8)
 
 def self0 : Real.Hpke Unit Unit Unit Unit :=
@@ -134,8 +134,7 @@ def emptyS : Slice U8 := (Std.Array.empty U8).to_slice
 
 def emptyR : Ref.hacspec_lib.Seq U8 := ⟨alloc.vec.Vec.new U8⟩
 
-/-- The suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-256-GCM in base mode, the suite of
-libsignal. -/
+/-- The suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-256-GCM in base mode. -/
 def self256 : Real.Hpke Unit Unit Unit Unit :=
   { mode := .Base, kem_id := .DhKem25519, kdf_id := .HkdfSha256, aead_id := .Aes256Gcm, prng := () }
 

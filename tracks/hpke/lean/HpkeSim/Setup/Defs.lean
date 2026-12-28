@@ -11,9 +11,8 @@ public import HpkeSim.DhKem.Defs
 /-!
 # Setup: definitions
 
-Definitions that the statements of the setup halves use: the output relations of the
-sender setup and of the receiver setup. This module proves nothing, so a `lake comparator`
-challenge can import it.
+The output relations of the base-mode sender and receiver setup. This module proves nothing,
+so a `lake comparator` challenge can import it.
 -/
 
 @[expose] public section
@@ -21,7 +20,7 @@ open Aeneas Aeneas.Std Result WP
 
 namespace Sim
 
-/-- The output relation of the sender setup: both sides return `Ok` with the same `enc`
+/-- The output relation of the sender setup. Either both sides return `Ok` with the same `enc`
 and contexts that satisfy `CtxRel`, or both sides return an error. -/
 def SetupSRel {C P E1 E2 : Type}
     (r : core.result.Result (alloc.vec.Vec U8 × Real.Context C P E1 E2) Real.HpkeError)

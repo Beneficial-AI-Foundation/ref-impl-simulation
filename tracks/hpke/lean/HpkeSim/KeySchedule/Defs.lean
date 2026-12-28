@@ -54,26 +54,26 @@ def stdNh : Real.hpke_rs_crypto.types.KdfAlgorithm → Usize
   | .HkdfSha384 => 48#usize
   | .HkdfSha512 => 64#usize
 
-/-- The provider returns the RFC 9180 lengths for every algorithm: `aead_key_length` returns
-`Nk = stdNk`, `aead_nonce_length` returns `Nn = stdNn`, and `kdf_digest_length` returns
-`Nh = stdNh`. For the export-only AEAD, where RFC 9180 gives no `Nk` and `Nn`, both are 0.
-These are the default methods of the `HpkeCrypto` trait. -/
+/-- `LengthsStd inst` holds if the provider `inst` returns the RFC 9180 lengths for every
+algorithm: `aead_key_length` returns `Nk = stdNk`, `aead_nonce_length` returns `Nn = stdNn`,
+and `kdf_digest_length` returns `Nh = stdNh`. For the export-only AEAD, RFC 9180 gives no `Nk`
+and `Nn`, and both lengths are 0. The default methods of the `HpkeCrypto` trait in hpke-rs
+return these lengths. -/
 def LengthsStd {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2) : Prop :=
   (∀ a, inst.aead_key_length a = ok (stdNk a)) ∧
   (∀ a, inst.aead_nonce_length a = ok (stdNn a)) ∧
   (∀ d, inst.kdf_digest_length d = ok (stdNh d))
 
-/-- The real context `c` and the reference context `t = (key, base_nonce, seq, exporter_secret)`
-have the same key, base nonce, sequence number and exporter secret. The real context also
-carries an `Hpke` value with a new PRNG. The reference context has no such field, and the
-relation ignores it. -/
+/-- `CtxRel c t` holds if the real context `c` and the reference context
+`t = (key, base_nonce, seq, exporter_secret)` have the same key, base nonce, sequence number and
+exporter secret. The relation ignores the `hpke` field of `c`, which holds the PRNG. -/
 def CtxRel {C P E1 E2 : Type} (c : Real.Context C P E1 E2)
     (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8) : Prop :=
   c.key.val = t.1.b.val ∧ c.nonce.val = t.2.1.b.val ∧
   c.sequence_number.val = t.2.2.1.val ∧ c.exporter_secret.val = t.2.2.2.b.val
 
-/-- Output relation of the key schedule: both sides return `Ok`, and the two contexts satisfy
-`CtxRel`. -/
+/-- `KsRel r s` holds if the real result `r` is `Ok c`, the reference result `s` is `Ok t`,
+and `CtxRel c t` holds. -/
 def KsRel {C P E1 E2 : Type}
     (r : core.result.Result (Real.Context C P E1 E2) Real.HpkeError)
     (s : core.result.Result (Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8)

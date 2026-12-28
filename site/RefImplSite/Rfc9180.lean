@@ -25,7 +25,9 @@ This page walks through the steps of [RFC 9180](https://www.rfc-editor.org/rfc/r
 single-shot `seal` and `open` in base mode run, for the suite DHKEM(X25519, HKDF-SHA256),
 HKDF-SHA256 and one AEAD. The cards are in three groups: the steps that both `seal` and
 `open` run, the steps of `seal` only, and the steps of `open` only. The last cards list
-what the theorems do not cover. Each card has five columns:
+what the theorems do not cover. Context `seal` and `open` at every sequence number
+(RFC 9180 §5.2) and secret export (§5.3, §6.2) are also proved. The subchapter
+{ref "hpke-multishot"}[Multi-shot contexts and secret export] gives those theorems. Each card has five columns:
 
 1. RFC 9180: unchanged quotes from the RFC. A script checks each quote against the RFC
    text.
@@ -99,7 +101,7 @@ such as the erasure of secrets.
 * * {ref "rfc9180-nonce"}[ComputeNonce and IncrementSeq]
   * 5.2
   * seal and open
-  * {badge "proved"}[proved at sequence number 0, inside seal and open]
+  * {badge "proved"}[proved for every sequence number]
 * * {ref "rfc9180-encap"}[Encap and DeriveKeyPair]
   * 4, 4.1, 7.1.3
   * seal
@@ -136,8 +138,8 @@ such as the erasure of secrets.
   * A
   *
   * {badge "tested"}[tested]
-* * {ref "rfc9180-not-covered"}[PSK and Auth modes, the context API, secret export, other KEMs and KDFs]
-  * 5.1.2, 5.1.3, 5.1.4, 5.2, 5.3, 6.2, 7.1, 7.2
+* * {ref "rfc9180-not-covered"}[PSK and Auth modes, other KEMs and KDFs]
+  * 5.1.2, 5.1.3, 5.1.4, 7.1, 7.2
   *
   * {badge "open"}[open]
 :::
@@ -550,13 +552,16 @@ Not called in single-shot mode: the reference uses the base nonce.
 :::::
 ::::::
 ::::results
-{badge "proved"}[proved at sequence number 0, inside seal and open]
+{badge "proved"}[proved for every sequence number]
 
 In single-shot mode, the reference passes the base nonce of the setup to the AEAD. It
 computes no nonce and increments no counter. hpke-rs calls these context methods. The two
 lemmas below show that at sequence number 0 the nonce of hpke-rs is the base nonce and the
-increment succeeds. No relational theorem is about these steps alone. No theorem covers other
-sequence numbers or the counter limit.
+increment succeeds. For the context API, `ref_compute_nonce` and `real_compute_nonce` give
+the nonce of each side at every sequence number, and `real_increment_seq` gives the increment
+of hpke-rs, with the error at the counter limit `2^64 - 1`. The context step theorems
+`context_seal_refines` and `context_open_refines` use them. No relational theorem is about
+these steps alone.
 
 {statement "Sim.real_compute_nonce_zero"}
 
@@ -1004,12 +1009,8 @@ number := false
 
 :::::::card
 ::::::cols
-:::::col "rfc" (sections := "5.1.2, 5.1.3, 5.2, 5.3, 6.2, 7.2")
+:::::col "rfc" (sections := "5.1.2, 5.1.3, 7.2")
 > "The primary difference from the base case is that the psk and psk\_id values are used as ikm inputs to the KDF (instead of using the empty string)."
-
-> "In order to avoid nonce reuse, however, this encryption must be stateful."
-
-> "HPKE provides an interface for exporting secrets from the encryption context using a variable-length pseudorandom function (PRF), similar to the TLS 1.3 exporter interface (see \[RFC8446\], Section 7.5)."
 
 ```
 | 0x0002 | HKDF-SHA384 | 48  | [RFC5869] |
@@ -1020,7 +1021,7 @@ number := false
 :::::
 :::::col "ref-lean"
 :::box "col-none"
-The reference context functions and the export functions are not extracted.
+No theorem uses the reference PSK and Auth paths.
 :::
 :::::
 :::::col "real-rust"
@@ -1028,7 +1029,7 @@ The reference context functions and the export functions are not extracted.
 :::::
 :::::col "real-lean"
 :::box "col-none"
-Context::export, the PSK and Auth paths and the other KEMs are in Real.Funs, but no theorem uses them.
+The PSK and Auth paths and the other KEMs are in Real.Funs, but no theorem uses them.
 :::
 :::::
 ::::::
@@ -1038,13 +1039,9 @@ Context::export, the PSK and Auth paths and the other KEMs are in Real.Funs, but
 No theorem covers these parts:
 
 1. The PSK, Auth and AuthPSK modes, `AuthEncap` and `AuthDecap`.
-2. Repeated `seal` and `open` on one context, sequence numbers other than 0 and the counter
-   limit. They need a forward simulation: a relation between the two contexts that holds at
-   the start and that every call keeps. `KsRel` gives the start.
-3. Secret export, single-shot and from a context.
-4. The KDFs HKDF-SHA384 and HKDF-SHA512. The reference returns an error for them, because
+2. The KDFs HKDF-SHA384 and HKDF-SHA512. The reference returns an error for them, because
    its crypto library supports only SHA-256 for HKDF.
-5. The KEMs other than DHKEM(X25519, HKDF-SHA256), and the KEM and setup refinement
+3. The KEMs other than DHKEM(X25519, HKDF-SHA256), and the KEM and setup refinement
    theorems for X25519 keys of another length than 32 bytes. For such keys,
    `seal_base_refines_any_key` and `open_base_refines_any_key` cover seal and open under
    the premise `DhRejectsLen`. One-sided lemmas show that the KEM of each side returns an

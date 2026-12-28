@@ -14,9 +14,9 @@ import all Aeneas.Std.String
 /-!
 # Key schedule: helper lemmas
 
-Closed forms of the helper functions of the base-mode key schedule (RFC 9180 §5.1) on both
-sides: the suite id, the key schedule context, the labels and the lengths.
-`HpkeSim/KeySchedule/Proofs.lean` uses them for `Ref.KeySchedule` and `Real.Hpke.key_schedule`.
+This module gives closed forms of the helper functions of the base-mode key schedule
+(RFC 9180 §5.1) on both sides. The helpers are the suite id, the key schedule context, the
+labels and the lengths.
 -/
 
 @[expose] public section
@@ -27,7 +27,7 @@ namespace Sim
 
 /-! ### Reference-side closed forms -/
 
-/-- If the byte list `l` has length `n`, then building a `Seq` from the array literal
+/-- Let the byte list `l` have length `n`. Then building a `Seq` from the array literal
 `Array.make n l hl` succeeds and returns a sequence whose bytes are `l`. -/
 theorem ref_lit (n : Usize) (l : List U8) (hl : l.length = n.val) :
     (do
@@ -150,22 +150,22 @@ theorem ref_verify_base (k : Ref.hpke_kem.KEM) (d : Ref.hpke_kdf.KDF) (a : Ref.h
 
 /-! ### Configuration relation -/
 
-/-- If the reference KDF `d` and the real KDF `rd` are related by `KdfIdRel`, then they are
+/-- Let the reference KDF `d` and the real KDF `rd` be related by `KdfIdRel`. Then they are
 related by `KdfRel`, that is, they use the same hash function. -/
 theorem KdfIdRel.kdfRel {d rd} (h : KdfIdRel d rd) : KdfRel d rd := by
   cases h <;> rfl
 
-/-- If the reference KEM `k` and the real KEM `rk` are related by `KemRel`, then the
+/-- Let the reference KEM `k` and the real KEM `rk` be related by `KemRel`. Then the
 discriminant of `rk`, cast to `U16`, equals the RFC 9180 KEM identifier `refKemU16 k`. -/
 theorem kem_disc {k rk} (h : KemRel k rk) : UScalar.cast .U16 (read_discriminant rk) = refKemU16 k := by
   cases h <;> rfl
 
-/-- If the reference KDF `d` and the real KDF `rd` are related by `KdfIdRel`, then the
+/-- Let the reference KDF `d` and the real KDF `rd` be related by `KdfIdRel`. Then the
 discriminant of `rd`, cast to `U16`, equals the RFC 9180 KDF identifier `refKdfU16 d`. -/
 theorem kdf_disc {d rd} (h : KdfIdRel d rd) : UScalar.cast .U16 (read_discriminant rd) = refKdfU16 d := by
   cases h <;> rfl
 
-/-- If the reference AEAD `a` and the real AEAD `ra` are related by `AeadRel`, then the
+/-- Let the reference AEAD `a` and the real AEAD `ra` be related by `AeadRel`. Then the
 discriminant of `ra`, cast to `U16`, equals the RFC 9180 AEAD identifier `refAeadU16 a`. -/
 theorem aead_disc {a ra} (h : AeadRel a ra) : UScalar.cast .U16 (read_discriminant ra) = refAeadU16 a := by
   cases h <;> rfl
@@ -205,8 +205,10 @@ theorem real_verify_base {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCryp
   simp [core.slice.Slice.is_empty, h1, h2, hm, Real.Mode.Insts.CoreCmpPartialEqMode.eq,
     Real.Mode.read_discriminant]
 
-/-! ### Labels. The real side holds `&str` literals as `toStr "..."`. `decide +kernel`
-computes their bytes in the kernel, with no extra axiom. -/
+/-! ### Labels
+
+hpke-rs holds each label as a string literal `toStr "..."`. The lemmas compute its bytes with
+`decide +kernel`, which adds no axiom. -/
 
 /-- The bytes of the string literal `"psk_id_hash"` are `lPskIdHash`. -/
 theorem str_psk_id_hash : (toStr "psk_id_hash").val = lPskIdHash := by decide +kernel
@@ -238,21 +240,21 @@ theorem ref_exp_label : Ref.exp_label ⦃ s => s.b.val = lExp ⦄ := ref_lit _ _
 theorem ref_mode_label_base : Ref.hpke_mode_label .mode_base ⦃ s => s.b.val = [0#u8] ⦄ := by
   simp only [Ref.hpke_mode_label]; exact ref_lit _ _ _
 
-/-- Real base-mode `key_schedule_context`, on the HKDF-Extract domain `D`.
+/-- The real `Hpke.key_schedule_context` in base mode returns the RFC 9180
+`key_schedule_context`.
 
 Premises:
 * Mode: `self` is in base mode.
 * Provider: it computes HKDF-Extract for `self.kdf_id` with the shared model on the
   domain `D`.
 * Domain: `D` holds at salt length 1 and the lengths of
-  `"HPKE-v1" || suite || "psk_id_hash" || psk_id` and
-  `"HPKE-v1" || suite || "info_hash" || info`.
+  `"HPKE-v1" ‖ suite ‖ "psk_id_hash" ‖ psk_id` and `"HPKE-v1" ‖ suite ‖ "info_hash" ‖ info`.
 * Lengths: `100 + len(suite) + len(info) + len(psk_id) ≤ Usize.max`.
 
-Conclusion: the real `key_schedule_context` succeeds and returns `Ok` with the bytes
+Then `key_schedule_context` succeeds and returns `Ok` with the bytes
 ```text
-0x00 || Extract([0x00], "HPKE-v1" || suite || "psk_id_hash" || psk_id)
-     || Extract([0x00], "HPKE-v1" || suite || "info_hash" || info)
+0x00 ‖ Extract([0x00], "HPKE-v1" ‖ suite ‖ "psk_id_hash" ‖ psk_id)
+     ‖ Extract([0x00], "HPKE-v1" ‖ suite ‖ "info_hash" ‖ info)
 ```
 where `0x00` is the base-mode byte and `Extract` uses the hash of `self.kdf_id`. -/
 theorem real_ksc {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
@@ -324,7 +326,7 @@ theorem stdNn_le (d : Ref.hpke_kdf.KDF) (ra) : (stdNn ra).val ≤ 255 * nhRef d 
 theorem stdNh_le (d : Ref.hpke_kdf.KDF) (rd) : (stdNh rd).val ≤ 255 * nhRef d := by
   cases rd <;> cases d <;> simp [stdNh, nhRef]
 
-/-! ### Helpers for the key schedule proofs -/
+/-! ### Auxiliary lemmas -/
 
 /-- Binding `ok x` to `f` with `>>=` gives `f x`. -/
 @[simp] theorem monad_bind_ok {α β : Type} (x : α) (f : α → Result β) : (ok x >>= f) = f x := bind_ok x f

@@ -13,11 +13,12 @@ public import HpkeSim.SealOpen.Proofs
 
 Single-shot seal and open in base mode when `pkR`, `enc` or `skR` does not have 32 bytes.
 RFC 9180 has no X25519 key of another length: `DeserializePublicKey` fails on an `enc` of
-the wrong length, and `Npk = Nsk = 32`. hpke-spec returns `DeserializeError` for such an
-`enc`, and its `DH` returns `ValidationError` for such a `pkR` or `skR`, before the X25519
-call with that key. hpke-rs passes the keys to the provider, so the real side returns an
-error if `dh` rejects them (`DhRejectsLen`). The one-sided lemmas below state these errors
-for the KEM and setup layers.
+the wrong length, and `Npk = Nsk = 32`. For such an `enc`, hpke-spec returns
+`DeserializeError`. For such a `pkR` or `skR`, its `DH` returns `ValidationError` before the
+X25519 call with that key. On the real side, hpke-rs passes the keys to the provider. It returns
+an error if `dh` rejects them (`DhRejectsLen`). The one-sided lemmas below state these errors. On
+the reference side they cover the KEM, setup, seal and open. On the real side they cover the
+KEM, seal and open.
 
 The theorems `seal_base_refines_any_key` and `open_base_refines_any_key` join these error
 cases with `seal_base_refines` and `open_base_refines`. They have no premise on the key
@@ -53,8 +54,8 @@ theorem ref_dh_bad (sk pk : Ref.hacspec_lib.Seq U8)
       simp only [bne_iff_ne, ne_eq]; intro hc; apply hs; scalar_tac
     simp [hne]
 
-/-- The reference `Encap` of DHKEM(X25519, HKDF-SHA256) returns an error when `rpkR` does not
-have 32 bytes. -/
+/-- If `rpkR` does not have 32 bytes and `19 + len(rrand) ≤ Usize.max`, then the reference
+`Encap` of DHKEM(X25519, HKDF-SHA256) returns an error. -/
 theorem ref_encap_bad (rpkR rrand : Ref.hacspec_lib.Seq U8) (hpk : rpkR.b.val.length ≠ 32)
     (hrand : 19 + rrand.b.val.length ≤ Usize.max) :
     Ref.hpke_kem.Encap .DHKEM_X25519_HKDF_SHA256 rpkR rrand ⦃ s => ∃ e, s = .Err e ⦄ := by
@@ -86,8 +87,8 @@ theorem ref_decap_bad (renc rskR : Ref.hacspec_lib.Seq U8)
     simp [hi', Ref.hpke_kem.Npk, core.result.Result.Insts.CoreOpsTry.branch,
       core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual]
 
-/-- The reference `SetupBaseS` in base mode returns an error when `rpkR` does not have 32
-bytes. -/
+/-- If `rpkR` does not have 32 bytes and `19 + len(rrand) ≤ Usize.max`, then the reference
+`SetupBaseS` with DHKEM(X25519, HKDF-SHA256) and HKDF-SHA256 returns an error. -/
 theorem ref_setup_base_s_bad (a : Ref.hpke_aead.AEAD) (rpkR rinfo rrand : Ref.hacspec_lib.Seq U8)
     (hpk : rpkR.b.val.length ≠ 32) (hrand : 19 + rrand.b.val.length ≤ Usize.max) :
     Ref.SetupBaseS (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) rpkR rinfo rrand
@@ -99,8 +100,8 @@ theorem ref_setup_base_s_bad (a : Ref.hpke_aead.AEAD) (rpkR rinfo rrand : Ref.ha
   simp [core.result.Result.Insts.CoreOpsTry.branch,
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual]
 
-/-- The reference `SetupBaseR` in base mode returns an error when `renc` or `rskR` does not
-have 32 bytes. -/
+/-- The reference `SetupBaseR` with DHKEM(X25519, HKDF-SHA256) and HKDF-SHA256 returns an
+error when `renc` or `rskR` does not have 32 bytes. -/
 theorem ref_setup_base_r_bad (a : Ref.hpke_aead.AEAD) (renc rskR rinfo : Ref.hacspec_lib.Seq U8)
     (h : renc.b.val.length ≠ 32 ∨ rskR.b.val.length ≠ 32) :
     Ref.SetupBaseR (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) renc rskR rinfo
@@ -112,8 +113,8 @@ theorem ref_setup_base_r_bad (a : Ref.hpke_aead.AEAD) (renc rskR rinfo : Ref.hac
   simp [core.result.Result.Insts.CoreOpsTry.branch,
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual]
 
-/-- The reference `HpkeSeal` in base mode returns an error when `rpkR` does not have 32
-bytes. -/
+/-- If `rpkR` does not have 32 bytes and `19 + len(rrand) ≤ Usize.max`, then the reference
+`HpkeSeal` in base mode with DHKEM(X25519, HKDF-SHA256) and HKDF-SHA256 returns an error. -/
 theorem ref_seal_bad (a : Ref.hpke_aead.AEAD) (rpkR rinfo raad rpt rrand : Ref.hacspec_lib.Seq U8)
     (hpk : rpkR.b.val.length ≠ 32) (hrand : 19 + rrand.b.val.length ≤ Usize.max) :
     Ref.HpkeSeal (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) rpkR rinfo raad rpt
@@ -123,8 +124,8 @@ theorem ref_seal_bad (a : Ref.hpke_aead.AEAD) (rpkR rinfo raad rpt rrand : Ref.h
   simp [core.result.Result.Insts.CoreOpsTry.branch,
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual]
 
-/-- The reference `HpkeOpen` in base mode returns an error when `renc` or `rskR` does not have
-32 bytes. -/
+/-- The reference `HpkeOpen` in base mode with DHKEM(X25519, HKDF-SHA256) and HKDF-SHA256
+returns an error when `renc` or `rskR` does not have 32 bytes. -/
 theorem ref_open_bad (a : Ref.hpke_aead.AEAD) (renc rct rskR rinfo raad : Ref.hacspec_lib.Seq U8)
     (h : renc.b.val.length ≠ 32 ∨ rskR.b.val.length ≠ 32) :
     Ref.HpkeOpen (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) (renc, rct) rskR rinfo
@@ -136,8 +137,12 @@ theorem ref_open_bad (a : Ref.hpke_aead.AEAD) (renc rct rskR rinfo raad : Ref.ha
 
 /-! ### Real side -/
 
-/-- Real `dh_kem::encaps` for `DhKem25519` returns an error when `pkR` does not have 32 bytes
-and `dh` rejects such keys. -/
+/-- The real `dh_kem::encaps` for `DhKem25519` returns an error on a `pkR` of the wrong length.
+
+Premises:
+* Provider: HKDF-SHA256 Extract and Expand compute the shared models on `baseExtractDom` and
+  `baseExpandDom`. `PkIsShared inst` and `DhRejectsLen inst` hold.
+* Inputs: `sid = kemSuiteId`, `|ikm| = 32` and `|pkR| ≠ 32`. -/
 theorem real_dh_kem_encaps_bad {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (hX : ExtractIsSharedOn inst .HkdfSha256 baseExtractDom)
     (hE : ExpandIsSharedOn inst .HkdfSha256 baseExpandDom)
@@ -158,8 +163,8 @@ theorem real_dh_kem_encaps_bad {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.Hp
   simp [core.result.Result.Insts.CoreOpsTry.branch,
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual]
 
-/-- Real `dh_kem::decaps` for `DhKem25519` returns an error when `enc` or `skR` does not have
-32 bytes and `dh` rejects such keys. -/
+/-- If `DhRejectsLen inst` holds and `enc` or `skR` does not have 32 bytes, then the real
+`dh_kem::decaps` for `DhKem25519` returns an error. -/
 theorem real_dh_kem_decaps_bad {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (hdl : DhRejectsLen inst) (enc skR sid : Slice U8)
     (h : enc.val.length ≠ 32 ∨ skR.val.length ≠ 32) :
@@ -172,7 +177,14 @@ theorem real_dh_kem_decaps_bad {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.Hp
   simp [core.result.Result.Insts.CoreOpsTry.branch,
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual]
 
-/-- Real `kem::encaps` for `DhKem25519` returns an error when `pkR` does not have 32 bytes. -/
+/-- The real `kem::encaps` returns an error on a `pkR` of the wrong length.
+
+Premises:
+* KEM: `hpke.kem_id = DhKem25519`.
+* Provider: HKDF-SHA256 Extract and Expand compute the shared models on `baseExtractDom` and
+  `baseExpandDom`. `PkIsShared inst` and `DhRejectsLen inst` hold.
+* Randomness: `RngYields inst hpke.prng rand`.
+* Inputs: `|pkR| ≠ 32`. -/
 theorem real_encap_bad {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (hpke : Real.Hpke C P E1 E2) (hkem : hpke.kem_id = .DhKem25519)
     (hX : ExtractIsSharedOn inst .HkdfSha256 baseExtractDom)
@@ -196,8 +208,8 @@ theorem real_encap_bad {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto
   rintro r2 ⟨e, rfl⟩
   simp
 
-/-- Real `kem::decaps` for `DhKem25519` returns an error when `enc` or `skR` does not have 32
-bytes. -/
+/-- If `DhRejectsLen inst` holds and `enc` or `skR` does not have 32 bytes, then the real
+`kem::decaps` for `DhKem25519` returns an error. -/
 theorem real_decap_bad {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (hdl : DhRejectsLen inst) (enc skR : Slice U8)
     (h : enc.val.length ≠ 32 ∨ skR.val.length ≠ 32) :
@@ -206,7 +218,13 @@ theorem real_decap_bad {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto
   apply spec_bind real_kem_ciphersuite; intro suite hsuite
   exact real_dh_kem_decaps_bad inst hdl enc skR _ h
 
-/-- hpke-rs `seal` in base mode returns an error when `pkR` does not have 32 bytes. -/
+/-- hpke-rs `seal` returns an error on a `pkR` of the wrong length.
+
+Premises:
+* Mode and KEM: `self` is in base mode with the KEM `DhKem25519`.
+* Provider: `SetupSpec inst` and `DhRejectsLen inst` hold.
+* Randomness: `RngYields inst self.prng rand`.
+* Inputs: `|pkR| ≠ 32`. -/
 theorem real_seal_bad {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
     (hS : SetupSpec inst) (hdl : DhRejectsLen inst)
@@ -224,8 +242,8 @@ theorem real_seal_bad {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto 
   simp [core.result.Result.Insts.CoreOpsTry.branch,
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual, hh]
 
-/-- hpke-rs `open` in base mode returns an error when `enc` or `skR` does not have 32
-bytes. -/
+/-- Let `self` be in base mode with the KEM `DhKem25519`, and let `DhRejectsLen inst` hold. If
+`enc` or `skR` does not have 32 bytes, then hpke-rs `open` returns an error. -/
 theorem real_open_bad {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
     (hdl : DhRejectsLen inst)
@@ -245,10 +263,18 @@ theorem real_open_bad {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto 
 
 /-- Single-shot seal in base mode, for a public key `pkR` of every length.
 
-Premises: those of `seal_base_refines` without `|pkR| = 32`, and `DhRejectsLen inst`.
+Premises:
+* Suite: `self` is in base mode with DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and an AEAD with
+  `realAead self.aead_id = .seal m`. The reference AEAD `a` satisfies `AeadRel a self.aead_id`.
+* Provider: `inst` satisfies `SetupSpec`, `DhRejectsLen`, and `SealIsShared` for that AEAD, `m`
+  and the domain `D`. Its generator yields the 32 bytes `rand` from `self.prng`.
+* Inputs: both sides get the same `pkR`, `info`, `aad` and `pt`, and no PSK, no PSK id and
+  no sender key (`none`). The reference randomness is `rand`.
+* Lengths: `200 + |info| ≤ Usize.max`, `|info| ≤ maxInfoLen`, `|pt| + 16 ≤ Usize.max` and
+  `D |aad| |pt|`.
 
 Conclusion: hpke-rs `seal` and hpke-spec `HpkeSeal` both return, and their results satisfy
-`SealRel`. If `pkR` does not have 32 bytes, both return an error. -/
+`SealRel`. -/
 theorem seal_base_refines_any_key {C P E1 E2 : Type}
     (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
@@ -277,11 +303,17 @@ theorem seal_base_refines_any_key {C P E1 E2 : Type}
 
 /-- Single-shot open in base mode, for an `enc` and a private key `skR` of every length.
 
-Premises: those of `open_base_refines` without `|enc| = 32` and `|skR| = 32`, and
-`DhRejectsLen inst`.
+Premises:
+* Suite: `self` is in base mode with DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and an AEAD with
+  `realAead self.aead_id = .seal m`. The reference AEAD `a` satisfies `AeadRel a self.aead_id`.
+* Provider: `inst` satisfies `SetupSpec`, `DhRejectsLen`, and `OpenIsShared` for that AEAD, `m`
+  and the domain `D`.
+* Inputs: both sides get the same `enc`, `ct`, `skR`, `info` and `aad`, and no PSK, no PSK id
+  and no sender key (`none`).
+* Lengths: `200 + |info| ≤ Usize.max`, `|info| ≤ maxInfoLen` and `D |aad| (|ct| - 16)`.
 
 Conclusion: hpke-rs `open` and hpke-spec `HpkeOpen` both return, and their results satisfy
-`OpenRel`. If `enc` or `skR` does not have 32 bytes, both return an error. -/
+`OpenRel`. -/
 theorem open_base_refines_any_key {C P E1 E2 : Type}
     (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)

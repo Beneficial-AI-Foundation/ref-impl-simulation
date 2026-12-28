@@ -13,13 +13,13 @@ public import HpkeSim.Witness.Defs
 /-!
 # Witness provider: proofs
 
-The provider premises can hold together. `instR rand` is a provider that computes HKDF,
-X25519 and the three AEADs with the shared models, has the RFC lengths, and has a PRNG that
+The provider premises are satisfiable. `instR rand` is a provider that computes HKDF,
+X25519 and the three AEADs with the shared models. It has the RFC lengths, and a PRNG that
 yields `rand` when `|rand| ≤ Usize.max`. It meets `ProviderSpec` for every AEAD of the shared
-model on every AEAD domain, `DhRejectsLen`, and `RngYields` for every 32-byte `rand`. It fails
+model on every AEAD domain, `DhRejectsLen`, and `RngYields` for every 32-byte `rand`. It panics
 on the other operations. With it, the key schedule theorems apply to the suite
-DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-128-GCM, and the seal and open theorems apply
-to the suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-256-GCM.
+DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-128-GCM. The seal and open theorems apply to the
+suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-256-GCM.
 -/
 
 @[expose] public section
@@ -41,8 +41,8 @@ theorem hE : ExpandIsShared inst .HkdfSha256 := by
 /-- `inst` meets `LengthsStd`, the key, nonce and digest lengths of RFC 9180. -/
 theorem hL : LengthsStd inst := ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl⟩
 
-/-- `instR rand` meets the provider premises of base mode for every AEAD `a` with the shared
-model `m`, on every AEAD domain. -/
+/-- Let `a` be an AEAD with `realAead a = .seal m` and `D` an AEAD domain. Then `instR rand`
+satisfies `ProviderSpec` for `a`, `m` and `D`. -/
 theorem providerSpec (rand : List U8) (a : types.AeadAlgorithm) (m : Shared.Aead)
     (ha : realAead a = .seal m) (D : AeadDomain) :
     ProviderSpec (instR rand) a m D where
@@ -99,8 +99,8 @@ theorem eS : emptyS.val = [] := Sim.empty_to_slice_val
 theorem eR : emptyR.b.val = [] := by
   simp [emptyR, alloc.vec.Vec.new, alloc.vec.Vec.val, alloc.vec.Vec.from]
 
-/-- With the provider `inst`, the suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-128-GCM
-of `self0`, and an empty shared secret, info, PSK and PSK id, hpke-rs `key_schedule` and
+/-- Take the provider `inst`, the suite DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-128-GCM
+of `self0`, and an empty shared secret, info, PSK and PSK id. Then hpke-rs `key_schedule` and
 hpke-spec `KeySchedule` both return `Ok` with contexts that satisfy `CtxRel`. -/
 theorem key_schedule_instance :
     rel (Real.Hpke.key_schedule inst self0 emptyS emptyS emptyS emptyS)
@@ -143,11 +143,10 @@ theorem key32_val : key32.val = Shared.x25519Base.val := by
 theorem rzero32_val : rzero32.b.val = List.replicate 32 0#u8 := by
   simp [rzero32, alloc.vec.Vec.from_val]
 
-/-- With the provider `inst`, the suite of `self256` (AES-256-GCM), the 32-byte public key
-`key32`, and an empty info, AAD and plaintext, hpke-rs `seal` and hpke-spec `HpkeSeal` both
-return, and their results satisfy `SealRel`. The reference gets the 32 zero bytes of the
-generator of `inst` as its randomness. This applies `seal_base_refines_any_key` with every
-premise discharged. -/
+/-- Take the provider `inst`, the suite of `self256` (AES-256-GCM), the 32-byte public key
+`key32`, and an empty info, AAD and plaintext. Then hpke-rs `seal` and hpke-spec `HpkeSeal` both
+return, and their results satisfy `SealRel`. The reference randomness is `rzero32`, the 32
+zero bytes that the generator of `inst` yields. -/
 theorem seal_instance :
     rel (Real.Hpke.seal inst self256 ⟨key32⟩ emptyS emptyS emptyS none none none)
       (Ref.HpkeSeal (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, .AES_256_GCM) rkey32
@@ -161,10 +160,9 @@ theorem seal_instance :
     (by rw [eS]; scalar_tac) (by rw [eS]; simp [Sim.RefPure.maxInfoLen])
     (by rw [eS]; scalar_tac) trivial
 
-/-- With the provider `inst`, the suite of `self256` (AES-256-GCM), the 32-byte `enc` and
-private key `key32`, and an empty info, AAD and ciphertext, hpke-rs `open` and hpke-spec
-`HpkeOpen` both return, and their results satisfy `OpenRel`. This applies
-`open_base_refines_any_key` with every premise discharged. -/
+/-- Take the provider `inst`, the suite of `self256` (AES-256-GCM), the 32-byte `enc` and
+private key `key32`, and an empty info, AAD and ciphertext. Then hpke-rs `open` and hpke-spec
+`HpkeOpen` both return, and their results satisfy `OpenRel`. -/
 theorem open_instance :
     rel (Real.Hpke.open inst self256 (alloc.vec.Vec.deref key32) ⟨key32⟩ emptyS emptyS emptyS
         none none none)

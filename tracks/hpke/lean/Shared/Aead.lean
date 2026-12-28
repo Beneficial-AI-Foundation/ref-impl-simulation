@@ -26,18 +26,18 @@ open Aeneas Aeneas.Std
 
 namespace Shared
 
-/-- The AEAD algorithms of RFC 9180 §7.3 that the model covers: AES-128-GCM, AES-256-GCM and
+/-- The AEAD algorithms that the model covers: AES-128-GCM, AES-256-GCM and
 ChaCha20-Poly1305. -/
 inductive Aead | aes128gcm | aes256gcm | chacha20poly1305
 deriving DecidableEq, Inhabited
 
-/-- The AEAD function `Seal(key, nonce, aad, pt)` of RFC 9180 §4. It is the authenticated
+/-- The AEAD function `Seal(key, nonce, aad, pt)`. It is the authenticated
 encryption of RFC 5116 §2.1. A result `some c` has `|c| = |pt| + 16`, tag included. The
 result `none` is an encryption failure. -/
 opaque aeadSeal : Aead → (key nonce aad pt : List U8) →
   Option {c : List U8 // c.length = pt.length + 16}
 
-/-- The AEAD function `Open(key, nonce, aad, ct)` of RFC 9180 §4. It is the authenticated
+/-- The AEAD function `Open(key, nonce, aad, ct)`. It is the authenticated
 decryption of RFC 5116 §2.2. A result `some p` has `|p| + 16 = |ct|`. The result `none` is
 the failure `FAIL` of RFC 5116. -/
 opaque aeadOpen : Aead → (key nonce aad ct : List U8) →
