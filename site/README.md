@@ -16,13 +16,15 @@ track C (HPKE):
    the dalek function in Rust and its Aeneas translation. Below them, the card shows the
    theorems that relate the reference and dalek, with a status badge.
 4. `RefImplSite/Hpke.lean` is the chapter "HPKE". Its sections use the block `heading`.
-5. `RefImplSite/Rfc9180.lean` is the subchapter "RFC 9180 and the Lean proofs" of the
+   It states the definitions and theorems in the order of the context API: setup, one
+   context step, runs, single-shot seal and open, and export.
+5. `RefImplSite/Rfc9180.lean` is the subchapter "RFC 9180 walkthrough: single-shot seal and open" of the
    chapter "HPKE". Its cards have the same five columns, for RFC 9180, the hpke-spec fork at
    commit `6d07f6c5` and hpke-rs at commit `e1a4b12d`. The page sets
    `set_option refImplSite.cards "hpke"`, which selects the RFC and the column titles
    (`cardSet` in `RefImplSite/Card.lean`).
-6. `RefImplSite/HpkeMultishot.lean` is the subchapter "Multi-shot contexts and secret
-   export" of the chapter "HPKE". It puts RFC 9180 sections 5.2, 5.3 and 6.2 next to the
+6. `RefImplSite/HpkeMultishot.lean` is the subchapter "RFC 9180 walkthrough: contexts
+   and export" of the chapter "HPKE". It puts RFC 9180 sections 5.2, 5.3 and 6.2 next to the
    context and export code of both programs, with the HPKE cards.
 
 The site imports tracks B and C. `{docstring}` and `{name}` show the real declarations, with
