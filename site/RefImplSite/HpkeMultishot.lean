@@ -296,8 +296,6 @@ exporter secret of the real context do not change.
 
 {statement "Sim.context_seal_refines"}
 
-{definition "Sim.StepRel"}
-
 The theorem joins two halves with `rel_of_specs`. `ref_context_s_seal_spec` shows that
 `ContextS_Seal` computes `ctxSeal` of `Sim.RefPure`, and `real_context_seal_spec` shows that
 `Context::seal` computes one `ctxStep`.
