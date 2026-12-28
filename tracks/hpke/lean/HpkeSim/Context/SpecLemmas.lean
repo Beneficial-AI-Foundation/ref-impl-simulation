@@ -12,11 +12,11 @@ public import HpkeSim.RefPure
 # Multi-shot contexts: lemmas about the pure spec
 
 Lemmas about `ctxStep`, `ctxRun` and `computeNonce` of `Sim.RefPure`, for any sequence
-number. They use no translated code.
+number.
 
 1. Bytes: `I2OSP` of the big-endian bytes of a `U64`, `I2OSP` with zero padding, and XOR.
 2. One step: a step either fails and keeps the context, or succeeds and increments the
-   sequence number. Each step keeps `Ctx.Wf` and `CtxLen`.
+   sequence number. Each step and each run keep `Ctx.Wf` and `CtxLen`.
 3. The counter limit: at `seq = 2^64 - 1`, every step fails and keeps the context.
 4. Nonces: for a base nonce of at least 8 bytes, `computeNonce` is injective in `seq` on
    sequence numbers below `2^64`.
@@ -88,7 +88,7 @@ theorem replicate_append_i2osp (n j k : Nat) (h : n < 256 ^ j) (hjk : j ≤ k) :
   rw [← i2osp_add n j (k - j) h]; congr 1; omega
 
 /-- For `s < 2^64` and `k ≥ 8`, `k - 8` zero bytes followed by `I2OSP(s, 8)` is
-`I2OSP(s, k)`. This is how hpke-rs and hpke-spec build the bytes of the sequence number. -/
+`I2OSP(s, k)`. -/
 theorem replicate_append_i2osp8 (s k : Nat) (h : s < 2 ^ 64) (hk : 8 ≤ k) :
     List.replicate (k - 8) 0#u8 ++ i2osp s 8 = i2osp s k :=
   replicate_append_i2osp s 8 k (by simpa using h) hk
@@ -161,8 +161,7 @@ theorem xorBytes_left_cancel (a b c : List U8) (hb : b.length = a.length)
   simp [computeNonce]
 
 /-- Let `x` and `y` have the same base nonce of at least 8 bytes, and sequence numbers below
-`2^64`. If their nonces are equal, then their sequence numbers are equal. So the successful
-calls of one run use pairwise different nonces. -/
+`2^64`. If their nonces are equal, then their sequence numbers are equal. -/
 theorem computeNonce_inj (x y : Ctx) (hb : x.baseNonce = y.baseNonce)
     (hlen : 8 ≤ x.baseNonce.length) (hx : x.seq < 2 ^ 64) (hy : y.seq < 2 ^ 64)
     (h : computeNonce x = computeNonce y) : x.seq = y.seq := by
@@ -185,7 +184,8 @@ theorem Ctx.Wf.ctxLen {k : KemId} {m : Aead} {x : Ctx} (h : x.Wf ⟨k, .seal m�
 
 /-! ## One step -/
 
-/-- A successful seal increments the sequence number and keeps the other fields. -/
+/-- If `ctxSeal m x aad pt = some (c, x')`, then `x.seq < maxSeq` for the suite with X25519 and
+`m`, and `x'` is `x` with the sequence number `x.seq + 1`. -/
 theorem ctxSeal_eq_some {m : Aead} {x : Ctx} {aad pt c : List U8} {x' : Ctx}
     (h : ctxSeal m x aad pt = some (c, x')) :
     x.seq < Suite.maxSeq ⟨.x25519, .seal m⟩ ∧ x' = {x with seq := x.seq + 1} := by
@@ -198,7 +198,8 @@ theorem ctxSeal_eq_some {m : Aead} {x : Ctx} {aad pt c : List U8} {x' : Ctx}
       exact ⟨by assumption, h.2.symm⟩
     · simp at h
 
-/-- A successful open increments the sequence number and keeps the other fields. -/
+/-- If `ctxOpen m x aad ct = some (p, x')`, then `x.seq < maxSeq` for the suite with X25519 and
+`m`, and `x'` is `x` with the sequence number `x.seq + 1`. -/
 theorem ctxOpen_eq_some {m : Aead} {x : Ctx} {aad ct p : List U8} {x' : Ctx}
     (h : ctxOpen m x aad ct = some (p, x')) :
     x.seq < Suite.maxSeq ⟨.x25519, .seal m⟩ ∧ x' = {x with seq := x.seq + 1} := by
@@ -240,7 +241,8 @@ theorem ctxStep_none {m : Aead} {x : Ctx} {op : Op} (h : (ctxStep m x op).1 = no
   · rw [h']
   · rw [h'] at h; simp at h
 
-/-- A successful step increments the sequence number below the limit. -/
+/-- A successful step starts below `maxSeq`, increments the sequence number and keeps the
+other fields. -/
 theorem ctxStep_some {m : Aead} {x : Ctx} {op : Op} {v : List U8}
     (h : (ctxStep m x op).1 = some v) :
     (ctxStep m x op).2 = {x with seq := x.seq + 1} ∧ x.seq < Suite.maxSeq ⟨.x25519, .seal m⟩ := by

@@ -14,16 +14,17 @@ public import HpkeSim.Context.SpecLemmas
 
 hpke-rs `Context::compute_nonce`, `Context::increment_seq`, `Context::seal` and
 `Context::open` for any sequence number, against `computeNonce`, `ctxStep` and `CtxLen` of
-`Sim.RefPure`.
+`Sim.RefPure`. The lemmas on `increment_seq`, `seal` and `open` assume a provider with
+`LengthsStd`. The lemma on `increment_seq` also assumes an AEAD other than `HpkeExport`.
 
 1. `compute_nonce` returns `computeNonce` of the spec context, for a nonce of at least 8 bytes.
 2. `increment_seq` adds 1 below `2^64 - 1`. At `2^64 - 1` it returns `MessageLimitReached`
    and keeps the context.
-3. `seal` and `open` agree with one `ctxStep`: the same output, and the new context is the
-   new spec context, with the same `hpke` field. On every error the context stays as it was.
+3. `seal` and `open` agree with one `ctxStep`: the same output, the new spec context, and the
+   same `hpke` field. On every error the spec context stays as it was.
 
-The last section shows that the zero lemmas of `SealOpen/Proofs.lean` follow from these
-lemmas.
+The last section derives `real_compute_nonce_zero`, `real_increment_seq_zero`,
+`real_context_seal_zero` and `real_context_open_zero` from these lemmas.
 -/
 
 @[expose] public section
@@ -34,7 +35,7 @@ namespace Sim
 open Sim.RefPure
 
 /-- Let `c` be a context with a nonce of at least 8 bytes. Then `compute_nonce` returns
-`computeNonce (realCtx c)`: the base nonce xor `I2OSP(seq, Nn)`. -/
+`computeNonce (realCtx c)`, that is `base_nonce ⊕ I2OSP(seq, Nn)`. -/
 theorem real_compute_nonce {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (c : Real.Context C P E1 E2) (hn : 8 ≤ c.nonce.val.length) :
     Real.Context.compute_nonce inst c ⦃ v => v.val = computeNonce (realCtx c) ⦄ := by
@@ -109,8 +110,8 @@ Premises:
 * Lengths: `D |aad| |pt|` and `|pt| + 16 ≤ Usize.max`.
 
 Conclusion: `Context::seal` returns `Ok` with the same bytes when the step returns
-`some`, and an error when it returns `none`. The new context is the context of the step and
-has the `hpke` field of `c`. -/
+`some`, and an error when it returns `none`. The spec context of the new context is the
+context of the step, and the new context has the `hpke` field of `c`. -/
 theorem real_context_seal_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (hL : LengthsStd inst) (m : Shared.Aead) (D : AeadDomain) (c : Real.Context C P E1 E2)
     (hma : realAead c.hpke.aead_id = .seal m) (hseal : SealIsShared inst c.hpke.aead_id m D)
@@ -170,8 +171,8 @@ Premises:
 * Lengths: `D |aad| (|ct| - 16)`.
 
 Conclusion: `Context::open` returns `Ok` with the same bytes when the step returns
-`some`, and an error when it returns `none`. The new context is the context of the step and
-has the `hpke` field of `c`. -/
+`some`, and an error when it returns `none`. The spec context of the new context is the
+context of the step, and the new context has the `hpke` field of `c`. -/
 theorem real_context_open_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (hL : LengthsStd inst) (m : Shared.Aead) (D : AeadDomain) (c : Real.Context C P E1 E2)
     (hma : realAead c.hpke.aead_id = .seal m) (hopen : OpenIsShared inst c.hpke.aead_id m D)
@@ -220,10 +221,11 @@ theorem real_context_open_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.Hp
       simp [core.result.Result.Insts.CoreOpsTry.branch, Agrees, ctxStep, ctxOpen, hc, hlt',
         core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual]
 
-/-! ### The zero lemmas of `SealOpen/Proofs.lean` as corollaries
+/-! ### The lemmas for sequence number 0 as corollaries
 
-Each `example` has the statement of `real_compute_nonce_zero`, `real_increment_seq_zero`,
-`real_context_seal_zero` and `real_context_open_zero`, and proves it from the lemmas above.
+The four examples restate `real_compute_nonce_zero`, `real_increment_seq_zero`,
+`real_context_seal_zero` and `real_context_open_zero`, in this order, and prove them from the
+lemmas above.
 -/
 
 example {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)

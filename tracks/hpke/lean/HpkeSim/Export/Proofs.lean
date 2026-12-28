@@ -15,12 +15,13 @@ public import HpkeSim.Witness.Proofs
 
 `Context.Export(exporter_context, L)` of hpke-rs (`Real.Context.export`) and of hpke-spec
 (`Ref.Context_Export`), each against `ctxExport` of `Sim.RefPure`, and the relational theorem
-that joins them. Then the same for the single-shot export API: `send_export` against
-`SendExport`, and `receiver_export` against `ReceiveExport`.
+that joins them. Then the same for the single-shot export API of RFC 9180 §6.2: `send_export`
+and `SendExport` against `sendExportBase`, and `receiver_export` and `ReceiveExport` against
+`receiveExportBase`. The relational theorems conclude `ExportRel` or `SendExportRel`.
 
 The theorems hold for every AEAD identifier, export-only included, because export does not
-use the AEAD. They hold for every output length `L`. For `Context.export`, and for the single-shot API
-after a setup that succeeds on both sides:
+use the AEAD. They hold for every output length `L`. For `Context.export`, and for the
+single-shot API after a setup that succeeds on both sides:
 * `L ≤ 8160`: both sides return the `L` bytes of `LabeledExpand`.
 * `8160 < L ≤ 65535`: hpke-spec rejects `L` itself. hpke-rs passes `L` to the provider, and the
   premise `ExportSpec` says that the provider returns an error.
@@ -28,10 +29,6 @@ after a setup that succeeds on both sides:
 
 In the single-shot API, setup runs first and can fail for every `L`, for example on an
 all-zero DH result. Then both sides return an error.
-
-`Export/Defs.lean` defines the spec functions `sendExportBase` and `receiveExportBase`, the
-single-shot export API of RFC 9180 §6.2 in base mode, and the output relations `ExportRel` and
-`SendExportRel`.
 -/
 
 @[expose] public section
@@ -49,6 +46,7 @@ theorem ctxExport_none (s : Suite) (x : Ctx) (expCtx : List U8) (L : Nat) (h : 8
 
 /-! ## Bytes and helpers -/
 
+/-- The bytes `[115, 101, 99]` of the label `"sec"`. -/
 def lSec : List U8 := [115#u8, 101#u8, 99#u8]
 
 /-- The bytes of the string literal `"sec"` are `lSec`. -/
@@ -60,7 +58,7 @@ theorem lSec_eq : lSec = ascii "sec" := by rw [ascii_sec]; rfl
 /-- `Ref.sec_label` succeeds and returns `lSec`, the bytes of `"sec"`. -/
 theorem ref_sec_label : Ref.sec_label ⦃ s => s.b.val = lSec ⦄ := ref_lit _ _ _
 
-/-- The suite id bytes have 10 bytes. -/
+/-- `suiteBytes k d a`, the `suite_id` of the HPKE key schedule, has 10 bytes. -/
 theorem suiteBytes_length (k : Ref.hpke_kem.KEM) (d : Ref.hpke_kdf.KDF) (a : Ref.hpke_aead.AEAD) :
     (suiteBytes k d a).length = 10 := by
   simp [suiteBytes, be16_length, hpkeStr]
@@ -75,8 +73,8 @@ theorem expand_sha256_none (prk info : List U8) (L : Nat) (h : 8160 < L) :
     Shared.expand .sha256 prk info L = none := by
   simp [Shared.expand, show ¬ L ≤ 255 * Shared.hashLen .sha256 by simp only [Shared.hashLen]; omega]
 
-/-- Let `x` be the closed form of a real `labeled_expand` result for HKDF-SHA256 with
-`L > 8160`: `Ok v` if Expand returns `v`, and an error if it fails. Then `x` is an error. -/
+/-- Let `r` be `Ok v` if `Shared.expand .sha256 prk info L` is `some v`, and an error if it
+is `none`. If `L > 8160`, then `r` is an error. -/
 theorem real_expand_err {prk info : List U8} {L : Nat}
     {r : core.result.Result (alloc.vec.Vec U8) Real.hpke_rs_crypto.error.Error}
     (hr : match Shared.expand .sha256 prk info L with
@@ -86,7 +84,7 @@ theorem real_expand_err {prk info : List U8} {L : Nat}
 
 /-! ## Reference half -/
 
-/-- If `L > 255 · Nh`, the reference `LabeledExpand` returns an error. -/
+/-- For HKDF-SHA256 and `L > 255 · Nh`, the reference `LabeledExpand` returns an error. -/
 theorem ref_labeled_expand_long (alg : Ref.hpke_kdf.KDF) (hS : alg = .HKDF_SHA256)
     (suite prk label info : Ref.hacspec_lib.Seq U8) (L : Usize) (hL : 255 * nhRef alg < L.val) :
     Ref.hpke_kdf.LabeledExpand alg suite prk label info L ⦃ r => ∃ e, r = .Err e ⦄ := by
@@ -249,7 +247,8 @@ theorem real_context_export_spec {C P E1 E2 : Type}
 
 /-! ## Relational theorem for `Context.export` -/
 
-/-- `Context.Export` in hpke-rs and in hpke-spec.
+/-- hpke-rs `Context.export` and hpke-spec `Context_Export` return results related by
+`ExportRel`.
 
 Premises:
 * Suite: the real context uses DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and the AEAD
@@ -261,7 +260,7 @@ Premises:
 * Lengths: `|exporter_context| ≤ 2^61 - 120` and `22 + |exporter_context| ≤ Usize.max`.
 
 Conclusion: `Context.export` and `Context_Export` both return, and their results satisfy
-`ExportRel`: the same bytes, or an error on both sides. This holds for every `L`. -/
+`ExportRel`: the same bytes, or an error on both sides. -/
 theorem context_export_refines {C P E1 E2 : Type}
     (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2) (c : Real.Context C P E1 E2)
     (hkem : c.hpke.kem_id = .DhKem25519) (hkdf : c.hpke.kdf_id = .HkdfSha256)
@@ -345,7 +344,7 @@ theorem ref_send_export_spec (a : Ref.hpke_aead.AEAD)
 Premises:
 * Suite: base mode, DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and any AEAD `a`, export-only
   included.
-* Inputs: the optional arguments are `none`. The ciphertext part of `(renc, rct)` is not used.
+* Inputs: the optional arguments are `none`. The ciphertext part `rct` is arbitrary.
 * Lengths: `|enc| = 32`, `|skR| = 32`, `200 + |info| ≤ Usize.max` and
   `22 + |exporter_context| ≤ Usize.max`.
 
@@ -476,7 +475,8 @@ theorem real_receiver_export_spec {C P E1 E2 : Type}
 
 /-! ## Single-shot export API, relational theorems -/
 
-/-- Single-shot sender export in base mode.
+/-- hpke-rs `send_export` and hpke-spec `SendExport` in base mode return results related by
+`SendExportRel`.
 
 Premises:
 * Suite: `self` uses base mode, DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and any AEAD,
@@ -489,8 +489,8 @@ Premises:
   `|exporter_context| ≤ 2^61 - 120` and `22 + |exporter_context| ≤ Usize.max`.
 
 Conclusion: hpke-rs `send_export` and hpke-spec `SendExport` both return, and their results
-satisfy `SendExportRel`: the same `enc` and the same exported secret, or an error on both
-sides. This holds for every `L`. -/
+satisfy `SendExportRel`. Either both give the same `enc` and the same exported secret, or
+both give an error. -/
 theorem send_export_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
     (hkdf : self.kdf_id = .HkdfSha256) (hS : ExportSpec inst)
@@ -528,7 +528,8 @@ theorem send_export_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeC
     obtain ⟨x, hx, hx1, hx2⟩ := hr; obtain ⟨y, hy, hy1, hy2⟩ := hs
     exact Or.inl ⟨x, y, hx, hy, hx1.trans hy1.symm, hx2.trans hy2.symm⟩
 
-/-- Single-shot receiver export in base mode.
+/-- hpke-rs `receiver_export` and hpke-spec `ReceiveExport` in base mode return results
+related by `ExportRel`.
 
 Premises:
 * Suite: `self` uses base mode, DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and any AEAD,
@@ -536,13 +537,12 @@ Premises:
 * Provider: `inst` satisfies `ExportSpec`.
 * Inputs: both sides get the same `enc`, `skR`, `info` and `exporter_context`, the same `L`,
   and no PSK, no PSK id and no sender key (`none`). The reference ciphertext part `rct` is
-  not used.
+  arbitrary.
 * Lengths: `|enc| = 32`, `|skR| = 32`, `200 + |info| ≤ Usize.max`, `|info| ≤ maxInfoLen`,
   `|exporter_context| ≤ 2^61 - 120` and `22 + |exporter_context| ≤ Usize.max`.
 
 Conclusion: hpke-rs `receiver_export` and hpke-spec `ReceiveExport` both return, and their
-results satisfy `ExportRel`: the same exported secret, or an error on both sides. This holds
-for every `L`. -/
+results satisfy `ExportRel`: the same exported secret, or an error on both sides. -/
 theorem receiver_export_refines {C P E1 E2 : Type}
     (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
@@ -588,8 +588,7 @@ end Sim
 namespace Sim.Witness
 open Real.hpke_rs_crypto
 
-/-- `instR rand` meets `ExportSpec`: it computes `Shared.expand` for every length, so it meets
-the Expand premise on `exportExpandDom` too. -/
+/-- The witness provider `instR rand` satisfies `ExportSpec`. -/
 theorem exportSpec (rand : List U8) : ExportSpec (instR rand) where
   toSetupSpec := (providerSpec rand .Aes128Gcm .aes128gcm rfl (fun _ _ => True)).toSetupSpec
   expandExport := by

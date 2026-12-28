@@ -19,7 +19,8 @@ for any sequence number, together with the new context.
 1. Closed forms of the shim functions that `ComputeNonce` calls: `U64_to_be_bytes`,
    `Seq::update_slice` and the `BitXor` loop of `Seq<u8>`.
 2. `ComputeNonce` and `IncrementSeq` (the success case and the limit case).
-3. `ContextS_Seal` and `ContextR_Open` against `ctxSeal` and `ctxOpen`, under `CtxLen`.
+3. `ContextS_Seal` and `ContextR_Open` against `ctxSeal` and `ctxOpen`, under `CtxLen`. The
+   seal also needs `|pt| + 16 ≤ Usize.max`.
 4. The export-only AEAD: both calls return an error. They need an empty base nonce, which
    `Ctx.Wf` of the export-only suite gives.
 -/
@@ -49,7 +50,7 @@ theorem ref_u64_to_be_bytes (x : U64) :
     Nat.div_div_eq_div_mul] <;> scalar_tac
 
 /-- Let `so + len ≤ len(self)` and `si + len ≤ len(v)`. Then the reference
-`self.update_slice(so, v, si, len)` succeeds and returns `self` with the `len` elements from
+`self.update_slice(so, v, si, len)` succeeds. It returns `self` with the `len` elements from
 index `so` on replaced by the `len` elements of `v` from index `si` on. -/
 theorem ref_update_slice {T : Type} (inst : core.marker.Copy T) (self v : Ref.hacspec_lib.Seq T)
     (so si len : Usize) (h1 : so.val + len.val ≤ self.b.val.length)
@@ -64,8 +65,10 @@ theorem ref_update_slice {T : Type} (inst : core.marker.Copy T) (self v : Ref.ha
         (self.b.val.length - so.val) = len.val := by simp; omega
     simp_all [alloc.vec.Vec.setSlice!, alloc.vec.Vec.val, List.setSlice!, List.slice]
 
-/-- One step of the XOR loop on lists: setting index `i` of the XOR of the first `i` bytes
-followed by the rest of `o` gives the XOR of the first `i + 1` bytes followed by the rest. -/
+/-- One step of the XOR loop on lists. Let `i < len(o)` and `i < len(r)`. Take the XOR of the
+first `i` bytes of `o` and `r`, followed by the bytes of `o` from index `i`. Setting index `i`
+of this list to `o[i] ⊕ r[i]` gives the XOR of the first `i + 1` bytes, followed by the bytes
+of `o` from index `i + 1`. -/
 theorem xorBytes_prefix_set (o r : List U8) (i : Nat) (hi : i < o.length) (hr : i < r.length) :
     (xorBytes (o.take i) (r.take i) ++ o.drop i).set i (o[i] ^^^ r[i]) =
       xorBytes (o.take (i + 1)) (r.take (i + 1)) ++ o.drop (i + 1) := by
@@ -85,9 +88,9 @@ theorem xorBytes_take_right_length (o r : List U8) :
   | nil => rfl
   | cons a o ih => cases r <;> simp_all [xorBytes]
 
-/-- The `BitXor` loop of `Seq<u8>` on `rhs`, started at index `i` on a sequence `out` that
-holds the XOR of the first `i` bytes of `o` and `rhs` followed by the rest of `o`, succeeds and
-returns `xor(o, rhs)`. The loop indexes `rhs` at every index of `o`, so `len(o) ≤ len(rhs)`. -/
+/-- Let `len(o) ≤ len(rhs)` and `i ≤ len(o)`, and let `out` hold the XOR of the first `i`
+bytes of `o` and `rhs`, followed by the rest of `o`. Then the `BitXor` loop of `Seq<u8>` on
+`rhs`, started at index `i` on `out`, succeeds and returns `xor(o, rhs)`. -/
 theorem ref_bitxor_loop (rhs : Ref.hacspec_lib.Seq U8) (o : List U8)
     (hor : o.length ≤ rhs.b.val.length) (out : Ref.hacspec_lib.Seq U8) (i : Usize)
     (hout : out.b.val = xorBytes (o.take i.val) (rhs.b.val.take i.val) ++ o.drop i.val)
@@ -152,7 +155,7 @@ theorem ref_nn_seal (m : Shared.Aead) (a : Ref.hpke_aead.AEAD) (ha : refAead a =
   cases a <;> simp_all [refAead, Ref.hpke_aead.Nn]
 
 /-- Let `a` be a reference AEAD with `refAead a = .seal m`, and `bn` a 12-byte base nonce.
-Then the reference `ComputeNonce a bn sq` succeeds and returns `xor(bn, I2OSP(sq, 12))`. -/
+Then the reference `ComputeNonce a bn sq` succeeds and returns `bn ⊕ I2OSP(sq, 12)`. -/
 theorem ref_compute_nonce (m : Shared.Aead) (a : Ref.hpke_aead.AEAD) (ha : refAead a = .seal m)
     (bn : Ref.hacspec_lib.Seq U8) (sq : U64) (hbn : bn.b.val.length = 12) :
     Ref.ComputeNonce a bn sq ⦃ s => s.b.val = xorBytes bn.b.val (i2osp sq.val 12) ⦄ := by
@@ -205,7 +208,7 @@ theorem ref_increment_seq_limit (m : Shared.Aead) (a : Ref.hpke_aead.AEAD)
   step*
 
 /-- For a 12-byte base nonce `bn`, the spec nonce of the reference context
-`(key, bn, sq, ex)` is `xor(bn, I2OSP(sq, 12))`. -/
+`(key, bn, sq, ex)` is `bn ⊕ I2OSP(sq, 12)`. -/
 theorem computeNonce_refCtx (key bn ex : Ref.hacspec_lib.Seq U8) (sq : U64)
     (hn : bn.b.val.length = 12) :
     computeNonce (refCtx (key, bn, sq, ex)) = xorBytes bn.b.val (i2osp sq.val 12) := by
@@ -221,9 +224,9 @@ Premises:
   bytes and `seq ≤ maxSeq`.
 * Lengths: `|pt| + 16 ≤ Usize.max`.
 
-Conclusion: `ContextS_Seal a t aad pt` agrees with `ctxSeal m (refCtx t) aad pt`: it returns
-`Ok (ct, t')` with the same ciphertext bytes and `refCtx t'` equal to the new spec context when
-`ctxSeal` is `some`, and an error when it is `none`. -/
+Conclusion: `ContextS_Seal a t aad pt` agrees with `ctxSeal m (refCtx t) aad pt`. If `ctxSeal` is
+`some`, it returns `Ok (ct, t')` with the same ciphertext bytes, and `refCtx t'` equals the new
+spec context. If `ctxSeal` is `none`, it returns an error. -/
 theorem ref_context_s_seal_spec (m : Shared.Aead) (a : Ref.hpke_aead.AEAD)
     (ha : refAead a = .seal m)
     (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8)
@@ -263,9 +266,9 @@ Premises:
 * AEAD: `a` is a reference AEAD with `refAead a = .seal m`.
 * Context: `refCtx t` satisfies `CtxLen m`.
 
-Conclusion: `ContextR_Open a t aad ct` agrees with `ctxOpen m (refCtx t) aad ct`: it returns
-`Ok (pt, t')` with the same plaintext bytes and `refCtx t'` equal to the new spec context when
-`ctxOpen` is `some`, and an error when it is `none`. -/
+Conclusion: `ContextR_Open a t aad ct` agrees with `ctxOpen m (refCtx t) aad ct`. If `ctxOpen` is
+`some`, it returns `Ok (pt, t')` with the same plaintext bytes, and `refCtx t'` equals the new
+spec context. If `ctxOpen` is `none`, it returns an error. -/
 theorem ref_context_r_open_spec (m : Shared.Aead) (a : Ref.hpke_aead.AEAD)
     (ha : refAead a = .seal m)
     (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8)
@@ -301,8 +304,7 @@ theorem ref_context_r_open_spec (m : Shared.Aead) (a : Ref.hpke_aead.AEAD)
 /-! ### Export-only AEAD -/
 
 /-- If `refCtx t` satisfies `Ctx.Wf` for an export-only suite, then the reference
-`ContextS_Seal` for the export-only AEAD returns an error. `Ctx.Wf` gives an empty base nonce.
-With a nonempty base nonce, the XOR in `ComputeNonce` indexes an empty sequence and panics. -/
+`ContextS_Seal` for the export-only AEAD returns an error. -/
 theorem ref_context_s_seal_export_only (k : KemId)
     (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8)
     (hwf : (refCtx t).Wf ⟨k, .exportOnly⟩) (aad pt : Ref.hacspec_lib.Seq U8) :
