@@ -25,51 +25,54 @@ can compare the two line by line. The code that ships in products is a different
 It uses other data layouts, unrolled loops and other formulas, and it is difficult to
 compare with the RFC by eye.
 
-Take X25519 as an example. Section 5 of
-[RFC 7748](https://www.rfc-editor.org/rfc/rfc7748#section-5) gives one step of the
-Montgomery ladder in pseudocode. The RFC sets `a24` to $`(486662 - 2)/4 = 121665`.
-curve25519-dalek computes the same step in
-[`differential_add_and_double`](https://github.com/Beneficial-AI-Foundation/curve25519-dalek-lean-verify/blob/26d49052347e52cb3923952ea225d28faf48fe72/curve25519-dalek/src/montgomery.rs#L352-L390).
-The two columns show the lines of each program that compute the coordinate $`z_2` of the
-doubled point. The dalek code is shown without its comments.
+Take HPKE as an example. Section 5.2 of
+[RFC 9180](https://www.rfc-editor.org/rfc/rfc9180#section-5.2) gives the nonce of each
+message in pseudocode. A nonce is a value that the AEAD, the cipher of HPKE, uses only once per
+key for encryption. An HPKE context holds a base nonce of `Nn` bytes and a sequence number. The nonce of a
+message is the base nonce XOR the sequence number, encoded in `Nn` bytes. hpke-rs computes
+the same nonce in
+[`Context::compute_nonce`](https://github.com/cryspen/hpke-rs/blob/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82/src/lib.rs#L424-L429).
 
 :::::card
-::::rfc (sections := "5")
+::::rfc (rfc := 9180) (sections := "5.2")
 ```
-A = x_2 + z_2
-AA = A^2
-B = x_2 - z_2
-BB = B^2
-E = AA - BB
-...
-z_2 = E * (AA + a24 * E)
+def Context<ROLE>.ComputeNonce(seq):
+  seq_bytes = I2OSP(seq, Nn)
+  return xor(self.base_nonce, seq_bytes)
 ```
 ::::
-::::impl "curve25519-dalek, differential_add_and_double"
+::::impl "hpke-rs, Context::compute_nonce"
 ```
-let t0 = &P.U + &P.W;
-let t1 = &P.U - &P.W;
-...
-let t4 = t0.square();
-let t5 = t1.square();
-let t6 = &t4 - &t5;
-...
-let t13 = &APLUS2_OVER_FOUR * &t6;
-...
-let t15 = &t13 + &t5;
-let t16 = &t6 * &t15;
+let seq = self.sequence_number.to_be_bytes();
+let mut enc_seq = vec![0u8; self.nonce.len() - seq.len()];
+enc_seq.extend_from_slice(&seq);
+util::xor_bytes(&enc_seq, &self.nonce)
 ```
 ::::
 :::::
 
-`P.U` is $`x_2` and `P.W` is $`z_2`. Thus `t4` is $`AA`, `t5` is $`BB` and `t6` is $`E`.
-`APLUS2_OVER_FOUR` is $`(486662 + 2)/4 = 121666`. So dalek computes
-$`z_2 = E \cdot (121666\,E + BB)`, but the RFC computes $`z_2 = E \cdot (AA + 121665\,E)`.
-The formulas are different, but the results are equal, given that the RFC defines
-$`E = AA - BB`. A reviewer who wants to match the two programs needs to do the math. A
-full implementation has many such steps, and each step needs its own algebra. So the work
-of a check by hand grows quickly with the size of the code. A proof does every step, and
-Lean checks it. The X25519 reference of this post keeps the formula of the RFC.
+`self.nonce` is the base nonce. hpke-rs does not call `I2OSP`. It takes the 8 big-endian
+bytes of its 64-bit counter and puts `Nn - 8` zero bytes in front of them. The RFC allows
+this shorter counter. If `Nn` is at least 8, the result is `I2OSP(seq, Nn)`. The
+[hpke-spec reference](https://github.com/Beneficial-AI-Foundation/hpke-spec/blob/50f1ca614fbf54f9625633ea2bad2c44c841548b/hpke/src/hpke.rs#L645-L654)
+takes a third route. It starts with `Nn` zero bytes and writes the 8 bytes at offset
+`Nn - 8`. For the three AEADs of the RFC, `Nn` is 12, and the three programs compute the
+same nonce.
+
+The difficulty is in the subtraction. If the base nonce has fewer than 8 bytes, the
+subtraction underflows, and this code can panic. So `compute_nonce` is correct only under a
+premise on its input, and the code that establishes the premise is elsewhere. The key
+schedule asks the crypto provider for a base nonce of `aead_nonce_length` bytes, and the
+default of this function is 12 for each AEAD. For the export-only mode, which encrypts
+nothing, `seal` and `open` return an error before they call `compute_nonce`.
+
+The Lean lemma for `compute_nonce` of hpke-rs states the premise: the base nonce has at
+least 8 bytes. For the three AEADs in the proved base-mode suites, the proofs of the setup
+functions show that the key schedule makes a context with a 12-byte base nonce, under
+premises on the crypto provider. The proofs of
+`seal` and `open` show that each call keeps this property. A full implementation has many
+such premises, and a reviewer must trace each one by hand. In a proof, each lemma states its
+premises, and Lean checks that every caller establishes them.
 
 This post describes a method to prove, in Lean, that the shipped program computes what the
 reference computes. Both programs are Rust, and Aeneas translates both to Lean. The
@@ -228,7 +231,9 @@ A unit is a small part of the code below one public function. A unit theorem tes
 method at a low cost. Full refinement relates one public function of $`I` to one public
 function of $`S`. It holds on all inputs, or on all inputs that satisfy a stated premise.
 A proof that steps through the code needs the unit theorem and one result for each layer
-between the unit and the API (Figure 5). A proof through a shared model composes the
+between the unit and the API (Figure 5). The layers also carry the premises of the units.
+For example, the lemma for `compute_nonce` of hpke-rs needs a base nonce of at least 8
+bytes, and the layers above it establish this premise. A proof through a shared model composes the
 specifications of the public functions instead.
 
 For X25519, the full theorem has no premises, and the relation is equality of bytes. The
