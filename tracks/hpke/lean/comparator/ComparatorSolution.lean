@@ -19,6 +19,6 @@ public import HpkeSim.Witness.Proofs
 /-!
 # Comparator solution
 
-Solution for `lake comparator`: the modules that prove the theorems of
-`ComparatorChallenge.lean`.
+Solution for `lake comparator`. It imports the modules that prove the theorems of the
+comparator challenge.
 -/

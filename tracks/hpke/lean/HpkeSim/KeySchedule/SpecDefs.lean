@@ -23,7 +23,7 @@ open Aeneas Aeneas.Std Result WP
 namespace Sim
 open Sim.RefPure
 
-/-- The spec KEM of a real KEM identifier. `none` for the KEMs that RFC 9180 does not
+/-- The spec KEM of a real KEM identifier, or `none` for a KEM that RFC 9180 does not
 list. -/
 def realKem : Real.hpke_rs_crypto.types.KemAlgorithm → Option KemId
   | .DhKemP256 => some .p256

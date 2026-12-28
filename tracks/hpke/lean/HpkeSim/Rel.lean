@@ -12,9 +12,8 @@ import all Aeneas.Std.WP
 /-!
 # Relational Hoare triples
 
-Relational Hoare triples over two Aeneas programs, and the lockstep bind rules.
-`rel m₁ m₂ R`: the real program `m₁` succeeds with some `a`, the reference `m₂`
-succeeds with some `b`, and `R a b`.
+Relational Hoare triples over a real program and a reference program, and the rules that
+compose them in sequence.
 -/
 
 @[expose] public section
@@ -33,7 +32,8 @@ theorem spec_eq_ok {α : Type} {m : Result α} {p : Post α} (h : spec m p) : �
     (fun eff _ _ hw => by cases eff; exact hw.elim)
     h
 
-/-- Relational triple: real `m₁` and reference `m₂` both succeed, with related results. -/
+/-- `rel m₁ m₂ R` holds if the real program `m₁` returns `ok a`, the reference program `m₂`
+returns `ok b`, and `R a b`. -/
 def rel {α β : Type} (m₁ : Result α) (m₂ : Result β) (R : α → β → Prop) : Prop :=
   m₁ ⦃ a => m₂ ⦃ b => R a b ⦄ ⦄
 
@@ -52,18 +52,18 @@ theorem rel_bind {α β γ δ : Type} {m₁ : Result α} {m₂ : Result β} {k�
   subst ha hb
   simpa [rel] using hk a b hR
 
-/-- A step on the real side only. If `m₁` succeeds with a result that satisfies `P`, and
-`rel (k₁ a) m₂ R` for every `a` with `P a`, then `m₁` followed by `k₁` and `m₂` satisfy `rel`
-with `R`. -/
+/-- A step on the real side only. Let `m₁` succeed with a result that satisfies `P`, and let
+`rel (k₁ a) m₂ R` hold for every `a` with `P a`. Then `m₁` followed by `k₁` and `m₂` satisfy
+`rel` with `R`. -/
 theorem rel_bind_left {α γ δ : Type} {m₁ : Result α} {k₁ : α → Result γ} {m₂ : Result δ}
     {P : α → Prop} {R : γ → δ → Prop}
     (h : m₁ ⦃ a => P a ⦄) (hk : ∀ a, P a → rel (k₁ a) m₂ R) :
     rel (Std.bind m₁ k₁) m₂ R :=
   spec_bind h hk
 
-/-- A step on the reference side only. If `m₂` succeeds with a result that satisfies `Q`, and
-`rel m₁ (k₂ b) R` for every `b` with `Q b`, then `m₁` and `m₂` followed by `k₂` satisfy `rel`
-with `R`. -/
+/-- A step on the reference side only. Let `m₂` succeed with a result that satisfies `Q`, and
+let `rel m₁ (k₂ b) R` hold for every `b` with `Q b`. Then `m₁` and `m₂` followed by `k₂`
+satisfy `rel` with `R`. -/
 theorem rel_bind_right {β γ δ : Type} {m₁ : Result γ} {m₂ : Result β} {k₂ : β → Result δ}
     {Q : β → Prop} {R : γ → δ → Prop}
     (h : m₂ ⦃ b => Q b ⦄) (hk : ∀ b, Q b → rel m₁ (k₂ b) R) :
@@ -72,8 +72,8 @@ theorem rel_bind_right {β γ δ : Type} {m₁ : Result γ} {m₂ : Result β} {
   subst hb
   simpa using hk b hQ
 
-/-- If `m₁` succeeds with a result that satisfies `P`, `m₂` succeeds with a result that
-satisfies `Q`, and `P a` and `Q b` imply `R a b` for all `a`, `b`, then `rel m₁ m₂ R`. -/
+/-- Let `m₁` succeed with a result that satisfies `P`, and let `m₂` succeed with a result that
+satisfies `Q`. If `P a` and `Q b` imply `R a b` for all `a`, `b`, then `rel m₁ m₂ R`. -/
 theorem rel_of_specs {α β : Type} {m₁ : Result α} {m₂ : Result β} {P : α → Prop} {Q : β → Prop}
     {R : α → β → Prop} (h₁ : m₁ ⦃ a => P a ⦄) (h₂ : m₂ ⦃ b => Q b ⦄)
     (h : ∀ a b, P a → Q b → R a b) : rel m₁ m₂ R :=

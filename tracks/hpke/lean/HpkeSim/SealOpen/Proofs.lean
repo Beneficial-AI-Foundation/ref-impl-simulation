@@ -12,10 +12,11 @@ public import HpkeSim.SealOpen.Defs
 /-!
 # Seal and open: proofs
 
-Single-shot seal and open in base mode of each program against `Sim.RefPure.sealBase` and
-`Sim.RefPure.openBase`: one unary theorem per side. Each half joins the setup half of the
-same side and one AEAD call at sequence number 0. The relational theorems follow as
-corollaries through `rel_of_specs`. For the export-only AEAD, each side returns an error.
+Single-shot seal and open in base mode of hpke-rs and hpke-spec against `Sim.RefPure.sealBase`
+and `Sim.RefPure.openBase`, with one unary theorem per side. Each unary theorem joins the setup
+theorem of the same side and one AEAD call at sequence number 0. The relational theorems
+`seal_base_refines` and `open_base_refines` follow through `rel_of_specs`. For the export-only
+AEAD, each side returns an error.
 -/
 
 @[expose] public section
@@ -51,9 +52,9 @@ theorem ctxOpen_zero (m : Shared.Aead) (x : Ctx) (h : x.seq = 0) (aad ct : List 
   cases Shared.aeadOpen m x.key x.baseNonce aad ct <;> simp [maxSeq_pos]
 
 /-- `sealBase m pkR info aad pt ikmE` is the sender setup `setupBaseS (.seal m) pkR info ikmE`
-followed by one AEAD seal `Shared.aeadSeal m` of `aad` and `pt` under the key and the base
-nonce of the new context. The result pairs `enc` with the ciphertext. It is `none` when the
-setup or the AEAD seal is `none`. -/
+followed by one AEAD seal. This seal is `Shared.aeadSeal m` of `aad` and `pt` under the key
+and the base nonce of the new context. The result pairs `enc` with the ciphertext. It is
+`none` when the setup or the AEAD seal is `none`. -/
 theorem sealBase_eq (m : Shared.Aead) (pkR : Shared.B32) (info aad pt ikmE : List U8) :
     sealBase m pkR info aad pt ikmE = (setupBaseS (.seal m) pkR info ikmE).bind fun p =>
       (Shared.aeadSeal m p.2.key p.2.baseNonce aad pt).map fun c => (p.1, c.val) := by
@@ -66,8 +67,8 @@ theorem sealBase_eq (m : Shared.Aead) (pkR : Shared.B32) (info aad pt ikmE : Lis
     cases Shared.aeadSeal m _ _ aad pt <;> rfl
 
 /-- `openBase m enc skR info aad ct` is the receiver setup `setupBaseR (.seal m) enc skR info`
-followed by one AEAD open `Shared.aeadOpen m` of `aad` and `ct` under the key and the base
-nonce of the new context. It is `none` when the setup or the AEAD open is `none`. -/
+followed by one AEAD open. This open is `Shared.aeadOpen m` of `aad` and `ct` under the key
+and the base nonce of the new context. It is `none` when the setup or the AEAD open is `none`. -/
 theorem openBase_eq (m : Shared.Aead) (enc skR : Shared.B32) (info aad ct : List U8) :
     openBase m enc skR info aad ct = (setupBaseR (.seal m) enc skR info).bind fun x =>
       (Shared.aeadOpen m x.key x.baseNonce aad ct).map fun p => p.val := by
@@ -103,7 +104,7 @@ theorem setupBaseR_wf {a : AeadId} {enc skR : Shared.B32} {info : List U8} {x : 
       Option.some.injEq] at h
     rw [← h]; exact keyScheduleBase_wf _ _ _
 
-/-- The shared AEAD cannot open a ciphertext shorter than the tag. -/
+/-- `Shared.aeadOpen` returns `none` on a ciphertext shorter than 16 bytes, the tag length. -/
 theorem aeadOpen_short (m : Shared.Aead) (key nonce aad ct : List U8) (h : ct.length < 16) :
     Shared.aeadOpen m key nonce aad ct = none := by
   cases ho : Shared.aeadOpen m key nonce aad ct with
@@ -128,8 +129,8 @@ Premises:
 * Lengths: `key` has `Nk` bytes, `nonce` has 12 bytes and `|pt| + 16 ≤ Usize.max`.
 
 Conclusion: the reference `AeadSeal a key nonce aad pt` agrees with
-`Shared.aeadSeal m key nonce aad pt`: it returns `Ok` with the same bytes when the model is
-`some`, and an error when it is `none`. -/
+`Shared.aeadSeal m key nonce aad pt`. If the model is `some`, it returns `Ok` with the same
+bytes. If the model is `none`, it returns an error. -/
 theorem ref_aead_seal (m : Shared.Aead) (a : Ref.hpke_aead.AEAD) (ha : refAead a = .seal m)
     (key nonce aad pt : Ref.hacspec_lib.Seq U8)
     (hk : key.b.val.length = Suite.Nk ⟨.x25519, .seal m⟩) (hn : nonce.b.val.length = 12)
@@ -153,8 +154,8 @@ Premises:
 * Lengths: `key` has `Nk` bytes and `nonce` has 12 bytes.
 
 Conclusion: the reference `AeadOpen a key nonce aad ct` agrees with
-`Shared.aeadOpen m key nonce aad ct`: it returns `Ok` with the same bytes when the model is
-`some`, and an error when it is `none`. -/
+`Shared.aeadOpen m key nonce aad ct`. If the model is `some`, it returns `Ok` with the same
+bytes. If the model is `none`, it returns an error. -/
 theorem ref_aead_open (m : Shared.Aead) (a : Ref.hpke_aead.AEAD) (ha : refAead a = .seal m)
     (key nonce aad ct : Ref.hacspec_lib.Seq U8)
     (hk : key.b.val.length = Suite.Nk ⟨.x25519, .seal m⟩) (hn : nonce.b.val.length = 12) :
@@ -187,8 +188,8 @@ Premises:
   `|pt| + 16 ≤ Usize.max`.
 
 Conclusion: the reference `HpkeSeal` in base mode for DHKEM(X25519, HKDF-SHA256), HKDF-SHA256
-and `a` agrees with `sealBase m pkR info aad pt rrand`: it returns `Ok (enc, ct)` with the
-same bytes when `sealBase` is `some (enc, ct)`, and an error when it is `none`. -/
+and `a` agrees with `sealBase m pkR info aad pt rrand`. If `sealBase` is `some (enc, ct)`, it
+returns `Ok (enc, ct)` with the same bytes. If `sealBase` is `none`, it returns an error. -/
 theorem ref_seal_base_spec (m : Shared.Aead) (a : Ref.hpke_aead.AEAD) (ha : refAead a = .seal m)
     (rpkR rinfo raad rpt rrand : Ref.hacspec_lib.Seq U8)
     (hpk : rpkR.b.val.length = 32) (hrand : 19 + rrand.b.val.length ≤ Usize.max)
@@ -231,8 +232,8 @@ Premises:
 * Lengths: `|enc| = 32`, `|skR| = 32` and `200 + |info| ≤ Usize.max`.
 
 Conclusion: the reference `HpkeOpen` in base mode for DHKEM(X25519, HKDF-SHA256), HKDF-SHA256
-and `a` agrees with `openBase m enc skR info aad ct`: it returns `Ok` with the same plaintext
-bytes when `openBase` is `some`, and an error when it is `none`. -/
+and `a` agrees with `openBase m enc skR info aad ct`. If `openBase` is `some`, it returns `Ok`
+with the same plaintext bytes. If `openBase` is `none`, it returns an error. -/
 theorem ref_open_base_spec (m : Shared.Aead) (a : Ref.hpke_aead.AEAD) (ha : refAead a = .seal m)
     (renc rct rskR rinfo raad : Ref.hacspec_lib.Seq U8)
     (henc : renc.b.val.length = 32) (hsk : rskR.b.val.length = 32)
@@ -266,7 +267,7 @@ theorem ref_open_base_spec (m : Shared.Aead) (a : Ref.hpke_aead.AEAD) (ha : refA
 
 /-! ### Real-side closed forms -/
 
-/-- Xor with zero bytes is the identity. -/
+/-- Bytewise XOR of `|l|` zero bytes with `l` gives `l`. -/
 theorem xor_zero (l : List U8) : List.zipWith (· ^^^ ·) (List.replicate l.length 0#u8) l = l := by
   induction l with
   | nil => rfl
@@ -344,8 +345,8 @@ Premises:
 * Lengths: `D |aad| |pt|` and `|pt| + 16 ≤ Usize.max`.
 
 Conclusion: `Context::seal` agrees with `Shared.aeadSeal m` under the key and the base nonce
-of `c`: it returns `Ok` with the same bytes when the model is `some`, and an error when it is
-`none`. -/
+of `c`. If the model is `some`, it returns `Ok` with the same bytes. If the model is `none`, it
+returns an error. -/
 theorem real_context_seal_zero {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (hL : LengthsStd inst) (m : Shared.Aead) (D : AeadDomain) (c : Real.Context C P E1 E2)
     (hma : realAead c.hpke.aead_id = .seal m) (hseal : SealIsShared inst c.hpke.aead_id m D)
@@ -386,8 +387,8 @@ Premises:
 * Lengths: `D |aad| (|ct| - 16)`.
 
 Conclusion: `Context::open` agrees with `Shared.aeadOpen m` under the key and the base nonce
-of `c`: it returns `Ok` with the same bytes when the model is `some`, and an error when it is
-`none`. -/
+of `c`. If the model is `some`, it returns `Ok` with the same bytes. If the model is `none`, it
+returns an error. -/
 theorem real_context_open_zero {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (hL : LengthsStd inst) (m : Shared.Aead) (D : AeadDomain) (c : Real.Context C P E1 E2)
     (hma : realAead c.hpke.aead_id = .seal m) (hopen : OpenIsShared inst c.hpke.aead_id m D)
@@ -669,10 +670,10 @@ theorem real_open_export_only {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.Hpk
 
 /-! ### The relational seal and open theorems, as corollaries -/
 
-/-- Single-shot seal in base mode.
+/-- Single-shot seal in base mode: hpke-rs `seal` refines hpke-spec `HpkeSeal`.
 
 Premises:
-* Suite: `self` uses DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and an AEAD with
+* Suite: `self` is in base mode with DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and an AEAD with
   `realAead self.aead_id = .seal m`. The reference AEAD `a` satisfies `AeadRel a self.aead_id`.
 * Provider: `inst` satisfies `SetupSpec`, and `SealIsShared` for that AEAD, `m` and the domain
   `D`. Its generator yields the 32 bytes `rand` from `self.prng`.
@@ -682,7 +683,7 @@ Premises:
   `|pt| + 16 ≤ Usize.max` and `D |aad| |pt|`.
 
 Conclusion: hpke-rs `seal` and hpke-spec `HpkeSeal` both return, and their results satisfy
-`SealRel`: the same `enc` and the same ciphertext, or an error on both sides. -/
+`SealRel`. Either both give the same `enc` and the same ciphertext, or both give an error. -/
 theorem seal_base_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
     (hkdf : self.kdf_id = .HkdfSha256) (m : Shared.Aead) (hma : realAead self.aead_id = .seal m)
@@ -721,10 +722,10 @@ theorem seal_base_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCry
     obtain ⟨x, hx, hx1, hx2⟩ := hr; obtain ⟨y, hy, hy1, hy2⟩ := hs
     exact Or.inl ⟨x, y, hx, hy, hx1.trans hy1.symm, hx2.trans hy2.symm⟩
 
-/-- Single-shot open in base mode.
+/-- Single-shot open in base mode: hpke-rs `open` refines hpke-spec `HpkeOpen`.
 
 Premises:
-* Suite: `self` uses DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and an AEAD with
+* Suite: `self` is in base mode with DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and an AEAD with
   `realAead self.aead_id = .seal m`. The reference AEAD `a` satisfies `AeadRel a self.aead_id`.
 * Provider: `inst` satisfies `SetupSpec`, and `OpenIsShared` for that AEAD, `m` and the domain
   `D`.
