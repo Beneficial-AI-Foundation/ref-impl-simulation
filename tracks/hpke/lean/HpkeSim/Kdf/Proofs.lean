@@ -13,11 +13,12 @@ public import HpkeSim.Kdf.Defs
 /-!
 # Labeled KDF: proofs
 
-`LabeledExtract` and `LabeledExpand` of RFC 9180 §4 for HKDF-SHA256. Each side has a closed
-form over the shared HKDF model: hpke-spec (`Ref.hpke_kdf`) and hpke-rs (`Real.kdf`), the
-latter under the HKDF premises on its provider. The relational theorems
-`labeled_extract_refines`, `labeled_extract_refines_zero_salt` and `labeled_expand_refines`
-join the two closed forms. The file also has byte lemmas that the later layers use.
+`LabeledExtract` and `LabeledExpand` of RFC 9180 §4 for HKDF-SHA256. `ref_labeled_extract`,
+`ref_labeled_expand`, `real_labeled_extract` and `real_labeled_expand` give hpke-spec and
+hpke-rs in terms of the shared HKDF model. For hpke-rs this holds under the HKDF premises on
+the provider. The theorems `labeled_extract_refines`, `labeled_extract_refines_zero_salt` and
+`labeled_expand_refines` relate the two sides. The module starts with lemmas on byte
+vectors, slices and concatenation.
 -/
 
 @[expose] public section
@@ -36,7 +37,7 @@ theorem list_clone_u8 (l : List U8) :
   intro r h; exact h.1
 
 /-- Let `v` be a byte vector and `s` a byte slice with `len(v) + len(s) ≤ Usize.max`. Then
-`Vec.extend_from_slice v s` succeeds and returns `v || s`. -/
+`Vec.extend_from_slice v s` succeeds and returns `v ‖ s`. -/
 theorem extend_u8 (v : alloc.vec.Vec U8) (s : Slice U8) (h : v.length + s.length ≤ Usize.max) :
     alloc.vec.Vec.extend_from_slice core.clone.CloneU8 v s ⦃ r => r.val = v.val ++ s.val ⦄ := by
   unfold alloc.vec.Vec.extend_from_slice
@@ -62,7 +63,7 @@ theorem vec_clone_u8 (v : alloc.vec.Vec U8) :
   simp [alloc.vec.Vec.deref, alloc.vec.Vec.val]
 
 /-- If `len(a) + len(b) ≤ Usize.max`, the reference `Seq.concat a b` on bytes succeeds and
-returns `a || b`. -/
+returns `a ‖ b`. -/
 theorem ref_concat (a b : Ref.hacspec_lib.Seq U8)
     (h : a.b.val.length + b.b.val.length ≤ Usize.max) :
     Ref.hacspec_lib.Seq.concat core.clone.CloneU8 a b ⦃ r => r.b.val = a.b.val ++ b.b.val ⦄ := by
@@ -83,7 +84,7 @@ theorem ref_version_label :
   intro v hv
   simp [alloc.vec.Vec.val, ← hv, hpkeV1, Array.to_slice]
 
-/-- In the `Result` monad, `List.mapM` of `ok` over a list `l` returns `ok l`. -/
+/-- `List.mapM` of `ok` over a list `l` returns `ok l`. -/
 theorem mapM_ok {α : Type} (l : List α) : List.mapM (m := Result) (fun x => ok x) l = ok l := by
   change List.mapM (m := Result) (fun x => pure x) l = pure l
   induction l with
@@ -128,15 +129,14 @@ theorem real_concat (values : Slice (Slice U8))
 
 /-! ## Closed forms of LabeledExtract and LabeledExpand -/
 
-/-- If the provider satisfies `ExtractIsShared` for `alg`, it satisfies `ExtractIsSharedOn`
-for `alg` on every domain `D`. -/
+/-- `ExtractIsShared` implies `ExtractIsSharedOn` on every domain. -/
 theorem ExtractIsShared.on {C P E1 E2 : Type} {inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2}
     {alg} (h : ExtractIsShared inst alg) (D : Nat → Nat → Prop) : ExtractIsSharedOn inst alg D :=
   fun salt ikm _ => h salt ikm
 
 /-- Let `alg` be HKDF-SHA256 and `7 + len(suite) + len(label) + len(ikm) ≤ Usize.max`. Then
 the reference `LabeledExtract` returns `Ok` with
-`Extract(salt, "HPKE-v1" || suite || label || ikm)` of the shared model. -/
+`Extract(salt, "HPKE-v1" ‖ suite ‖ label ‖ ikm)` of the shared model. -/
 theorem ref_labeled_extract (alg : Ref.hpke_kdf.KDF) (hS : alg = .HKDF_SHA256)
     (suite salt label ikm : Ref.hacspec_lib.Seq U8)
     (h : hpkeV1.length + suite.b.val.length + label.b.val.length + ikm.b.val.length ≤ Usize.max) :
@@ -154,27 +154,25 @@ theorem ref_labeled_extract (alg : Ref.hpke_kdf.KDF) (hS : alg = .HKDF_SHA256)
   apply spec_bind (ref_concat _ _ (by simp [hs3, hs2, hs1]; simp [hpkeV1] at h ⊢; omega)); intro s4 hs4
   simp [hacspec_cryptolib.hkdf_extract, hha, hs4, hs3, hs2, hs1, refHash]
 
-/-- The bytes of a `Str`, as a `Slice U8`. `Str` is a `def` equal to `Slice U8`, but `simp`
-and `rw` reject a `Str` term where a `Slice U8` is expected, because the two types are not
-equal at reducible transparency. This function makes the cast explicit. -/
+/-- The bytes of a `Str`, as a `Slice U8`. -/
 def strBytes (s : Str) : Slice U8 := s
 
 /-- `strBytes s` has the bytes of the string `s`. -/
 @[simp] theorem strBytes_val (s : Str) : (strBytes s).val = s.val := rfl
 
-/-- `as_bytes` returns the bytes of a `Str`. -/
+/-- `Str.as_bytes s` returns `strBytes s`, the bytes of `s`. -/
 theorem as_bytes_bind {β : Type} (s : Str) (f : Slice U8 → Result β) :
     Std.bind (core.str.Str.as_bytes s) f = f (strBytes s) := bind_ok (α := Slice U8) s f
 
-/-- Real `labeled_extract` of hpke-rs.
+/-- The real `labeled_extract` of hpke-rs computes `Extract` of the shared model.
 
 Premises:
 * Provider: The provider satisfies `ExtractIsSharedOn` for `alg` on the domain `D`.
-* Lengths: `D` holds at the salt length and `len("HPKE-v1" || suite || label || ikm)`. That
+* Lengths: `D` holds at the salt length and `len("HPKE-v1" ‖ suite ‖ label ‖ ikm)`. That
   length is at most `Usize.max`.
 
-Conclusion: The real `labeled_extract` returns `Ok` with
-`Extract(salt, "HPKE-v1" || suite || label || ikm)` of the shared model. -/
+Conclusion: The real `labeled_extract` succeeds and returns `Ok` with
+`Extract(salt, "HPKE-v1" ‖ suite ‖ label ‖ ikm)`. -/
 theorem real_labeled_extract {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (alg : Real.hpke_rs_crypto.types.KdfAlgorithm) {D : Nat → Nat → Prop}
     (hX : ExtractIsSharedOn inst alg D)
@@ -203,15 +201,14 @@ theorem ref_be16 (x : U16) :
 
 def be16 (x : U16) : List U8 := x.bv.toBEBytes.map (@UScalar.mk UScalarTy.U8)
 
-/-- If the provider satisfies `ExpandIsShared` for `alg`, it satisfies `ExpandIsSharedOn`
-for `alg` on every domain `D`. -/
+/-- `ExpandIsShared` implies `ExpandIsSharedOn` on every domain. -/
 theorem ExpandIsShared.on {C P E1 E2 : Type} {inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2}
     {alg} (h : ExpandIsShared inst alg) (D : Nat → Nat → Prop) : ExpandIsSharedOn inst alg D :=
   fun prk info len hp _ => h prk info len hp
 
 /-- Let `alg` be HKDF-SHA256, `L ≤ 255 · Nh` and
 `9 + len(suite) + len(label) + len(info) ≤ Usize.max`. Then the reference `LabeledExpand`
-returns `Ok` with `Expand(prk, I2OSP(L, 2) || "HPKE-v1" || suite || label || info, L)` of the
+returns `Ok` with `Expand(prk, I2OSP(L, 2) ‖ "HPKE-v1" ‖ suite ‖ label ‖ info, L)` of the
 shared model when it has a value, and `Err CryptoError` when it has none. -/
 theorem ref_labeled_expand (alg : Ref.hpke_kdf.KDF) (hS : alg = .HKDF_SHA256)
     (suite prk label info : Ref.hacspec_lib.Seq U8)
@@ -250,17 +247,17 @@ theorem ref_labeled_expand (alg : Ref.hpke_kdf.KDF) (hS : alg = .HKDF_SHA256)
     refHash]
   cases Shared.expand .sha256 prk.b.val _ L.val <;> simp
 
-/-- Real `labeled_expand` of hpke-rs.
+/-- The real `labeled_expand` of hpke-rs computes `Expand` of the shared model.
 
 Premises:
 * Provider: The provider satisfies `ExpandIsSharedOn` for `alg` on the domain `D`.
 * Inputs: `prk` has the hash length and `L ≤ 65535`.
-* Lengths: `n = len(I2OSP(L, 2) || "HPKE-v1" || suite || label || info)` satisfies
+* Lengths: `n = len(I2OSP(L, 2) ‖ "HPKE-v1" ‖ suite ‖ label ‖ info)` satisfies
   `n ≤ Usize.max` and `D n L`.
 
-Conclusion: The real `labeled_expand` returns `Ok` with
-`Expand(prk, I2OSP(L, 2) || "HPKE-v1" || suite || label || info, L)` of the shared model when
-it has a value, and an error when it has none. -/
+Conclusion: The real `labeled_expand` succeeds. It returns `Ok` with
+`Expand(prk, I2OSP(L, 2) ‖ "HPKE-v1" ‖ suite ‖ label ‖ info, L)` when the model has a
+value, and an error when it has none. -/
 theorem real_labeled_expand {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (alg : Real.hpke_rs_crypto.types.KdfAlgorithm) {D : Nat → Nat → Prop}
     (hE : ExpandIsSharedOn inst alg D)
@@ -297,17 +294,17 @@ theorem real_labeled_expand {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeC
 
 /-! ## Simulation theorems: real refines reference -/
 
-/-- `LabeledExtract` in hpke-rs and in hpke-spec.
+/-- The real `labeled_extract` refines the reference `LabeledExtract`.
 
 Premises:
-* Suite: `alg` is HKDF-SHA256 on both sides.
-* Provider: The provider satisfies `ExtractIsShared`.
+* Suite: `alg` is HKDF-SHA256 and `ralg` is the same KDF on the real side.
+* Provider: The provider satisfies `ExtractIsShared` for `ralg`.
 * Inputs: The salts, suite ids, labels and input keying materials have the same bytes on both
   sides.
 * Lengths: `7 + len(suite) + len(label) + len(ikm) ≤ Usize.max`.
 
-Conclusion: The real `labeled_extract` and the reference `LabeledExtract` both return `Ok` with
-the same bytes. -/
+Conclusion: The real `labeled_extract` and the reference `LabeledExtract` both succeed and
+return `Ok` with the same bytes. -/
 theorem labeled_extract_refines {C P E1 E2 : Type}
     (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (alg : Ref.hpke_kdf.KDF) (hS : alg = .HKDF_SHA256)
@@ -328,7 +325,8 @@ theorem labeled_extract_refines {C P E1 E2 : Type}
   simp only [KdfRel] at hA
   simp only [h1, h2, h3, h4, hA]
 
-/-- `LabeledExtract` in hpke-rs with the salt `[0x00]` and in hpke-spec with the empty salt.
+/-- The real `labeled_extract` with the salt `[0x00]` refines the reference `LabeledExtract`
+with the empty salt.
 
 Premises:
 * Suite: `alg` is HKDF-SHA256 and `ralg` is the same KDF on the real side.
@@ -340,8 +338,8 @@ Premises:
 Conclusion: The real `labeled_extract` and the reference `LabeledExtract` both succeed and return
 `Ok` with the same bytes.
 
-RFC 9180 passes the empty salt. The two salts give the same output because HMAC zero-pads short
-keys. -/
+RFC 9180 passes the empty salt. The two salts give the same output because HMAC pads short
+keys with zero bytes. -/
 theorem labeled_extract_refines_zero_salt {C P E1 E2 : Type}
     (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (alg : Ref.hpke_kdf.KDF) (hS : alg = .HKDF_SHA256)
@@ -362,17 +360,17 @@ theorem labeled_extract_refines_zero_salt {C P E1 E2 : Type}
   simp only [KdfRel] at hA
   simp only [h1, h1', h2, h3, h4, hA, Shared.extract_salt_zero]
 
-/-- `LabeledExpand` in hpke-rs and in hpke-spec.
+/-- The real `labeled_expand` refines the reference `LabeledExpand`.
 
 Premises:
-* Suite: `alg` is HKDF-SHA256 on both sides.
-* Provider: The provider satisfies `ExpandIsShared`.
+* Suite: `alg` is HKDF-SHA256 and `ralg` is the same KDF on the real side.
+* Provider: The provider satisfies `ExpandIsShared` for `ralg`.
 * Inputs: The PRKs, suite ids, labels and infos have the same bytes on both sides. `prk` has the
   hash length.
 * Lengths: `L ≤ 255 · Nh` and `9 + len(suite) + len(label) + len(info) ≤ Usize.max`.
 
-Conclusion: The real `labeled_expand` and the reference `LabeledExpand` both return `Ok` with
-the same bytes. -/
+Conclusion: The real `labeled_expand` and the reference `LabeledExpand` both succeed and
+return `Ok` with the same bytes. -/
 theorem labeled_expand_refines {C P E1 E2 : Type}
     (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (alg : Ref.hpke_kdf.KDF) (hS : alg = .HKDF_SHA256)

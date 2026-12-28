@@ -14,9 +14,8 @@ public import HpkeSim.Context.RealProofs
 # Multi-shot contexts: relational step and run theorems
 
 hpke-rs `Context::seal` and `Context::open` refine hpke-spec `ContextS_Seal` and
-`ContextR_Open` for any sequence number (RFC 9180 §5.2). The proofs join the unary halves of
-`RealProofs.lean` and `RefProofs.lean` with `rel_of_specs`. `Context/Defs.lean` defines the
-relations and the run drivers.
+`ContextR_Open` for any sequence number (RFC 9180 §5.2). Each proof joins a specification of
+the hpke-rs call and a specification of the hpke-spec call with `rel_of_specs`.
 
 1. `SimInv` is the simulation invariant: `CtxRel`, the AEAD on both sides and `Ctx.Wf`.
 2. `context_seal_refines` and `context_open_refines`: one step keeps `SimInv`, on success
@@ -35,7 +34,7 @@ open Sim.RefPure
 
 /-! ### Helper lemmas -/
 
-/-- `CtxRel c t` gives the same spec context on both sides. -/
+/-- If `CtxRel c t`, then `realCtx c = refCtx t`. -/
 theorem CtxRel.eq {C P E1 E2 : Type} {c : Real.Context C P E1 E2}
     {t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8}
     (h : CtxRel c t) : realCtx c = refCtx t := by
@@ -58,14 +57,25 @@ theorem ctxStep_open_eq (m : Shared.Aead) (x : Ctx) (aad ct : List U8) :
   generalize ctxOpen m x aad ct = o
   rcases o with _ | ⟨c, x'⟩ <;> rfl
 
-/-- The length conditions for one domain give those for the full domain. Only the machine
-bound of a seal is left. -/
+/-- If `OpOk D o`, then `o` satisfies `OpOk` for the full domain. For a seal, this condition
+is `|pt| + 16 ≤ Usize.max`. -/
 theorem OpOk.true {D : AeadDomain} {o : Op} (h : OpOk D o) : OpOk (fun _ _ => True) o := by
   rcases o with ⟨aad, pt⟩ | ⟨aad, ct⟩
   · exact ⟨trivial, h.2⟩
   · trivial
 
-/-- The common end of the two step theorems. The spec step `o` is `ctxSeal` or `ctxOpen`. -/
+/-- Let `o` be either `none` or an output with a new spec context. The new spec context is the
+one of `o`, or `realCtx c` if `o = none`.
+
+Premises:
+* Contexts: `SimInv m a c t`, and the new spec context is well formed for the suite with
+  X25519 and `m`.
+* Real result: `r.1` agrees with the output of `o`, `realCtx r.2` is the new spec context and
+  `r.2` has the `hpke` field of `c`.
+* Reference result: `s` agrees with `o` on the output and the new spec context. If `o = none`,
+  `s` is an error.
+
+Then `StepRel m a t r s`. -/
 theorem stepRel_of {C P E1 E2 : Type} {m : Shared.Aead} {a : Ref.hpke_aead.AEAD}
     {c : Real.Context C P E1 E2}
     {t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8}
@@ -127,9 +137,9 @@ Premises:
 * Inputs: both sides get the same `aad` and `pt`.
 * Lengths: `D |aad| |pt|` and `|pt| + 16 ≤ Usize.max`.
 
-Conclusion: both sides return, and their results satisfy `StepRel m a t`: the same ciphertext
-and new contexts that satisfy `SimInv`, or an error on both sides and a real context that
-still satisfies `SimInv` with `t`. -/
+Conclusion: both sides return, and their results satisfy `StepRel m a t`. Either both give the
+same ciphertext and new contexts that satisfy `SimInv`, or both give an error. In the error case,
+the new real context still satisfies `SimInv` with `t`. -/
 theorem context_seal_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (hL : LengthsStd inst) (m : Shared.Aead) (D : AeadDomain) (a : Ref.hpke_aead.AEAD)
     (c : Real.Context C P E1 E2)
@@ -160,9 +170,9 @@ Premises:
 * Inputs: both sides get the same `aad` and `ct`.
 * Lengths: `D |aad| (|ct| - 16)`.
 
-Conclusion: both sides return, and their results satisfy `StepRel m a t`: the same plaintext
-and new contexts that satisfy `SimInv`, or an error on both sides and a real context that
-still satisfies `SimInv` with `t`. -/
+Conclusion: both sides return, and their results satisfy `StepRel m a t`. Either both give the
+same plaintext and new contexts that satisfy `SimInv`, or both give an error. In the error case,
+the new real context still satisfies `SimInv` with `t`. -/
 theorem context_open_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (hL : LengthsStd inst) (m : Shared.Aead) (D : AeadDomain) (a : Ref.hpke_aead.AEAD)
     (c : Real.Context C P E1 E2)
@@ -183,9 +193,12 @@ theorem context_open_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.Hpke
   rw [ctxStep_open_eq] at hwf
   exact stepRel_of _ h hwf r s hr hs
 
-/-! ### Runs: unary halves -/
+/-! ### Runs: each side against `ctxRun` -/
 
-/-- One real call agrees with one `ctxStep`. -/
+/-- Let the AEAD of `c` map to `m`, and let `inst` satisfy `LengthsStd`, `SealIsShared` and
+`OpenIsShared` for that AEAD, `m` and the domain `D`. Let `CtxLen m (realCtx c)` hold and let
+`op` satisfy `OpOk D`. Then `realStep inst c op` agrees with `ctxStep m (realCtx c)` on the
+output and the new context, and keeps the `hpke` field of `c`. -/
 theorem real_step_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (hL : LengthsStd inst) (m : Shared.Aead) (D : AeadDomain) (c : Real.Context C P E1 E2)
     (hma : realAead c.hpke.aead_id = .seal m) (hseal : SealIsShared inst c.hpke.aead_id m D)
@@ -198,7 +211,9 @@ theorem real_step_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto
   · exact real_context_seal_spec inst hL m D c hma hseal hlen aad pt hop.1 hop.2
   · exact real_context_open_spec inst hL m D c hma hopen hlen aad ct hop
 
-/-- One reference call agrees with one `ctxStep`. -/
+/-- Let `refAead a = .seal m` and `CtxLen m (refCtx t)`, and let `op` satisfy `OpOk` for the
+full domain. Then `refStep a t op` agrees with `ctxStep m (refCtx t)` on the output and the
+new context. -/
 theorem ref_step_spec (m : Shared.Aead) (a : Ref.hpke_aead.AEAD) (ha : refAead a = .seal m)
     (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8)
     (hlen : CtxLen m (refCtx t)) (op : RefOp) (hop : OpOk (fun _ _ => True) op.spec) :
@@ -231,7 +246,8 @@ Premises:
 * Lengths: every call satisfies `OpOk D`.
 
 Conclusion: `realRun` returns one result per call. Each result agrees with the output of
-`ctxRun`, the last context is the last spec context, and the `hpke` field is the one of `c`. -/
+`ctxRun`. The spec context of the last context is the last spec context, and the last context
+has the `hpke` field of `c`. -/
 theorem real_run_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (hL : LengthsStd inst) (m : Shared.Aead) (D : AeadDomain) (c : Real.Context C P E1 E2)
     (hma : realAead c.hpke.aead_id = .seal m) (hseal : SealIsShared inst c.hpke.aead_id m D)
@@ -263,7 +279,7 @@ Premises:
 * Lengths: every seal has `|pt| + 16 ≤ Usize.max`.
 
 Conclusion: `refRun` returns one result per call. Each result agrees with the output of
-`ctxRun`, and the last context is the last spec context. -/
+`ctxRun`, and the spec context of the last context is the last spec context. -/
 theorem ref_run_spec (m : Shared.Aead) (a : Ref.hpke_aead.AEAD) (ha : refAead a = .seal m)
     (t : Ref.hacspec_lib.Seq U8 × Ref.hacspec_lib.Seq U8 × U64 × Ref.hacspec_lib.Seq U8)
     (hlen : CtxLen m (refCtx t)) (ops : List RefOp)
@@ -296,8 +312,8 @@ Premises:
 * Inputs: `ops` and `rops` have the same kind (seal or open) and bytes, call by call.
 * Lengths: every call satisfies `OpOk D`.
 
-Conclusion: both runs return, and their results satisfy `RunRel m a`: call by call the same
-bytes or an error on both sides, and last contexts that satisfy `SimInv`. -/
+Conclusion: both runs return, and their results satisfy `RunRel m a`. Call by call, both give
+the same bytes or both give an error. The last contexts satisfy `SimInv`. -/
 theorem run_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
     (hL : LengthsStd inst) (m : Shared.Aead) (D : AeadDomain) (a : Ref.hpke_aead.AEAD)
     (c : Real.Context C P E1 E2)

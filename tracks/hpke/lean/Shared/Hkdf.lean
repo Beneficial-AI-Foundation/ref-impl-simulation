@@ -12,9 +12,7 @@ public import Aeneas
 # Shared HKDF model
 
 Shared model of HKDF (RFC 5869) over HMAC (RFC 2104) for SHA-256, SHA-384 and SHA-512.
-The reference and the real code use this one model. `Ref/FunsExternal.lean` defines the
-hacspec functions `hkdf_extract` and `hkdf_expand` from it. The premises in `HpkeSim/Kdf/Defs.lean`
-say that the HKDF of the hpke-rs provider computes it.
+The reference and the real code use this one model.
 
 Opaque: `hmacBlock`, HMAC on a normalised key, and `longKey`, the normalised key of a key
 longer than the block length `B`. The model does not define HMAC from the hash.
@@ -31,6 +29,7 @@ open Aeneas Aeneas.Std
 
 namespace Shared
 
+/-- The hash functions of the KDFs of RFC 9180 §7.2: SHA-256, SHA-384 and SHA-512. -/
 inductive Hash | sha256 | sha384 | sha512
 deriving DecidableEq, Inhabited
 
@@ -52,7 +51,7 @@ def normKey (h : Hash) (k : List U8) : List U8 :=
   if k.length ≤ blockLen h then k ++ List.replicate (blockLen h - k.length) 0#u8
   else longKey h k
 
-/-- The output length `HashLen` of the hash, in bytes (RFC 5869). -/
+/-- The output length `HashLen` of the hash, in bytes. -/
 def hashLen : Hash → Nat
   | .sha256 => 32
   | .sha384 => 48
@@ -79,12 +78,12 @@ def extract (h : Hash) (salt ikm : List U8) : alloc.vec.Vec U8 :=
 theorem extract_length (h : Hash) (salt ikm : List U8) : (extract h salt ikm).val.length = hashLen h := by
   simp [extract, (hmacBlock h (normKey h salt) ikm).property]
 
-/-- The `n` blocks `T(i) ‖ … ‖ T(i+n-1)` of HKDF-Expand (RFC 5869 §2.3), where `prev` is
+/-- The `n` blocks `T(i) ‖ … ‖ T(i+n-1)` of HKDF-Expand, where `prev` is
 `T(i-1)` and
 ```text
 T(j) = HMAC(key, T(j-1) ‖ info ‖ j)
 ```
-with `j` as one octet, taken mod 256. `key` is used as the normalised HMAC key `K'`. -/
+with `j` as one octet, taken mod 256. HMAC takes `key` as the normalised key `K'`. -/
 def expandBlocks (h : Hash) (key info : List U8) : Nat → Nat → List U8 → List U8
   | 0, _, _ => []
   | n + 1, i, prev =>
@@ -100,7 +99,7 @@ theorem expand_bound (h : Hash) (L : Nat) (hL : L ≤ 255 * hashLen h) (l : List
   have := List.length_take_le L l
   omega
 
-/-- HKDF-Expand(PRK, info, L) of RFC 5869 §2.3, with `HashLen = hashLen h`. If
+/-- HKDF-Expand(PRK, info, L), with `HashLen = hashLen h`. If
 `L > 255 · HashLen`, it returns `none`. Otherwise it returns the first `L` bytes of
 `T(1) ‖ … ‖ T(N)`, where `N = ⌈L / HashLen⌉` and `T(0)` is empty. -/
 def expand (h : Hash) (prk info : List U8) (L : Nat) : Option (alloc.vec.Vec U8) :=
@@ -110,13 +109,14 @@ def expand (h : Hash) (prk info : List U8) (L : Nat) : Option (alloc.vec.Vec U8)
       (expand_bound h L hL _))
   else none
 
-/-- If `L ≤ 255 · HashLen`, the bound of RFC 5869 §2.3, then `expand` does not return
+/-- If `L ≤ 255 · HashLen`, the bound of HKDF-Expand, then `expand` does not return
 `none`. -/
 theorem expand_ne_none (h : Hash) (prk info : List U8) (L : Nat) (hL : L ≤ 255 * hashLen h) :
     expand h prk info L ≠ none := by
   simp [expand, hL]
 
-/-- The salt `[0x00]` and the empty salt give the same HMAC key, hence the same PRK. -/
+/-- `extract` gives the same PRK for the salt `[0x00]` and for the empty salt. Both salts give
+the HMAC key of `B` zero bytes. -/
 theorem extract_salt_zero (h : Hash) (ikm : List U8) :
     extract h [0#u8] ikm = extract h [] ikm := by
   cases h <;> simp [extract, normKey, blockLen, List.replicate_succ]
@@ -137,7 +137,7 @@ theorem le_expandBlocks_length (h : Hash) (key info : List U8) (L : Nat) (prev :
   rw [expandBlocks_length]
   cases h <;> simp only [hashLen] <;> omega
 
-/-- HKDF-Expand(PRK, info, L) of RFC 5869 §2.3 for `L ≤ 255 · HashLen`, with the bound as an
+/-- HKDF-Expand(PRK, info, L) for `L ≤ 255 · HashLen`, with the bound as an
 argument. It returns the first `L` bytes of `T(1) ‖ … ‖ T(N)` with `N = ⌈L / HashLen⌉`. The
 type records that the output has `L` bytes. -/
 def expandL (h : Hash) (prk info : List U8) (L : Nat) (_hL : L ≤ 255 * hashLen h) :

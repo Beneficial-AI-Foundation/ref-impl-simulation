@@ -55,14 +55,15 @@ length. `SealIsShared` and `OpenIsShared` require the provider to compute the sh
 model only on inputs whose lengths satisfy `D`. -/
 abbrev AeadDomain := Nat → Nat → Prop
 
-/-- For the algorithm `a`, `aead_seal` computes `Shared.aeadSeal m` on the domain `D`.
+/-- `SealIsShared inst a m D` holds if `aead_seal` of `inst` computes `Shared.aeadSeal m` for
+the algorithm `a` on the domain `D`. The condition applies to every `key`, `nonce`, `aad` and
+`pt` with these properties:
+* `key` has `stdNk a` bytes and `nonce` has 12 bytes.
+* `D |aad| |pt|` and `|pt| + 16 ≤ Usize.max`.
 
-Premises:
-* Lengths: `key` has `stdNk a` bytes and `nonce` has 12 bytes.
-* Domain: `D |aad| |pt|` and `|pt| + 16 ≤ Usize.max`.
-
-Conclusion: `aead_seal a key nonce aad pt` returns `Ok` with the bytes of
-`Shared.aeadSeal m key nonce aad pt` when that is `some`, and an error when it is `none`. -/
+For such inputs, `aead_seal a key nonce aad pt` returns. If `Shared.aeadSeal m key nonce aad pt`
+is `some c`, the result is `Ok` with the bytes of `c`. If it is `none`, the result is an
+error. -/
 def SealIsShared {C P E1 E2 : Type} (inst : HpkeCrypto C P E1 E2) (a : types.AeadAlgorithm)
     (m : Shared.Aead) (D : AeadDomain) : Prop :=
   ∀ key nonce aad pt : Slice U8, key.val.length = (stdNk a).val → nonce.val.length = 12 →
@@ -72,14 +73,15 @@ def SealIsShared {C P E1 E2 : Type} (inst : HpkeCrypto C P E1 E2) (a : types.Aea
       | some c => ∃ v, r = .Ok v ∧ v.val = c.val
       | none => ∃ e, r = .Err e
 
-/-- For the algorithm `a`, `aead_open` computes `Shared.aeadOpen m` on the domain `D`.
+/-- `OpenIsShared inst a m D` holds if `aead_open` of `inst` computes `Shared.aeadOpen m` for
+the algorithm `a` on the domain `D`. The condition applies to every `key`, `nonce`, `aad` and
+`ct` with these properties:
+* `key` has `stdNk a` bytes and `nonce` has 12 bytes.
+* `D |aad| (|ct| - 16)`, where `|ct| - 16` is the plaintext length, truncated at 0.
 
-Premises:
-* Lengths: `key` has `stdNk a` bytes and `nonce` has 12 bytes.
-* Domain: `D |aad| (|ct| - 16)`, where `|ct| - 16` is the plaintext length, truncated at 0.
-
-Conclusion: `aead_open a key nonce aad ct` returns `Ok` with the bytes of
-`Shared.aeadOpen m key nonce aad ct` when that is `some`, and an error when it is `none`. -/
+For such inputs, `aead_open a key nonce aad ct` returns. If `Shared.aeadOpen m key nonce aad ct`
+is `some p`, the result is `Ok` with the bytes of `p`. If it is `none`, the result is an
+error. -/
 def OpenIsShared {C P E1 E2 : Type} (inst : HpkeCrypto C P E1 E2) (a : types.AeadAlgorithm)
     (m : Shared.Aead) (D : AeadDomain) : Prop :=
   ∀ key nonce aad ct : Slice U8, key.val.length = (stdNk a).val → nonce.val.length = 12 →
@@ -90,15 +92,14 @@ def OpenIsShared {C P E1 E2 : Type} (inst : HpkeCrypto C P E1 E2) (a : types.Aea
       | none => ∃ e, r = .Err e
 
 /-- `rand` has 32 bytes, and from the state `p`, `try_fill_bytes` on any 32-byte zero buffer
-returns `Ok` with the buffer `rand` and some new state. `Hpke.random` makes this call for
-32 bytes. The length condition loses nothing: in Rust, `try_fill_bytes` cannot change the
-length of the buffer. -/
+returns `Ok` with the buffer `rand` and some new state. The length of `rand` matches the Rust
+`try_fill_bytes`, which keeps the length of the buffer. -/
 def RngYields {C P E1 E2 : Type} (inst : HpkeCrypto C P E1 E2) (p : P) (rand : List U8) : Prop :=
   rand.length = 32 ∧ ∀ s : Slice U8, s.val = List.replicate 32 0#u8 →
     ∃ p' s', inst.rand_coreCryptoRngInst.RngInst.TryRngSelfNeverInst.try_fill_bytes p s =
       ok (.Ok (), p', s') ∧ s'.val = rand
 
-/-- The premises on the provider `inst` that base-mode setup uses.
+/-- The premises on the provider `inst` for base-mode setup:
 * `extract`, `expand`: HKDF-SHA256 Extract and Expand compute the shared models on
   `baseExtractDom` and `baseExpandDom`.
 * `lengths`: `LengthsStd inst`, the RFC 9180 key, nonce and digest lengths.
@@ -113,16 +114,15 @@ structure SetupSpec {C P E1 E2 : Type} (inst : HpkeCrypto C P E1 E2) : Prop wher
   pk : PkIsShared inst
 
 /-- The length domain of HKDF-Expand for secret export: an info of `n ≤ 2^61 - 98` bytes and
-an output of `L ≤ 65535` bytes. It contains `baseExpandDom`.
+an output of `L ≤ 65535` bytes. It contains `baseExpandDom`, where `L ≤ 255 · 32 = 8160`.
 
-hpke-rs rejects `L > 65535` itself and passes every smaller `L` to the provider. Above
-`255 · 32 = 8160` the shared model `Shared.expand` has no value, so on this domain the
-premise says that the provider returns an error for `8160 < L ≤ 65535`. -/
+hpke-rs rejects `L > 65535` itself and passes every smaller `L` to the provider. For
+`L > 8160`, `Shared.expand` has no value. So `ExpandIsSharedOn` on this domain requires an
+error from the provider for `8160 < L ≤ 65535`. -/
 def exportExpandDom (n L : Nat) : Prop := n ≤ 2 ^ 61 - 98 ∧ L ≤ 65535
 
 /-- The premises of base-mode secret export: `SetupSpec`, and HKDF-SHA256 Expand computes the
-shared model on the wider domain `exportExpandDom`. The second premise implies the field
-`expand` of `SetupSpec`, which only covers `baseExpandDom`. -/
+shared model on the wider domain `exportExpandDom`. -/
 structure ExportSpec {C P E1 E2 : Type} (inst : HpkeCrypto C P E1 E2) : Prop
     extends SetupSpec inst where
   expandExport : ExpandIsSharedOn inst .HkdfSha256 exportExpandDom

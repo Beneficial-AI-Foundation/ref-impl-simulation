@@ -20,15 +20,30 @@ public import HpkeSim.Export.Defs
 /-!
 # Comparator challenge
 
-Challenge for `lake comparator`. It states the track C theorems with `sorry` proofs: the
-relational theorems, the reference and real halves of the key schedule, DHKEM, setup,
-single-shot seal and open, multi-shot context steps and runs, and secret export, the
-export-only lemmas of single-shot seal and open and of the reference context functions,
-three lemmas about the pure spec of a context, and the witness theorems. It imports only
-modules that prove none of these theorems.
-`lake comparator` checks that `ComparatorSolution.lean` proves the same statements about the
-same definitions, with only the axioms that `comparator.json` permits. Each statement here
-must match its copy in `HpkeSim/`.
+Challenge for `lake comparator`. It states the track C theorems with `sorry` proofs:
+* the relational theorems of labeled HKDF, the key schedule, DHKEM, setup, and single-shot
+  seal and open.
+* the relational theorems of seal and open for keys of every length.
+* the relational theorems of multi-shot context steps and runs, setup followed by a run, and
+  secret export.
+* the reference and real halves of the key schedule, DHKEM, setup, and single-shot seal and
+  open.
+* the reference and real halves of multi-shot context steps and runs, and of secret export.
+* the export-only lemmas of single-shot seal and open, and of the reference context calls.
+* three lemmas about the pure spec of a context: `computeNonce_inj`, `ctxStep_at_limit` and
+  `ctxRun_limit`.
+* the witness theorems.
+
+The challenge imports only modules that prove none of these theorems. `lake comparator`
+checks that the comparator solution proves the same statements about the same definitions.
+The proofs can use only the axioms that `comparator.json` permits. Each statement must match
+the theorem of the same name in the `HpkeSim` library.
+
+The theorems assume premises on the crypto provider `inst`, such as `ExtractIsShared` and
+`SealIsShared`. The witness theorems show that the provider `instR rand` meets `ExportSpec`,
+`DhRejectsLen`, and `ProviderSpec` for every AEAD other than export-only. For a 32-byte
+`rand`, it also meets `RngYields`. The theorems `key_schedule_instance`, `seal_instance`
+and `open_instance` state `rel` for fixed inputs.
 -/
 
 @[expose] public section
