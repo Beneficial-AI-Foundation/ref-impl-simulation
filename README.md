@@ -4,7 +4,7 @@ A cryptographic RFC often comes with a small reference implementation that reads
 specification. The code that ships is different. It is optimized and uses other data
 representations.
 
-This repository tests a question: can Lean prove that the shipped code computes what the
+This repository tests a question: can we use Lean to prove that the shipped code computes what the
 reference computes? Aeneas, through its front end Charon, translates both Rust programs to Lean.
 Lean proofs then relate the two translations.
 
