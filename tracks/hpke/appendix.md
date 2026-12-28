@@ -191,9 +191,11 @@ proved from the halves of the functions that its function calls on the same side
 example `real_derive_key_pair` and `ref_derive_key_pair`. So a relational theorem does not
 need a relational theorem about the functions that its programs call. Pairs such as
 `GenerateKeyPair` and `derive_key_pair`, which take their arguments in a different form,
-have no relational theorem, and no proof needs one. The any-key theorems use no halves: they
-apply the single-shot theorems to 32-byte keys and show an error on both sides for other
-lengths.
+have no relational theorem, and no proof needs one. The any-key theorems apply the
+single-shot theorems to 32-byte keys. For other key lengths, `rel_of_specs` joins two
+one-sided lemmas (`real_seal_bad` and `ref_seal_bad`, or `real_open_bad` and `ref_open_bad`)
+that state an error on each side. `real_random` states that `Hpke::random` returns the bytes
+of the premise `RngYields`, not a value of `Sim.RefPure`.
 
 ### 4.2 Single-shot theorems
 

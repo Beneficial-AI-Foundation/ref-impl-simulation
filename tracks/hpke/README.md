@@ -102,8 +102,10 @@ returns the value of a pure Lean function `f`. A reference half states the same 
 hpke-spec function and the same `f`. From the key schedule up, `f` is a function of
 `Sim.RefPure`, a pure Lean form of hpke-spec. For the labeled KDF, `f` is the shared model
 `Shared.extract` or `Shared.expand`. `rel_of_specs`, or `spec_mono` for the labeled KDF,
-joins the halves. The any-key theorems use no halves: they apply the single-shot theorems
-to 32-byte keys. So a relational theorem does not need a relational theorem about the
+joins the halves. The any-key theorems apply the single-shot theorems to 32-byte keys. For
+other key lengths, `rel_of_specs` joins two one-sided lemmas that state an error on each
+side. `real_random` states that `Hpke::random` returns the bytes of the premise `RngYields`,
+not a value of `Sim.RefPure`. So a relational theorem does not need a relational theorem about the
 functions that its programs call. For example, no theorem relates `GenerateKeyPair` to
 `derive_key_pair`. The reference `GenerateKeyPair` takes the randomness as an argument, and
 hpke-rs draws it in `Hpke::random` and then calls `derive_key_pair`. Each side has its own

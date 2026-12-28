@@ -333,9 +333,14 @@ parts, as section 6 describes:
 Each half is proved on its own side only. It uses the halves of the functions that its
 function calls on that side, for example `real_derive_key_pair` and `ref_derive_key_pair`,
 which state that each side computes `deriveKeyPair` of `Sim.RefPure`. The two sides meet only
-in `f`. Theorem 3 does not use halves. Its proofs apply Theorem 1 or Theorem 2 when the keys
-have 32 bytes, and show an error on both sides otherwise. So a function without an arrow is still proved: it has a one-sided theorem against
-`Sim.RefPure`, and the relational theorem of the layer above uses it. `Sim.RefPure` does not
+in `f`. So a function without an arrow is still proved: it has a one-sided theorem, and the
+relational theorem of the layer above uses it. Most of these theorems are against
+`Sim.RefPure`. `real_random` is an exception: it states that `Hpke::random` returns the bytes
+`rand` of the premise `RngYields`.
+
+Theorem 3 is proved by cases. When the keys have 32 bytes, its proofs apply Theorem 1 or
+Theorem 2. Otherwise, `rel_of_specs` joins two one-sided lemmas, `real_seal_bad` and
+`ref_seal_bad` or `real_open_bad` and `ref_open_bad`, which state an error on each side. `Sim.RefPure` does not
 enter the trusted base, because both halves are proved theorems.
 
 The setup and KEM theorems have the same premises as seal and open, restricted to the parts
