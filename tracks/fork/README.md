@@ -71,8 +71,8 @@ The fork's spec of a dalek function gives its result as a value of the fork's mo
 example `curve25519.x25519 k u`. This track proves that the reference returns the same
 value. The two facts together give the dalek theorem. So the proof never relates single
 steps of the two programs. The other tracks do. Track A steps both programs in lockstep (one
-step on each side at a time). Tracks B and D step the real side by contracts. Track C steps
-each side alone and meets at the shared HKDF calls.
+step on each side at a time). Tracks B and D step the real side by contracts. Track C proves
+each side alone against a pure Lean form of the reference.
 
 1. X25519. The reference ladder comes from track B as a pure function. The proof shows
    that the fork's clamping and decoding agree with RFC 7748, and that the extra ladder
