@@ -47,6 +47,12 @@ page covers the context API of [RFC 9180](https://www.rfc-editor.org/rfc/rfc9180
 open at every sequence number (section 5.2), and secret export (sections 5.3 and 6.2). The
 cards have the same five columns, and a script checks each quote against the RFC text.
 
+This page uses the definitions of section 2 of the chapter {ref "hpke"}[HPKE]: the
+notation `|x|`, `Usize.max` and `maxInfoLen`, the shared models, the AEAD identifiers with
+`AeadRel` and `realAead`, the AEAD domain `D`, the premises on the provider with `SetupSpec`
+and `ProviderSpec`, and the relational triple `rel`. It defines the new terms before the
+cards that use them.
+
 The badges have the meaning of the RFC 9180 page:
 
 * {badge "proved"}[proved against the reference] A Lean theorem relates the Aeneas
@@ -101,22 +107,34 @@ tag := "ms-context"
 number := false
 %%%
 
-A context holds the AEAD key, the base nonce, the sequence number and the exporter secret.
-In the reference, a context is a tuple, and `ContextS_Seal` and `ContextR_Open` return a new
-tuple. In hpke-rs, a context is a `Context` value, and its methods take `&mut self`. In the
-Lean translation, the methods return the new context.
+*Definition (context).* A context holds the AEAD key, the base nonce, the sequence number
+and the exporter secret. In the reference, a context is a tuple
+`(key, base_nonce, seq, exporter_secret)`, and `ContextS_Seal` and `ContextR_Open` return a
+new tuple. In hpke-rs, a context is a `Context` value, and its methods take `&mut self`. In
+the Lean translation, the methods return the new context.
 
-The step theorems relate one real context `c` and one reference context `t` through the
-simulation invariant `SimInv m a c t`. It holds when:
+*Definition (`CtxRel`, `Ctx.Wf`).* `CtxRel c t` holds when the real context `c` and the
+reference context `t` have the same key, base nonce, sequence number and exporter secret. A
+context is well formed (`Ctx.Wf`) when the key has `Nk` bytes, the base nonce has 12 bytes,
+the sequence number is at most `2^64 - 1` and the exporter secret has 32 bytes.
 
-1. `CtxRel c t`: the two contexts have the same key, base nonce, sequence number and
-   exporter secret,
-2. the reference AEAD `a` and the AEAD of `c` are both the shared AEAD model `m`, one of
-   AES-128-GCM, AES-256-GCM and ChaCha20-Poly1305,
-3. the context is well formed (`Ctx.Wf`): the key has `Nk` bytes, the base nonce has 12
-   bytes, the sequence number is at most `2^64 - 1` and the exporter secret has 32 bytes.
+*Definition (simulation invariant).* Let `m` be an AEAD model and `a` a reference AEAD
+identifier. `SimInv m a c t` holds when
+
+1. `CtxRel c t`,
+2. `a` and the AEAD identifier of `c` both name the AEAD with the shared model `m`, so they
+   are not the export-only AEAD,
+3. `c` is well formed.
 
 {definition "Sim.SimInv"}
+
+*Definition (step relation).* `StepRel m a t r s` relates the result `r` of a real call and
+the result `s` of a reference call from the reference context `t`. It holds when both
+results are `Ok` with the same bytes and the new contexts satisfy `SimInv m a`, or when both
+results are errors and the new real context satisfies `SimInv m a` with the old context `t`.
+The second case uses `t` because the reference returns no context on error.
+
+{definition "Sim.StepRel"}
 
 ## ComputeNonce
 %%%
@@ -264,19 +282,15 @@ def ContextS.Seal(aad, pt):
 ::::results
 {badge "proved"}[proved against the reference, for every sequence number]
 
-`context_seal_refines` has these premises:
-
-* Provider: `LengthsStd`, and `SealIsShared` for the AEAD of `c`, the model `m` and the
-  domain `D`.
-* Contexts: `SimInv m a c t`.
-* Inputs: both sides get the same `aad` and `pt`.
-* Lengths: `D |aad| |pt|` and `|pt| + 16 ≤ Usize.max`.
-
-Then both programs return, and the results satisfy `StepRel m a t`. Both return `Ok` with
-the same ciphertext, and the new contexts satisfy `SimInv`. Or both return an error, and the
-new real context satisfies `SimInv` with the old reference context `t`, because the
-reference returns no context on error. So a failed call leaves the key, the base nonce, the
-sequence number and the exporter secret of the real context unchanged.
+*Theorem (`context_seal_refines`).* Let `inst` be a provider, `c` a real context with
+AEAD identifier `id`, `t` a reference context, `m` an AEAD model, `a` a reference AEAD
+identifier and `D` an AEAD domain. Assume `LengthsStd inst`, `SealIsShared inst id m D` and
+`SimInv m a c t`. Let `aad` and `pt` be byte strings with `D |aad| |pt|` and
+`|pt| + 16 ≤ Usize.max`. Let hpke-rs run `Context::seal` on `c`, `aad` and `pt`, and let the
+reference run `ContextS_Seal` on `t` and the same bytes. Then `rel` holds with
+`StepRel m a t`. So both programs return the same ciphertext and new contexts that satisfy
+`SimInv`, or both return an error, and the key, the base nonce, the sequence number and the
+exporter secret of the real context do not change.
 
 {statement "Sim.context_seal_refines"}
 
@@ -322,11 +336,13 @@ def ContextR.Open(aad, ct):
 ::::results
 {badge "proved"}[proved against the reference, for every sequence number]
 
-`context_open_refines` has the premises of `context_seal_refines`, with `OpenIsShared` in
-place of `SealIsShared`, the same `aad` and `ct` on both sides, and `D |aad| (|ct| - 16)` in
-place of the two length premises of seal. Its conclusion is `StepRel m a t`, as for seal:
-the same plaintext and new contexts that satisfy `SimInv`, or an error on both sides and a
-real context that satisfies `SimInv` with `t`. The halves are `ref_context_r_open_spec` and
+*Theorem (`context_open_refines`).* Let `inst`, `c`, `id`, `t`, `m`, `a` and `D` be as in
+`context_seal_refines`. Assume `LengthsStd inst`, `OpenIsShared inst id m D` and
+`SimInv m a c t`. Let `aad` and `ct` be byte strings with `D |aad| (|ct| - 16)`. Let hpke-rs
+run `Context::open` on `c`, `aad` and `ct`, and let the reference run `ContextR_Open` on `t`
+and the same bytes. Then `rel` holds with `StepRel m a t`: both programs return the same
+plaintext and new contexts that satisfy `SimInv`, or both return an error and the real
+context satisfies `SimInv` with `t`. The halves are `ref_context_r_open_spec` and
 `real_context_open_spec`.
 
 {statement "Sim.context_open_refines"}
@@ -370,21 +386,29 @@ No Aeneas translation: realRun calls the translated Context::seal and Context::o
 ::::results
 {badge "proved"}[proved against the reference, for a Lean model of a caller]
 
-A run is a list of calls on one context, seals and opens in any order. `realRun` and `refRun`
-are Lean definitions in the statement, not translated code. They model a caller that makes
-the calls one after the other, keeps the context after an error and goes on.
+*Definition (run).* A real call is `seal aad pt` or `open aad ct` on slices (`RealOp`), and
+a reference call is the same on `Seq U8` values (`RefOp`). `RealOp.spec` and `RefOp.spec` map
+a call to its kind and its bytes. A run is a list of calls on one context, seals and opens in
+any order. `realRun inst c ops` makes the calls of `ops` on `c` with `Context::seal` and
+`Context::open`, one after the other. Each call starts from the context that the call
+before it returned, also after an error. `realRun` returns the list of outputs and the last
+context. `refRun a t rops` does the same with `ContextS_Seal` and `ContextR_Open`. The
+reference returns no context on error, so `refRun` then keeps the old context. `realRun` and
+`refRun` are Lean definitions in the statement, not translated code.
 
-`run_refines` has these premises:
+*Definition (`OpOk`, `OutRel`, `RunRel`).* `OpOk D` holds for a seal call when
+`D |aad| |pt|` and `|pt| + 16 ≤ Usize.max`, and for an open call when `D |aad| (|ct| - 16)`.
+These are the length premises of the step theorems. `OutRel x y` holds when both outputs are
+`Ok` with the same bytes, or both are errors. `RunRel m a r s` holds when the output lists
+satisfy `OutRel` position by position and the last contexts satisfy `SimInv m a`.
 
-* Provider: `LengthsStd`, and both `SealIsShared` and `OpenIsShared` for the AEAD of `c`,
-  `m` and `D`, also for a run with only one kind of call.
-* Contexts: `SimInv m a c t`.
-* Inputs: the two lists of calls have the same kind (seal or open) and the same bytes, call
-  by call (`ops.map RealOp.spec = rops.map RefOp.spec`).
-* Lengths: every call satisfies `OpOk D`, the length premises of the step theorems.
-
-Then both runs return, and the results satisfy `RunRel m a`: call by call, the same bytes or
-an error on both sides (`OutRel`), and last contexts that satisfy `SimInv`.
+*Theorem (`run_refines`).* Let `inst`, `c`, `id`, `t`, `m`, `a` and `D` be as in
+`context_seal_refines`. Assume `LengthsStd inst`, `SealIsShared inst id m D`,
+`OpenIsShared inst id m D` and `SimInv m a c t`. The theorem takes both AEAD premises, also
+for a run with only one kind of call. Let `ops` and `rops` be lists of calls with
+`ops.map RealOp.spec = rops.map RefOp.spec`, so that they have the same kinds and the same
+bytes call by call, and let every call satisfy `OpOk D`. Then
+`rel (realRun inst c ops) (refRun a t rops) (RunRel m a)`.
 
 The RFC says that a sender context must not open and a receiver context must not seal.
 Neither program checks this, so the theorem also covers such calls.
@@ -433,16 +457,22 @@ number := false
 {badge "proved"}[proved against the reference]
 
 The step and run theorems take `SimInv` as a premise. The two theorems below show that the
-base-mode setup gives contexts from which every run agrees. They take an `Hpke` value in base
-mode, with no PSK, no PSK identifier and no sender key, DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and an AEAD that is not export-only
-(`realAead self.aead_id = .seal m`), `AeadRel a self.aead_id`, `ProviderSpec` for that AEAD,
-`m` and `D`, and the premises of `setup_sender_refines` and `setup_receiver_refines`: the same
-inputs on both sides, 32-byte keys, `200 + |info| ≤ Usize.max`,
-`|info| ≤ 2^61 - 91` and, for the sender, `RngYields` with the reference randomness equal to
-the bytes that the generator yields. Both setups return an error. Or both
-return `Ok`, with the same `enc` on the sender side, and contexts `c` and `t` with
-`RunsAgree inst m a D c t`: `run_refines` holds from `c` and `t` for every pair of lists of
-calls with the same kinds, the same bytes and `OpOk D`.
+base-mode setup gives contexts from which every run agrees.
+
+*Definition (`RunsAgree`).* `RunsAgree inst m a D c t` holds when the conclusion of
+`run_refines` holds from `c` and `t` for every pair of lists of calls with the same kinds,
+the same bytes and `OpOk D`.
+
+*Theorem (`setup_sender_run_refines`, `setup_receiver_run_refines`).* Let `inst` be a
+provider and `self` an `Hpke` value as in Theorem 1 of the chapter {ref "hpke"}[HPKE], with
+AEAD identifier `id`, `realAead id = .seal m` and `AeadRel a id`. Assume
+`ProviderSpec inst id m D` and the premises on the inputs of `setup_sender_refines` or
+`setup_receiver_refines`: the same inputs on both sides, 32-byte keys,
+`200 + |info| ≤ Usize.max`, `|info| ≤ maxInfoLen`, and, for the sender,
+`RngYields inst p rand` for the generator state `p` of `self`, with `rand` as the randomness
+of the reference. Then both setups return. Both return an error, or both return `Ok` with
+contexts `c` and `t` such that `RunsAgree inst m a D c t`. On the sender side, both also
+return the same `enc`.
 
 {statement "Sim.setup_sender_run_refines"}
 
@@ -514,11 +544,17 @@ sides, three cases occur:
    the provider, and the premise on Expand says that the provider returns an error.
 3. `L > 65535`: both sides reject `L` themselves, without a call to Expand.
 
-The premise on Expand is `ExpandIsSharedOn inst .HkdfSha256 exportExpandDom`: HKDF-SHA256
-Expand of the provider computes the shared model for every 32-byte PRK, every info of at
-most `2^61 - 98` bytes and every `L ≤ 65535`. The shared model has no value above 8160 bytes, so in case 2 the
-premise requires an error from the provider. `ExportSpec` is `SetupSpec` together with this
-premise.
+*Definition (`exportExpandDom`, `ExportSpec`).* `exportExpandDom n L` holds when
+`n ≤ 2^61 - 98` and `L ≤ 65535`. The premise on Expand is
+`ExpandIsSharedOn inst .HkdfSha256 exportExpandDom`: HKDF-Expand of `inst` computes the
+shared model for every 32-byte key and every info of `n` bytes and output length `L` with
+`exportExpandDom n L`. The shared model has no value above 8160 bytes, so in case 2 the
+premise requires an error from the provider. `ExportSpec inst` is `SetupSpec inst` together
+with this premise.
+
+*Definition (`ExportRel`, `SendExportRel`).* `ExportRel r s` holds when both results are `Ok`
+with the same bytes, or both are errors. `SendExportRel r s` holds when both results are `Ok`
+with the same `enc` and the same exported bytes, or both are errors.
 
 {definition "Sim.exportExpandDom"}
 
@@ -561,24 +597,20 @@ def Context.Export(exporter_context, L):
 ::::results
 {badge "proved"}[proved against the reference]
 
-`context_export_refines` has these premises:
-
-* Suite: the real context uses DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and any AEAD. The
-  reference uses base mode with the same KEM and KDF and the AEAD `a`, with
-  `AeadRel a c.hpke.aead_id`.
-* Provider: `ExpandIsSharedOn inst .HkdfSha256 exportExpandDom`. The theorem takes no other
-  premise on the provider.
-* Contexts: `CtxRel c t`, and the exporter secret has 32 bytes.
-* Inputs: the same exporter context and the same `L` on both sides.
-* Lengths: `|exporter_context| ≤ 2^61 - 120`, the bound of RFC 9180, section 7.2.1, and
-  `22 + |exporter_context| ≤ Usize.max`.
-
-Then both programs return, and the results satisfy `ExportRel`: the same bytes, or an error
-on both sides. The halves are `ref_context_export_spec` and `real_context_export_spec`.
+*Theorem (`context_export_refines`).* Let `inst` be a provider, `c` a real context whose
+`Hpke` value has the KEM DHKEM(X25519, HKDF-SHA256), the KDF HKDF-SHA256 and any AEAD
+identifier `id`, and `t` a reference context. Let `a` be a reference AEAD identifier with
+`AeadRel a id`. Assume `ExpandIsSharedOn inst .HkdfSha256 exportExpandDom`, `CtxRel c t` and
+that the exporter secret of `c` has 32 bytes. The theorem takes no other premise on the
+provider. Let `exporter_context` be a byte string with `|exporter_context| ≤ 2^61 - 120`, the
+bound of RFC 9180, section 7.2.1, and `22 + |exporter_context| ≤ Usize.max`, and let `L` be
+a `usize` value. Let hpke-rs run `Context::export` on `c`, and let the reference run
+`Context_Export` in base mode with the same KEM and KDF and the AEAD `a` on `t`, both with
+the same `exporter_context` and `L`. Then `rel` holds with `ExportRel`: both programs return
+the same bytes, or both return an error. The halves are `ref_context_export_spec` and
+`real_context_export_spec`.
 
 {statement "Sim.context_export_refines"}
-
-{definition "Sim.ExportRel"}
 ::::
 :::::::
 
@@ -614,18 +646,23 @@ def SendExport<MODE>(pkR, info, exporter_context, L, ...):
 ::::results
 {badge "proved"}[proved against the reference]
 
-`send_export_refines` takes base mode with DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and any
-AEAD, `AeadRel a self.aead_id`, `ExportSpec`, `RngYields` with the reference randomness equal to the bytes that the
-generator yields, no PSK, no PSK identifier and no sender key, the same
-inputs on both sides, a 32-byte `pkR`, the two bounds on `info` of setup and the two bounds
-on the exporter context of `context_export_refines`. Then both programs return, and the
-results satisfy `SendExportRel`: the same `enc` and the same exported secret, or an error on
-both sides. Setup runs first and can fail for every `L`, for example when the X25519 output
-is all zero. Then both sides return an error.
+*Theorem (`send_export_refines`).* Let `inst` be a provider and `self` an `Hpke` value of
+hpke-rs in base mode with DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and any AEAD identifier
+`id`. Let `a` be a reference AEAD identifier with `AeadRel a id`. Assume `ExportSpec inst`
+and `RngYields inst p rand` for the generator state `p` of `self`. Let `pkR`, `info` and
+`exporter_context` be byte strings and `L` a `usize` value with
+
+* `|pkR| = 32`,
+* `200 + |info| ≤ Usize.max` and `|info| ≤ maxInfoLen`,
+* `|exporter_context| ≤ 2^61 - 120` and `22 + |exporter_context| ≤ Usize.max`.
+
+Let hpke-rs run `Hpke::send_export` and the reference run `SendExport` on these inputs, with
+no PSK, no PSK identifier and no sender key, and with `rand` as the randomness of the
+reference. Then `rel` holds with `SendExportRel`: both programs return the same `enc` and
+the same exported bytes, or both return an error. Setup runs first and can fail for every
+`L`, for example when the X25519 output is all zero. Then both sides return an error.
 
 {statement "Sim.send_export_refines"}
-
-{definition "Sim.SendExportRel"}
 ::::
 :::::::
 
@@ -660,10 +697,13 @@ def ReceiveExport<MODE>(enc, skR, info, exporter_context, L, ...):
 ::::results
 {badge "proved"}[proved against the reference]
 
-`receiver_export_refines` has the premises of `send_export_refines` without `RngYields`,
-with a 32-byte `enc` and `skR` in place of `pkR`. The reference takes `enc` inside a pair
-with a ciphertext, and `ReceiveExport` does not use the ciphertext. Both programs return,
-and the results satisfy `ExportRel`.
+*Theorem (`receiver_export_refines`).* Let `inst`, `self`, `id` and `a` be as in
+`send_export_refines`. Assume `ExportSpec inst`. Let `enc`, `skR`, `info` and
+`exporter_context` be byte strings and `L` a `usize` value with `|enc| = 32`, `|skR| = 32`
+and the bounds on `info` and `exporter_context` of `send_export_refines`. Let hpke-rs run
+`Hpke::receiver_export` and the reference run `ReceiveExport` on these inputs, with no PSK,
+no PSK identifier and no sender key. The reference takes `enc` in a pair with a ciphertext,
+and `ReceiveExport` does not use the ciphertext. Then `rel` holds with `ExportRel`.
 
 {statement "Sim.receiver_export_refines"}
 ::::
@@ -727,11 +767,14 @@ number := false
 7. Export for `8160 < L ≤ 65535` rests on the premise that the provider returns an error.
 8. No theorem proves `ProviderSpec`, `ExportSpec` or `RngYields` for a real provider.
 
-# Definitions used by the results
+# Lean definitions
 %%%
 tag := "ms-definitions"
 number := false
 %%%
+
+The Lean source of the definitions of this page and of section 2 of the chapter
+{ref "hpke"}[HPKE] that the theorems use.
 
 The relations of the context theorems:
 
@@ -776,6 +819,10 @@ The spec of a context in `Sim.RefPure`:
 {definition "Sim.RefPure.ctxRun"}
 
 {definition "Sim.RefPure.ctxExport"}
+
+{definition "Sim.ExportRel"}
+
+{definition "Sim.SendExportRel"}
 
 {definition "Sim.sendExportBase"}
 
