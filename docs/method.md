@@ -137,8 +137,9 @@ proved](../tracks/x25519/appendix.md#2-how-each-layer-is-proved) in its appendix
 All main theorems are proved. Every relation is total. Each theorem proves that both
 programs return on the premise domain, with no panic or overflow, and that the results
 agree. For the track C KEM and setup, both results are an error exactly when the X25519
-output is all zero. For single-shot seal and open, both results are an error exactly when the
-X25519 output is all zero or the shared AEAD has no value. The track C real side
+output is all zero. For single-shot seal and open on 32-byte keys, both results are an error exactly
+when the X25519 output is all zero or the shared AEAD has no value. On keys of another
+length, under `DhRejectsLen`, both results are an error. The track C real side
 runs on an abstract provider, so the provider premises stay assumptions.
 
 ### 6.4 The fork track
