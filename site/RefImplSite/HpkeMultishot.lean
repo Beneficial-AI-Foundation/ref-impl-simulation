@@ -115,8 +115,10 @@ the Lean translation, the methods return the new context.
 
 *Definition (`CtxRel`, `Ctx.Wf`).* `CtxRel c t` holds when the real context `c` and the
 reference context `t` have the same key, base nonce, sequence number and exporter secret. A
-context is well formed (`Ctx.Wf`) when the key has `Nk` bytes, the base nonce has 12 bytes,
-the sequence number is at most `2^64 - 1` and the exporter secret has 32 bytes.
+context is well formed for a suite (`Ctx.Wf`) when the key has `Nk` bytes, the base nonce
+has `Nn` bytes, the sequence number is at most `maxSeq` and the exporter secret has 32
+bytes. For the three AEADs with a key, `Nn` is 12 and `maxSeq` is `2^64 - 1`. For the
+export-only AEAD, `Nk` and `Nn` are 0 and `maxSeq` is 0.
 
 *Definition (simulation invariant).* Let `m` be an AEAD model and `a` a reference AEAD
 identifier. `SimInv m a c t` holds when
@@ -658,7 +660,9 @@ and `RngYields inst p rand` for the generator state `p` of `self`. Let `pkR`, `i
 
 Let hpke-rs run `Hpke::send_export` and the reference run `SendExport` on these inputs, with
 no PSK, no PSK identifier and no sender key, and with `rand` as the randomness of the
-reference. Then `rel` holds with `SendExportRel`: both programs return the same `enc` and
+reference. The Lean translation of `Hpke::send_export` returns the result and the updated
+`Hpke` value. Then `rel` holds with `fun r s => SendExportRel r.1 s`, which compares only the
+result: both programs return the same `enc` and
 the same exported bytes, or both return an error. Setup runs first and can fail for every
 `L`, for example when the X25519 output is all zero. Then both sides return an error.
 

@@ -21,11 +21,15 @@ These terms occur in the results below. `lean/HpkeSim/Provider.lean` and
   the plaintext. The AEAD premises apply only to lengths in `D`. No theorem fixes `D`.
 - `SetupSpec inst`: HKDF-SHA256 of the provider `inst` computes the shared model on the
   lengths of base mode, the key, nonce and digest lengths are those of RFC 9180
-  (`LengthsStd`), the generator constructor succeeds, and X25519 computes the shared model
-  on 32-byte keys, with an error exactly for the all-zero output.
+  (`LengthsStd`), and the generator constructor succeeds. For X25519, `dh` on two 32-byte
+  keys computes the shared model, with an error exactly for the all-zero output
+  (`DhIsShared`). `secret_to_public` on every 32-byte private key succeeds and computes the
+  shared model (`PkIsShared`).
 - `SealIsShared inst id m D` and `OpenIsShared inst id m D`: the AEAD `id` of the provider
-  computes the shared model `m` on keys of `Nk` bytes, 12-byte nonces and lengths in `D`,
-  and returns an error exactly when the model has no value. `ProviderSpec` is `SetupSpec`
+  computes the shared model `m` on keys of `stdNk id` bytes (the RFC 9180 key length of
+  `id`) and 12-byte nonces, and returns an error exactly when the model has no value. Seal
+  needs `D |aad| |pt|` and `|pt| + 16 ≤ Usize.max`. Open needs `D |aad| (|ct| - 16)`, where
+  the subtraction gives 0 when `|ct| < 16`. `ProviderSpec` is `SetupSpec`
   with both.
 - `RngYields inst p rand`: from the generator state `p`, the generator yields the 32 bytes
   `rand`.
@@ -39,7 +43,8 @@ The single-shot result has these conditions:
 - The keys have 32 bytes. `seal_base_refines_any_key` and `open_base_refines_any_key` drop
   this condition, with one more premise on the provider (limitation 5).
 - The inputs of the two sides have the same bytes.
-- The AEAD input lengths are in the domain `D` of the provider.
+- For seal, `D |aad| |pt|`. For open, `D |aad| (|ct| - 16)`, where the subtraction gives 0
+  when `|ct| < 16`.
 - `|info| ≤ maxInfoLen` and `200 + |info| ≤ Usize.max`. For seal, also
   `|pt| + 16 ≤ Usize.max`.
 - The reference gets the 32 bytes of the real generator as its randomness.
@@ -91,15 +96,19 @@ the same form, with `enc`, `skR` and `ct` in place of `pkR`, `pt` and `rand`, an
 the two other results.
 
 Each layer below the API, from the setup down to the labeled KDF, has its own refinement
-theorem ([appendix section 6](appendix.md#6-proof-structure)). Each relational theorem from
-the labeled KDF up is a corollary of two halves, one per side, against a pure Lean form of
-hpke-spec in `Sim.RefPure`. A real half states that the hpke-rs function returns the value
-of a function `f` of `Sim.RefPure`. A reference half states the same for the hpke-spec
-function and the same `f`. `rel_of_specs`, or `spec_mono` for the labeled KDF, joins them.
-So a relational theorem does not need a relational theorem about the functions that its
-programs call. For example, no theorem relates `GenerateKeyPair` to `dh_kem::encaps`, which takes its randomness from
-`Hpke::random` one level higher. Each side has its own lemma that it computes
-`deriveKeyPair` of `Sim.RefPure`, and the KEM halves use these lemmas. Four lemmas show that
+theorem ([appendix section 6](appendix.md#6-proof-structure)). Most relational theorems are
+corollaries of two halves, one per side. A real half states that the hpke-rs function
+returns the value of a pure Lean function `f`. A reference half states the same for the
+hpke-spec function and the same `f`. From the key schedule up, `f` is a function of
+`Sim.RefPure`, a pure Lean form of hpke-spec. For the labeled KDF, `f` is the shared model
+`Shared.extract` or `Shared.expand`. `rel_of_specs`, or `spec_mono` for the labeled KDF,
+joins the halves. The any-key theorems use no halves: they apply the single-shot theorems
+to 32-byte keys. So a relational theorem does not need a relational theorem about the
+functions that its programs call. For example, no theorem relates `GenerateKeyPair` to
+`derive_key_pair`. The reference `GenerateKeyPair` takes the randomness as an argument, and
+hpke-rs draws it in `Hpke::random` and then calls `derive_key_pair`. Each side has its own
+lemma that it computes `deriveKeyPair` of `Sim.RefPure`, and the KEM halves use these
+lemmas. Four lemmas show that
 seal and open with the export-only AEAD return an error on both sides. Two more theorems
 cover keys of every length. The 7 witness theorems of `lean/HpkeSim/Witness/Proofs.lean`
 show that the premises can hold together. [Appendix section 4](appendix.md#4-statements)

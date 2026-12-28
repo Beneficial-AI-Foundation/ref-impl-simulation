@@ -168,9 +168,10 @@ Premises on the provider. `HpkeSim/Kdf/Defs.lean`, `HpkeSim/KeySchedule/Defs.lea
 4. `PkIsShared inst`: `secret_to_public` of X25519 on a 32-byte key returns the scalar
    multiplication of the base point.
 5. `SealIsShared inst a m D` and `OpenIsShared inst a m D`: the AEAD `a` of the provider
-   returns the shared `aeadSeal m` and `aeadOpen m`, for a key of length `Nk`, a 12-byte
-   nonce and lengths in the AEAD domain `D`. Seal also needs `|pt| + 16 ≤ Usize.max`.
-   It returns an error when the model has no value, and only then.
+   returns the shared `aeadSeal m` and `aeadOpen m`, for a key of `stdNk a` bytes (the RFC
+   9180 key length of `a`) and a 12-byte nonce. Seal needs `D |aad| |pt|` and
+   `|pt| + 16 ≤ Usize.max`. Open needs `D |aad| (|ct| - 16)`, where the subtraction gives 0
+   when `|ct| < 16`. The AEAD returns an error when the model has no value, and only then.
 6. `RngYields inst p rand`: `rand` has 32 bytes, and from the state `p`, the PRNG fills
    the zeroed 32-byte buffer of `Hpke::random` with `rand`.
 7. `DhRejectsLen inst`: `dh` of X25519 returns an error when a key does not have 32 bytes.
@@ -179,16 +180,20 @@ Premises on the provider. `HpkeSim/Kdf/Defs.lean`, `HpkeSim/KeySchedule/Defs.lea
    constructor succeeds, `DhIsShared` and `PkIsShared`. `ProviderSpec inst a m D` adds the
    two AEAD premises.
 
-Halves. Every relational theorem below is proved in three parts. A real half states that
-the hpke-rs function agrees with a function `f` of `Sim.RefPure`. A reference half states
-the same for the hpke-spec function and the same `f`. `rel_of_specs`
+Halves. Most relational theorems below are proved in three parts. A real half states that
+the hpke-rs function agrees with a pure Lean function `f`. A reference half states the same
+for the hpke-spec function and the same `f`. From the key schedule up, `f` is a function of
+`Sim.RefPure`. For the labeled KDF, `f` is the shared model `Shared.extract` or
+`Shared.expand`. `rel_of_specs`
 (`HpkeSim/Rel.lean`) turns two such one-sided triples and a pointwise implication into a
 relational triple. The labeled KDF theorems make this step with `spec_mono`. Each half is
 proved from the halves of the functions that its function calls on the same side, for
 example `real_derive_key_pair` and `ref_derive_key_pair`. So a relational theorem does not
 need a relational theorem about the functions that its programs call. Pairs such as
-`GenerateKeyPair` and `dh_kem::encaps`, which take their arguments in a different form, have
-no relational theorem, and no proof needs one.
+`GenerateKeyPair` and `derive_key_pair`, which take their arguments in a different form,
+have no relational theorem, and no proof needs one. The any-key theorems use no halves: they
+apply the single-shot theorems to 32-byte keys and show an error on both sides for other
+lengths.
 
 ### 4.2 Single-shot theorems
 

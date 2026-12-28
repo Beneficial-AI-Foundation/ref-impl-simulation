@@ -148,7 +148,7 @@ identifier, `m` an AEAD model and `D` an AEAD domain. The premises are:
    an error if and only if that value is all zero.
 6. `PkIsShared inst`: `secret_to_public` of X25519 on a 32-byte key returns the shared X25519
    multiple of the base point.
-7. `SealIsShared inst id m D`: for a key of `Nk` bytes, a 12-byte nonce, associated data
+7. `SealIsShared inst id m D`: for a key of `stdNk id` bytes, a 12-byte nonce, associated data
    `aad` and a plaintext `pt` with `D |aad| |pt|` and `|pt| + 16 ≤ Usize.max`, `aead_seal`
    of `inst` returns `Ok` with the bytes of `Shared.aeadSeal m` when the model has a value,
    and an error when it has none.
@@ -158,6 +158,8 @@ identifier, `m` an AEAD model and `D` an AEAD domain. The premises are:
    generator fills the zeroed 32-byte buffer of `Hpke::random` with `rand`.
 10. `DhRejectsLen inst`: `dh` of X25519 returns an error when a key does not have 32 bytes.
 
+`stdNk id` is the key length that RFC 9180 gives for the AEAD `id`: 16 bytes for
+AES-128-GCM, 32 bytes for AES-256-GCM and ChaCha20-Poly1305, and 0 for export-only.
 `SetupSpec inst` is the conjunction of items 1 to 6. `ProviderSpec inst id m D` is
 `SetupSpec inst` together with items 7 and 8.
 
@@ -171,7 +173,17 @@ identifier, `m` an AEAD model and `D` an AEAD domain. The premises are:
 {definition "Sim.RngYields"}
 
 {definition "Sim.ProviderSpec"}
+
+{definition "Sim.DhRejectsLen"}
 :::
+
+:::fold "stdNk in Lean"
+{definition "Sim.stdNk"}
+:::
+
+The section {ref "rfc9180-definitions"}[Definitions used by the results] of the chapter
+{ref "rfc9180"}[RFC 9180] shows the Lean source of `maxInfoLen`, `AeadRel`, `realAead` and
+`AeadDomain`.
 
 *Definition 5 (relational triple).* For Lean programs `m₁` and `m₂` and a relation `R`,
 `rel m₁ m₂ R` holds if `m₁` returns `ok x`, `m₂` returns `ok y`, and `R x y` holds. A panic,
@@ -182,7 +194,10 @@ conclusion is $`R_{out}`.
 {definition "Sim.rel"}
 
 *Definition 6 (output relations).* `SealRel r s` holds if both results are `Ok` with the
-same `enc` and the same ciphertext, or both results are errors. `OpenRel r s` holds if both
+same `enc` and the same ciphertext, or both results are errors. The Lean translation of
+`Hpke::seal` returns a pair: the HPKE result and the updated `Hpke` value. The seal theorem
+uses the relation `fun r s => SealRel r.1 s`, so it compares only the HPKE result and says
+nothing about the updated `Hpke` value. `OpenRel r s` holds if both
 results are `Ok` with the same plaintext, or both results are errors.
 
 :::fold "SealRel and OpenRel in Lean"
@@ -209,7 +224,8 @@ and `pt` be byte strings with
 * `|pt| + 16 ≤ Usize.max` and `D |aad| |pt|`.
 
 Let hpke-rs run `Hpke::seal` on these inputs, and let the reference run `HpkeSeal` on the
-same bytes with the randomness `rand`. Then `rel` holds with `SealRel`: both programs return,
+same bytes with the randomness `rand`. Then `rel` holds with `fun r s => SealRel r.1 s`:
+both programs return,
 and both return `Ok` with the same `enc` and the same ciphertext, or both return an error.
 
 *Theorem 2 (`open_base_refines`).* Assume `SetupSpec inst` and `OpenIsShared inst id m D`.
@@ -251,7 +267,7 @@ and `ref_open_export_only`, show that both sides return an error for it.
 _Figure 1. The call trees of `seal` in the two programs. A grey line goes from a function to
 a function that it calls. A green arrow pairs two functions and names the refinement theorem
 about them. A grey arrow pairs two calls that compute the same shared model. A function
-without an arrow has no relational theorem. The two `labeled_extract` calls of
+without an arrow has no relational theorem on this page. The two `labeled_extract` calls of
 `key_schedule_context` pass the salt `[0x00]` where the reference passes the empty salt._
 
 ![The call trees of open](figures/hpke-fig2-open-calltree.svg)
@@ -289,21 +305,26 @@ The table lists the refinement theorems of each layer, from the API down.
   * `labeled_extract_refines`, `labeled_extract_refines_zero_salt`, `labeled_expand_refines`
 :::
 
-*Why some functions have no arrow.* Some functions of one side have no partner on the other
-side. `Hpke::random`, `key_schedule_context` and `Context::seal` exist only in hpke-rs. Other
-pairs, for example `GenerateKeyPair` and `dh_kem::encaps`, or `DeriveKeyPair` and
-`derive_key_pair`, do the same work, but with other arguments and results. The reference
-`GenerateKeyPair` gets the randomness as an argument, and hpke-rs draws it in
-`Hpke::random` one level higher. The reference `DeriveKeyPair` returns `(sk, pk)`, and
-`derive_key_pair` returns `(pk, sk)`. A relational theorem for such a pair needs its own
-relation on inputs and results, and no theorem above it uses one.
+*Why some functions have no arrow.* In Figures 1 and 2, some functions of one side have no
+partner on the other side. `Hpke::random` and `key_schedule_context` exist only in hpke-rs.
+`Context::seal` has no partner in single-shot seal, because the reference calls
+`AeadSeal` directly from `HpkeSeal`. The subchapter
+{ref "hpke-multishot"}[Multi-shot contexts and secret export] relates `Context::seal` to
+`ContextS_Seal`. Other pairs derive a key pair in the same way, but with other arguments
+and results. The reference `GenerateKeyPair` gets the randomness as an argument, and
+hpke-rs draws it in `Hpke::random` and then calls `derive_key_pair`. The reference
+`DeriveKeyPair` returns `(sk, pk)`, and `derive_key_pair` returns `(pk, sk)`. A relational
+theorem for such a pair needs its own relation on inputs and results, and no theorem above
+it uses one.
 
 The proofs do not need these arrows, because no relational theorem is proved by pairing
 the steps of the two programs. Each relational theorem of the table is proved in three
 parts, as section 6 describes:
 
 1. A real half: a Lean theorem that the hpke-rs function returns the value of a pure Lean
-   function `f` of `Sim.RefPure`, or an error when `f` has no value.
+   function `f`, or an error when `f` has no value. Above the labeled KDF, `f` is a function
+   of `Sim.RefPure`. For the labeled KDF, `f` is the shared model `Shared.extract` or
+   `Shared.expand` itself.
 2. A reference half: the same statement for the hpke-spec function and the same `f`.
 3. `rel_of_specs`: if the real program returns a value with the property `P`, the reference
    program returns a value with the property `Q`, and `P x` and `Q y` imply `R x y`, then
@@ -312,7 +333,8 @@ parts, as section 6 describes:
 Each half is proved on its own side only. It uses the halves of the functions that its
 function calls on that side, for example `real_derive_key_pair` and `ref_derive_key_pair`,
 which state that each side computes `deriveKeyPair` of `Sim.RefPure`. The two sides meet only
-in `f`. So a function without an arrow is still proved: it has a one-sided theorem against
+in `f`. Theorem 3 does not use halves. Its proofs apply Theorem 1 or Theorem 2 when the keys
+have 32 bytes, and show an error on both sides otherwise. So a function without an arrow is still proved: it has a one-sided theorem against
 `Sim.RefPure`, and the relational theorem of the layer above uses it. `Sim.RefPure` does not
 enter the trusted base, because both halves are proved theorems.
 
@@ -381,9 +403,10 @@ hpke-rs groups the RFC steps into helper functions, maps errors after each primi
 and joins several slices in one `concat`. The reference follows the RFC step by step, with
 label functions and binary `concat`. So the proof cannot pair a real step with a reference
 step. Instead, each side is proved alone against `Sim.RefPure`, a pure Lean form of
-hpke-spec over the shared models. For each layer of the table of section 4, a reference half
-proves that hpke-spec computes a `Sim.RefPure` function, and a real half proves that hpke-rs
-computes the same function. `rel_of_specs`, or `spec_mono` for the labeled KDF theorems,
+hpke-spec over the shared models. For each layer of the table of section 4 above the
+labeled KDF, a reference half proves that hpke-spec computes a `Sim.RefPure` function, and a
+real half proves that hpke-rs computes the same function. For the labeled KDF, both halves
+state the shared model `Shared.extract` or `Shared.expand` directly. `rel_of_specs`, or `spec_mono` for the labeled KDF theorems,
 joins the two halves into the relational theorem. Section 4 explains why this needs no
 relational theorem for the functions below a layer.
 
