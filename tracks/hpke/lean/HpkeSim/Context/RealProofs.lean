@@ -6,7 +6,7 @@ Authors: Beneficial AI Foundation
 
 module
 
-public import HpkeSim.SealOpen.Proofs
+public import HpkeSim.SealOpen.Lemmas
 public import HpkeSim.Context.SpecLemmas
 
 /-!

@@ -740,6 +740,7 @@ HKDF-SHA256) and HKDF-SHA256.
 | `HpkeSim/Setup/Defs.lean` | `SetupSRel`, `SetupRRel` | 5.1.1 |
 | `HpkeSim/Setup/Proofs.lean` | setup halves, `setup_sender_refines`, `setup_receiver_refines` | 5.1.1 |
 | `HpkeSim/SealOpen/Defs.lean` | `SealRel`, `OpenRel` | 6.1 |
+| `HpkeSim/SealOpen/Lemmas.lean` | lemmas on `sealBase`, `openBase` and the setup, the reference AEAD calls, the real context calls at sequence number 0 | 5.2, 6.1 |
 | `HpkeSim/SealOpen/Proofs.lean` | seal and open halves, `seal_base_refines`, `open_base_refines`, export-only lemmas | 5.2, 6.1 |
 | `HpkeSim/Context/SpecLemmas.lean` | lemmas about `ctxStep`, `ctxRun` and `computeNonce`: the counter limit, nonce injectivity | 5.2 |
 | `HpkeSim/Context/Defs.lean` | `SimInv`, `StepRel`, the run drivers `realRun` and `refRun`, `RunRel`, `RunsAgree` | 5.2 |
