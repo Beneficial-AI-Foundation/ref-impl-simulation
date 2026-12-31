@@ -35,8 +35,11 @@ all-zero checks in `DH`, a length check in `DeserializePublicKey` and in `AeadOp
 panic on a missing PSK. Its single-shot `HpkeSeal` and `HpkeOpen` call `ContextS_Seal` and
 `ContextR_Open`, as the template of RFC 9180 section 6.1 does. The original called
 `AeadSeal` and `AeadOpen` with the base nonce. The results are the same, because a new
-context has sequence number 0, and the fork test `single_shot_context.rs` compares the two
-for every mode and every AEAD. It is under the Apache License 2.0. The original has no license.
+context has sequence number 0. The fork test `single_shot_context.rs` compares the two for
+every mode and every AEAD. The crypto library of the reference implements only AES-128-GCM
+and ChaCha20-Poly1305, so the test expects `CryptoError` for AES-256-GCM and
+`UnsupportedAlgorithm` for export-only. It shows a round trip only for the other two AEADs.
+The fork is under the Apache License 2.0. The original has no license.
 This repository does not include either. `make-ref-shim.sh` builds the work tree
 `ref-shim/` from a clone of the fork and `patches/hpke-spec.patch`. Because the fork's
 counter is a `U64`, `CtxRel` and `KsRel` in `HpkeSim/KeySchedule/Defs.lean` use `U64` as well.
@@ -324,9 +327,9 @@ plaintext or ciphertext.
 
 The seal and open theorems (`lean/HpkeSim/SealOpen/Proofs.lean`) have the same form, against
 `sealBase m pkR info aad pt rand` and `openBase m enc skR info aad ct` of `Sim.RefPure`.
-These run `setupBaseS` or `setupBaseR` for the AEAD `.seal m`, then `ctxSeal` or `ctxOpen`
-at sequence number 0, which call `aeadSeal m` or `aeadOpen m` with the key and the base
-nonce of the context. `m` is one of the three AEADs of `Shared.Aead`.
+These run `setupBaseS` or `setupBaseR` for the AEAD `.seal m`, then one `ctxSeal` or
+`ctxOpen` on the new context (`sealBase_ctx`, `openBase_ctx`). `m` is one of the three AEADs
+of `Shared.Aead`.
 
 1. `ref_seal_base_spec`: for `refAead a = .seal m`, a 32-byte `pkR`,
    `19 + |rand| ≤ Usize.max`, `200 + |info| ≤ Usize.max` and `|pt| + 16 ≤ Usize.max`,
@@ -346,8 +349,12 @@ nonce of the context. `m` is one of the three AEADs of `Shared.Aead`.
    `OpenIsShared` and `D |aad| (|ct| - 16)`, `Hpke::open` with no PSK, no PSK identifier and no sender key
    agrees with `openBase m enc skR info aad ct`.
 
-`seal_base_refines` and `open_base_refines` follow from them with `rel_of_specs`, for
-`AeadRel a self.aead_id`. The inputs have equal bytes, and the reference randomness is the
+`seal_base_refines` and `open_base_refines` do not join these halves. They follow the two
+programs instead, for `AeadRel a self.aead_id`. `setup_sender_sim` or `setup_receiver_sim`
+(`lean/HpkeSim/Context/Proofs.lean`) relates the two setups and, on success, gives contexts
+with `SimInv m a c t` and the AEAD of `self`. Then `context_seal_refines` or
+`context_open_refines` relates the two context calls, and `rel_bind` joins the two
+theorems. The inputs have equal bytes, and the reference randomness is the
 `rand` of the real generator. `SealRel` states that both sides return `Ok` with equal `enc`
 and ciphertext bytes, or both sides return an error. `OpenRel` states the same for the
 plaintext. Both sides return an error exactly when the X25519 output is all zero or the
@@ -744,13 +751,13 @@ HKDF-SHA256) and HKDF-SHA256.
 | `HpkeSim/Setup/Defs.lean` | `SetupSRel`, `SetupRRel` | 5.1.1 |
 | `HpkeSim/Setup/Proofs.lean` | setup halves, `setup_sender_refines`, `setup_receiver_refines` | 5.1.1 |
 | `HpkeSim/SealOpen/Defs.lean` | `SealRel`, `OpenRel` | 6.1 |
-| `HpkeSim/SealOpen/Lemmas.lean` | lemmas on `sealBase`, `openBase` and the setup, the reference AEAD calls, the real context calls at sequence number 0 | 5.2, 6.1 |
+| `HpkeSim/SealOpen/Lemmas.lean` | lemmas on `sealBase`, `openBase` and the setup, the reference AEAD calls, the real AEAD identifier | 5.2, 6.1 |
 | `HpkeSim/SealOpen/Proofs.lean` | seal and open halves, `seal_base_refines`, `open_base_refines`, export-only lemmas | 5.2, 6.1 |
 | `HpkeSim/Context/SpecLemmas.lean` | lemmas about `ctxStep`, `ctxRun` and `computeNonce`: the counter limit, nonce injectivity | 5.2 |
 | `HpkeSim/Context/Defs.lean` | `SimInv`, `StepRel`, the run drivers `realRun` and `refRun`, `RunRel`, `RunsAgree` | 5.2 |
 | `HpkeSim/Context/RefProofs.lean` | reference `ComputeNonce`, `IncrementSeq`, `ContextS_Seal` and `ContextR_Open` | 5.2 |
 | `HpkeSim/Context/RealProofs.lean` | real `compute_nonce`, `increment_seq`, `Context::seal` and `Context::open` | 5.2 |
-| `HpkeSim/Context/Proofs.lean` | step and run theorems, setup followed by a run | 5.2 |
+| `HpkeSim/Context/Proofs.lean` | step and run theorems, setup into `SimInv`, setup followed by a run | 5.2 |
 | `HpkeSim/Export/Defs.lean` | `sendExportBase`, `receiveExportBase`, `ExportRel`, `SendExportRel` | 5.3, 6.2 |
 | `HpkeSim/Export/Proofs.lean` | export halves and relational theorems, `Sim.Witness.exportSpec` | 5.3, 6.2 |
 | `HpkeSim/Witness/Defs.lean` | witness provider `instR` and its inputs | |
@@ -810,24 +817,20 @@ of section 5. The reference passes an empty PSK and PSK identifier from
 and `Sim.RefPure.setupBaseR` compute what hpke-spec computes.
 
 The seal and open halves (`lean/HpkeSim/SealOpen/Proofs.lean`) join the setup half of each side
-with one context call at sequence number 0. The reference half uses the reference context
-halves of `lean/HpkeSim/Context/RefProofs.lean`, which hold at every sequence number. The
-lemmas that both files use are in `lean/HpkeSim/SealOpen/Lemmas.lean`. The halves need no
-further model or axiom. Beyond the setup premises, they take
-the AEAD premise of its direction (`SealIsShared` or `OpenIsShared`), the domain hypothesis on `D` and, for seal, the bound
-`|pt| + 16 ≤ Usize.max`. Four steps are new. First,
-`sealBase_ctx` and `openBase_ctx` write the spec as a setup followed by one context step, for
-the reference half. `sealBase_eq` and `openBase_eq` rewrite it at sequence number 0, for the
-real half: `computeNonce_zero` gives the base nonce, and `seq < maxSeq` holds at 0. Second, the real `compute_nonce` at
-sequence number 0 xors the base nonce with the zero bytes of `to_be_bytes 0`, extended to
-the nonce length. `xor_zero` proves that this gives the base nonce
-(`real_compute_nonce_zero`). Third, the real `increment_seq` at 0 compares with
-`2^96 - 1` and adds 1 without overflow (`real_increment_seq_zero`). Fourth, the reference
-`AeadOpen` returns `OpenError` for a ciphertext shorter than 16 bytes. The shared
-`aeadOpen` has no value there, because its result type asks for a plaintext `p` with
-`|p| + 16 = |ct|` (`aeadOpen_short`). The real side passes the short ciphertext to the provider,
-and `OpenIsShared` gives an error. So both sides return an error. The export-only lemmas
-follow the setup halves: the real `Context::seal` and `Context::open` return
+with the context half of the same side: `ref_context_s_seal_spec` or `ref_context_r_open_spec`
+of `lean/HpkeSim/Context/RefProofs.lean`, and `real_context_seal_spec` or
+`real_context_open_spec` of `lean/HpkeSim/Context/RealProofs.lean`. These hold at every
+sequence number, so no lemma about sequence number 0 is needed. The context premise `CtxLen`
+comes from `setupBaseS_wf` or `setupBaseR_wf`. The lemmas that both files use are in
+`lean/HpkeSim/SealOpen/Lemmas.lean`. The halves need no further model or axiom. Beyond the
+setup premises, they take the AEAD premise of its direction (`SealIsShared` or
+`OpenIsShared`), the domain hypothesis on `D` and, for seal, the bound
+`|pt| + 16 ≤ Usize.max`. `sealBase_ctx` and `openBase_ctx` write the spec as a setup followed
+by one context step. The reference `AeadOpen` returns `OpenError` for a ciphertext shorter
+than 16 bytes. The shared `aeadOpen` has no value there, because its result type asks for a
+plaintext `p` with `|p| + 16 = |ct|` (`aeadOpen_short`). The real side passes the short
+ciphertext to the provider, and `OpenIsShared` gives an error. So both sides return an error.
+The export-only lemmas follow the setup halves: the real `Context::seal` and `Context::open` return
 `InvalidConfig`, and the reference `ContextS_Seal` and `ContextR_Open` return an error
 (`ref_context_s_seal_export_only`, `ref_context_r_open_export_only`). The
 reference half proves that `Sim.RefPure.sealBase` and `Sim.RefPure.openBase` compute what

@@ -267,7 +267,8 @@ and `ref_open_export_only`, show that both sides return an error for it.
 _Figure 1. The call trees of `seal` in the two programs. A grey line goes from a function to
 a function that it calls. A green arrow pairs two functions and names the refinement theorem
 about them. A grey arrow pairs two calls that compute the same shared model. A function
-without an arrow has no relational theorem on this page. The two `labeled_extract` calls of
+without an arrow has no relational theorem. The subchapter on contexts proves
+`context_seal_refines`. The two `labeled_extract` calls of
 `key_schedule_context` pass the salt `[0x00]` where the reference passes the empty salt._
 
 ![The call trees of open](figures/hpke-fig2-open-calltree.svg)
@@ -287,6 +288,10 @@ The table lists the refinement theorems of each layer, from the API down.
   * `HpkeSeal`, `HpkeOpen`
   * `Hpke::seal`, `Hpke::open`
   * `seal_base_refines`, `open_base_refines`
+* * Context step
+  * `ContextS_Seal`, `ContextR_Open`
+  * `Context::seal`, `Context::open`
+  * `context_seal_refines`, `context_open_refines`
 * * Setup
   * `SetupBaseS`, `SetupBaseR`
   * `Hpke::setup_sender`, `Hpke::setup_receiver`
@@ -307,18 +312,15 @@ The table lists the refinement theorems of each layer, from the API down.
 
 *Why some functions have no arrow.* In Figures 1 and 2, some functions of one side have no
 partner on the other side. `Hpke::random` and `key_schedule_context` exist only in hpke-rs.
-`Context::seal` has no partner in single-shot seal, because the reference calls
-`AeadSeal` directly from `HpkeSeal`. The subchapter
-{ref "hpke-multishot"}[Multi-shot contexts and secret export] relates `Context::seal` to
-`ContextS_Seal`. Other pairs derive a key pair in the same way, but with other arguments
+Other pairs derive a key pair in the same way, but with other arguments
 and results. The reference `GenerateKeyPair` gets the randomness as an argument, and
 hpke-rs draws it in `Hpke::random` and then calls `derive_key_pair`. The reference
 `DeriveKeyPair` returns `(sk, pk)`, and `derive_key_pair` returns `(pk, sk)`. A relational
 theorem for such a pair needs its own relation on inputs and results, and no theorem above
 it uses one.
 
-The proofs do not need these arrows, because no relational theorem is proved by pairing
-the steps of the two programs. Each relational theorem of the table is proved in three
+The proofs do not need these arrows, because no relational theorem from the setup down is
+proved by pairing the steps of the two programs. Each of these theorems is proved in three
 parts, as section 6 describes:
 
 1. A real half: a Lean theorem that the hpke-rs function returns the value of a pure Lean
@@ -337,6 +339,16 @@ in `f`. So a function without an arrow is still proved: it has a one-sided theor
 relational theorem of the layer above uses it. Most of these theorems are against
 `Sim.RefPure`. `real_random` is an exception: it states that `Hpke::random` returns the bytes
 `rand` of the premise `RngYields`.
+
+Theorems 1 and 2 pair two steps. Both programs run single-shot seal as RFC 9180 section 6.1
+says: a setup, then one context call on the new context, and the context is then dropped.
+`setup_sender_sim` relates the two setups. On success, it also gives contexts that satisfy
+`SimInv`, the context invariant of the subchapter
+{ref "hpke-multishot"}[Multi-shot contexts and secret export]. Then `context_seal_refines`
+relates the two context calls. The lockstep rule `rel_bind` joins the two theorems. Open is
+the same with `setup_receiver_sim` and `context_open_refines`. The one-sided halves
+`real_seal_base_spec` and `ref_seal_base_spec` have the same shape on their own side: the
+setup half, then the context half.
 
 Theorem 3 is proved by cases. When the keys have 32 bytes, its proofs apply Theorem 1 or
 Theorem 2. Otherwise, `rel_of_specs` joins two one-sided lemmas, `real_seal_bad` and
@@ -406,14 +418,15 @@ length to this provider with AES-256-GCM. The witness is a model, not a provider
 
 hpke-rs groups the RFC steps into helper functions, maps errors after each primitive call
 and joins several slices in one `concat`. The reference follows the RFC step by step, with
-label functions and binary `concat`. So the proof cannot pair a real step with a reference
-step. Instead, each side is proved alone against `Sim.RefPure`, a pure Lean form of
+label functions and binary `concat`. So from the setup down, the proof cannot pair a real
+step with a reference step. Instead, each side is proved alone against `Sim.RefPure`, a pure Lean form of
 hpke-spec over the shared models. For each layer of the table of section 4 above the
 labeled KDF, a reference half proves that hpke-spec computes a `Sim.RefPure` function, and a
 real half proves that hpke-rs computes the same function. For the labeled KDF, both halves
 state the shared model `Shared.extract` or `Shared.expand` directly. `rel_of_specs`, or `spec_mono` for the labeled KDF theorems,
 joins the two halves into the relational theorem. Section 4 explains why this needs no
-relational theorem for the functions below a layer.
+relational theorem for the functions below a layer. The single-shot theorems instead join
+the relational setup and context theorems with `rel_bind` (section 4).
 
 The relational theorems do not trust `Sim.RefPure`, because the reference half proves that
 hpke-spec computes it. The statements of the single-shot theorems and of the export theorems
@@ -434,8 +447,9 @@ Five differences of representation need a lemma or a relation:
 
 The KEM halves add the all-zero check, which the reference makes with a loop and hpke-rs
 leaves to the provider, and the randomness of `Hpke::random`. The seal and open halves add
-the first context step of hpke-rs: at sequence number 0 the nonce is the base nonce, and the
-increment succeeds. The reference computes no nonce in single-shot mode. Each half needs a
+two lemmas, `sealBase_ctx` and `openBase_ctx`, which write the spec as a setup followed by
+one context step. Each half binds the setup half and the context half of its side, and the
+context halves hold at every sequence number. Each half needs a
 closed form of each small function of its side, written by hand. Lean checks these lemmas
 like every other theorem, so they add work, not trust.
 

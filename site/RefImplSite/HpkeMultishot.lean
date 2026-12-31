@@ -41,8 +41,8 @@ translated code. The trusted base is the one of the chapter {ref "hpke"}[HPKE], 
 :::
 
 This page continues the subchapter {ref "rfc9180"}[RFC 9180 and the Lean proofs]. That page
-covers single-shot `seal` and `open`. In hpke-rs they run one context call at sequence number
-0. The reference calls the AEAD directly with the base nonce. This
+covers single-shot `seal` and `open`. Both programs run them as a setup followed by one
+context call, and the single-shot theorems apply the context step theorems of this page. This
 page covers the context API of [RFC 9180](https://www.rfc-editor.org/rfc/rfc9180): seal and
 open at every sequence number (section 5.2), and secret export (sections 5.3 and 6.2). The
 cards have the same five columns, and a script checks each quote against the RFC text.
@@ -477,6 +477,11 @@ return the same `enc`.
 {statement "Sim.setup_sender_run_refines"}
 
 {statement "Sim.setup_receiver_run_refines"}
+
+Both theorems follow from `setup_sender_sim` and `setup_receiver_sim`. These lemmas state
+that the two setups both return an error, or both return contexts `c` and `t` with
+`SimInv m a c t` and the AEAD identifier of `self`. The single-shot theorems of the chapter
+{ref "hpke"}[HPKE] use the same two lemmas.
 
 {definition "Sim.RunsAgree"}
 ::::

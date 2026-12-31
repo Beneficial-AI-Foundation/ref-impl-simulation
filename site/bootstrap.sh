@@ -53,7 +53,9 @@ echo "primecert: $PRIMECERT_REV"
 HPKE_SPEC=../../../tracks/hpke/hpke-spec
 [ -d "$HPKE_SPEC/.git" ] || git clone -q "$HPKE_SPEC_URL" "$HPKE_SPEC"
 if [ "$(git -C "$HPKE_SPEC" rev-parse HEAD)" != "$HPKE_SPEC_REV" ]; then
-  git -C "$HPKE_SPEC" fetch -q origin
+  # An older clone can have cryspen/hpke-spec as origin. Fetch the commit from the fork.
+  git -C "$HPKE_SPEC" cat-file -e "$HPKE_SPEC_REV^{commit}" 2>/dev/null ||
+    git -C "$HPKE_SPEC" fetch -q "$HPKE_SPEC_URL" "$HPKE_SPEC_REV"
   git -C "$HPKE_SPEC" checkout -q "$HPKE_SPEC_REV"
 fi
 echo "hpke-spec: $HPKE_SPEC_REV"

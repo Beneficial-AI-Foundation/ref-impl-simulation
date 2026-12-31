@@ -27,7 +27,8 @@
       x/10/3/{LabeledExtract, 2 times},
       v/11/3/LabeledExtract,
       y/12/3/{LabeledExpand, 3 times},
-      s/14/1/AeadSeal} {
+      t/13/1/ContextS\_Seal,
+      s/14/2/AeadSeal} {
     \node[rn] (l\k) at (\d*\ind, -\r*\row) {\t};
   }
   % hpke-rs.
@@ -50,13 +51,14 @@
     \node[dn] (r\k) at (\rx+\d*\ind, -\r*\row) {\t};
   }
   % Calls: from the parent down its left side, then to the child.
-  \foreach \p/\c in {a/b, b/c, c/q, q/p, c/d, c/e, b/k, k/x, k/v, k/y, a/s}
+  \foreach \p/\c in {a/b, b/c, c/q, q/p, c/d, c/e, b/k, k/x, k/v, k/y, a/t, t/s}
     \draw[call] ($(l\p.south west)+(0.2,0)$) |- (l\c.west);
   \foreach \p/\c in {a/b, b/c, c/r, c/m, m/p, m/d, m/e, b/k, k/w, w/x, k/v, k/y, a/t, t/s}
     \draw[call] ($(r\p.south west)+(0.2,0)$) |- (r\c.west);
   % Refinement theorems.
   \foreach \k/\t in {
       a/seal\_base\_refines,
+      t/context\_seal\_refines,
       b/setup\_sender\_refines,
       c/encap\_refines,
       k/key\_schedule\_base\_refines,

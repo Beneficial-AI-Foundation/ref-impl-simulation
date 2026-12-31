@@ -102,7 +102,10 @@ returns the value of a pure Lean function `f`. A reference half states the same 
 hpke-spec function and the same `f`. From the key schedule up, `f` is a function of
 `Sim.RefPure`, a pure Lean form of hpke-spec. For the labeled KDF, `f` is the shared model
 `Shared.extract` or `Shared.expand`. `rel_of_specs`, or `spec_mono` for the labeled KDF,
-joins the halves. The any-key theorems apply the single-shot theorems to 32-byte keys. For
+joins the halves. The single-shot theorems follow RFC 9180 section 6.1 instead: the
+relational setup gives contexts with the context invariant `SimInv`, and the context step
+theorem relates the one context call. `rel_bind` joins the two. The any-key theorems apply
+the single-shot theorems to 32-byte keys. For
 other key lengths, `rel_of_specs` joins two one-sided lemmas that state an error on each
 side. `real_random` states that `Hpke::random` returns the bytes of the premise `RngYields`,
 not a value of `Sim.RefPure`. So a relational theorem does not need a relational theorem about the
@@ -319,9 +322,10 @@ provider or fixes its AEAD domain `D`
    `L > 65535` in `LabeledExpand`, where the reference rejects `L > 255 * Nh`. The export
    theorems cover the gap with the premise `ExportSpec`.
 2. hpke-rs groups the RFC steps into helper functions, and the reference follows the RFC
-   step by step. So the proof cannot pair a real step with a reference step. Each side is
-   proved alone against a pure Lean form of the reference, `Sim.RefPure`, and the two
-   halves give the relational theorem. Each half needs a lemma that states the result of
+   step by step. So from the setup down, the proof cannot pair a real step with a reference
+   step. Each side is proved alone against a pure Lean form of the reference, `Sim.RefPure`,
+   and the two halves give the relational theorem. Only the single-shot theorems pair two
+   steps: the setup and the one context call, which have relational theorems of their own. Each half needs a lemma that states the result of
    each small function, for example the bytes of a label. These lemmas are written by hand,
    because no tactic finds them yet. Lean checks them like every other theorem, so they add
    work, not trust.
