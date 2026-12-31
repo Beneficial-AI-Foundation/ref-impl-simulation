@@ -8,7 +8,7 @@ module
 
 public import HpkeSim.SealOpen.Lemmas
 public import HpkeSim.Context.RefProofs
-public import HpkeSim.Context.RealProofs
+public import HpkeSim.Context.Proofs
 
 /-!
 # Seal and open: proofs
@@ -17,7 +17,9 @@ Single-shot seal and open in base mode of hpke-rs and hpke-spec against `Sim.Ref
 and `Sim.RefPure.openBase`, with one unary theorem per side. Each unary theorem joins the setup
 theorem of the same side and the context theorem of the same side for one seal or one open on
 the new context. No proof uses a fact about sequence number 0. The relational theorems
-`seal_base_refines` and `open_base_refines` follow through `rel_of_specs`. For the export-only
+`seal_base_refines` and `open_base_refines` have the same shape: the relational setup theorem
+`setup_sender_sim` or `setup_receiver_sim` gives contexts with `SimInv`, and then
+`context_seal_refines` or `context_open_refines` gives one relational step. For the export-only
 AEAD, each side returns an error.
 -/
 
@@ -373,7 +375,7 @@ theorem real_open_export_only {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.Hpk
     rw [ho] at hr; obtain ⟨c, rfl, -, -, -, -, h3⟩ := hr
     simp [real_context_open_export inst c (h3.trans hx), core.result.Result.Insts.CoreOpsTry.branch]
 
-/-! ### The relational seal and open theorems, as corollaries -/
+/-! ### The relational seal and open theorems: setup, then one step -/
 
 /-- Single-shot seal in base mode: hpke-rs `seal` refines hpke-spec `HpkeSeal`.
 
@@ -406,26 +408,25 @@ theorem seal_base_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCry
       (Ref.HpkeSeal (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) rpkR rinfo raad rpt
         none none none rrand)
       (fun r s => SealRel r.1 s) := by
-  have hrpk : rpkR.b.val.length = 32 := by rw [h1, hpkR]
-  have hrand : 19 + rrand.b.val.length ≤ Usize.max := by rw [h5, hR.1]; scalar_tac
-  apply rel_of_specs
-    (real_seal_base_spec inst self hm hkem hkdf m hma D hS hseal rand hR pkR info aad pt hpkR hinfo
-      hinfo' hpt hD)
-    (ref_seal_base_spec m a (by rw [← ha.realAead, hma]) rpkR rinfo raad rpt rrand hrpk hrand
-      (by rw [h2]; exact hinfo) (by rw [h4]; exact hpt))
-  intro r s hr hs
-  have hk : (⟨rpkR.b.val, hrpk⟩ : Shared.B32) = ⟨pkR.value.val, hpkR⟩ := Subtype.ext h1
-  rw [hk, h2, h3, h4, h5] at hs
-  unfold SealRel
-  cases ho : sealBase m ⟨pkR.value.val, hpkR⟩ info.val aad.val pt.val rand with
-  | none =>
-    rw [ho] at hr hs
-    obtain ⟨e, he⟩ := hr; obtain ⟨e', he'⟩ := hs
-    exact Or.inr ⟨⟨e, he⟩, ⟨e', he'⟩⟩
-  | some v =>
-    rw [ho] at hr hs
-    obtain ⟨x, hx, hx1, hx2⟩ := hr; obtain ⟨y, hy, hy1, hy2⟩ := hs
-    exact Or.inl ⟨x, y, hx, hy, hx1.trans hy1.symm, hx2.trans hy2.symm⟩
+  unfold Real.Hpke.seal Ref.HpkeSeal
+  apply rel_bind (setup_sender_sim inst self hm hkem hkdf m hma hS rand hR a ha pkR info rpkR
+    rinfo rrand h1 h2 h5 hpkR hinfo hinfo')
+  rintro ⟨r, self1⟩ s (⟨⟨e, he⟩, ⟨e', rfl⟩⟩ | ⟨enc, c, renc, t, hx, rfl, henc, hsim, hxa⟩)
+  · dsimp only at he; subst he
+    simp [rel, SealRel, core.result.Result.Insts.CoreOpsTry.branch,
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual]
+  · dsimp only at hx; subst hx
+    change rel (Std.bind (ok (core.ops.control_flow.ControlFlow.Continue (enc, c))) _) _ _
+    simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
+    apply rel_bind (context_seal_refines inst hS.lengths m D a c t hsim
+      (by rw [hxa]; exact hseal) aad pt raad rpt h3 h4 hD hpt)
+    rintro ⟨r1, c1⟩ s1 (⟨v, ⟨q1, q2⟩, hv, rfl, hvq, -⟩ | ⟨⟨e, he⟩, ⟨e', rfl⟩, -⟩)
+    · dsimp only at hv; subst hv
+      simp [rel, SealRel, core.result.Result.Insts.CoreOpsTry.branch, henc, hvq]
+      exact ⟨_, rfl, rfl, rfl⟩
+    · dsimp only at he; subst he
+      simp [rel, SealRel, core.result.Result.Insts.CoreOpsTry.branch,
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual]
 
 /-- Single-shot open in base mode: hpke-rs `open` refines hpke-spec `HpkeOpen`.
 
@@ -457,26 +458,20 @@ theorem open_base_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCry
       (Ref.HpkeOpen (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) (renc, rct) rskR
         rinfo raad none none none)
       OpenRel := by
-  have hrenc : renc.b.val.length = 32 := by rw [h1, henc]
-  have hrsk : rskR.b.val.length = 32 := by rw [h3, hsk]
-  apply rel_of_specs
-    (real_open_base_spec inst self hm hkem hkdf m hma D hS hopen enc skR info aad ct henc hsk hinfo
-      hinfo' hD)
-    (ref_open_base_spec m a (by rw [← ha.realAead, hma]) renc rct rskR rinfo raad hrenc hrsk
-      (by rw [h4]; exact hinfo))
-  intro r s hr hs
-  have he : (⟨renc.b.val, hrenc⟩ : Shared.B32) = ⟨enc.val, henc⟩ := Subtype.ext h1
-  have hk : (⟨rskR.b.val, hrsk⟩ : Shared.B32) = ⟨skR.value.val, hsk⟩ := Subtype.ext h3
-  rw [he, hk, h2, h4, h5] at hs
-  unfold OpenRel
-  cases ho : openBase m ⟨enc.val, henc⟩ ⟨skR.value.val, hsk⟩ info.val aad.val ct.val with
-  | none =>
-    rw [ho] at hr hs
-    obtain ⟨e, he⟩ := hr; obtain ⟨e', he'⟩ := hs
-    exact Or.inr ⟨⟨e, he⟩, ⟨e', he'⟩⟩
-  | some v =>
-    rw [ho] at hr hs
-    obtain ⟨x, hx, hx1⟩ := hr; obtain ⟨y, hy, hy1⟩ := hs
-    exact Or.inl ⟨x, y, hx, hy, hx1.trans hy1.symm⟩
+  unfold Real.Hpke.open Ref.HpkeOpen
+  apply rel_bind (setup_receiver_sim inst self hm hkem hkdf m hma hS a ha enc skR info renc rskR
+    rinfo h1 h3 h4 henc hsk hinfo hinfo')
+  rintro r s (⟨⟨e, rfl⟩, ⟨e', rfl⟩⟩ | ⟨c, t, rfl, rfl, hsim, hxa⟩)
+  · simp [rel, OpenRel, core.result.Result.Insts.CoreOpsTry.branch,
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual]
+  · simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
+    apply rel_bind (context_open_refines inst hS.lengths m D a c t hsim
+      (by rw [hxa]; exact hopen) aad ct raad rct h5 h2 hD)
+    rintro ⟨r1, c1⟩ s1 (⟨v, ⟨q1, q2⟩, hv, rfl, hvq, -⟩ | ⟨⟨e, he⟩, ⟨e', rfl⟩, -⟩)
+    · dsimp only at hv; subst hv
+      simp [rel, OpenRel, core.result.Result.Insts.CoreOpsTry.branch, hvq]
+    · dsimp only at he; subst he
+      simp [rel, OpenRel, core.result.Result.Insts.CoreOpsTry.branch,
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual]
 
 end Sim
