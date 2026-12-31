@@ -78,6 +78,32 @@ theorem openBase_eq (m : Shared.Aead) (enc skR : Shared.B32) (info aad ct : List
       ctxOpen_zero _ _ (keyScheduleBase_wf _ _ _).2]
     cases Shared.aeadOpen m _ _ aad ct <;> rfl
 
+/-- `sealBase m pkR info aad pt ikmE` is the sender setup `setupBaseS (.seal m) pkR info ikmE`
+followed by one context seal `ctxSeal m` on the new context. The result pairs `enc` with the
+ciphertext, and the context after the seal is dropped. -/
+theorem sealBase_ctx (m : Shared.Aead) (pkR : Shared.B32) (info aad pt ikmE : List U8) :
+    sealBase m pkR info aad pt ikmE = (setupBaseS (.seal m) pkR info ikmE).bind fun p =>
+      (ctxSeal m p.2 aad pt).map fun q => (p.1, q.1) := by
+  simp only [sealBase, setupBaseS]
+  cases encap pkR ikmE with
+  | none => rfl
+  | some p =>
+    simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def]
+    cases ctxSeal m _ aad pt <;> rfl
+
+/-- `openBase m enc skR info aad ct` is the receiver setup `setupBaseR (.seal m) enc skR info`
+followed by one context open `ctxOpen m` on the new context. The context after the open is
+dropped. -/
+theorem openBase_ctx (m : Shared.Aead) (enc skR : Shared.B32) (info aad ct : List U8) :
+    openBase m enc skR info aad ct = (setupBaseR (.seal m) enc skR info).bind fun x =>
+      (ctxOpen m x aad ct).map fun q => q.1 := by
+  simp only [openBase, setupBaseR]
+  cases decap enc skR with
+  | none => rfl
+  | some ss =>
+    simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def]
+    cases ctxOpen m _ aad ct <;> rfl
+
 /-- If `setupBaseS a pkR info ikmE = some (enc, x)`, then the context `x` satisfies `Ctx.Wf` for
 the suite with X25519 and the AEAD `a`, and its sequence number is 0. -/
 theorem setupBaseS_wf {a : AeadId} {pkR : Shared.B32} {info ikmE : List U8} {enc : Shared.B32}

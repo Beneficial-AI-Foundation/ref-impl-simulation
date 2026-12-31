@@ -19,7 +19,7 @@ AENEAS_BACKEND_HASH=bbb0baca58a8ce689f098f75042d8ab7a7a8968a1a8b062c66c604ca6ab1
 PRIMECERT_URL=https://github.com/b-mehta/PrimeCert.git
 PRIMECERT_REV=facd28a9b31c0434ed9b486efb0bfbcbc5505598
 HPKE_SPEC_URL=https://github.com/Beneficial-AI-Foundation/hpke-spec.git
-HPKE_SPEC_REV=50f1ca614fbf54f9625633ea2bad2c44c841548b
+HPKE_SPEC_REV=6d07f6c5d9e0c314d2720bf2903cb91b274912af
 
 # The hash of the backend in the folder $1.
 backend_hash() {

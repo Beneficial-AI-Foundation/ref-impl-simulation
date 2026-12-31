@@ -59,7 +59,7 @@ Then:
 Both sides use shared models of HKDF, X25519 and the AEAD. In these models, HMAC, X25519 and
 the AEAD are opaque.
 
-The sources are hpke-rs `e1a4b12d` and the hpke-spec fork `50f1ca61`. The fork pins hacspec
+The sources are hpke-rs `e1a4b12d` and the hpke-spec fork `6d07f6c5`. The fork pins hacspec
 `476eed67`, and a shim replaces the hacspec library. The [appendix](appendix.md) has the details.
 
 ## What is proved

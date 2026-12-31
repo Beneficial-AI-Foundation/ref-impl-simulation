@@ -28,7 +28,7 @@ authors. The IETF Trust Legal Provisions allow copies of the full text without c
 `site/scripts/check-rfc-chapter.py` checks the quotes of the site against it.
 
 The reference of track C is `Beneficial-AI-Foundation/hpke-spec`
-(`50f1ca614fbf54f9625633ea2bad2c44c841548b`), a fork of `cryspen/hpke-spec` under the
+(`6d07f6c5d9e0c314d2720bf2903cb91b274912af`), a fork of `cryspen/hpke-spec` under the
 Apache License 2.0. This repository does not include a copy of it. The fork pins
 `hacspec/hacspec` `476eed67bf90660c6b35fce0159e23a108a7bcd6`. The patch replaces its
 `hacspec-lib` with the shim in `tracks/hpke/shim/`, so the build uses no hacspec code.

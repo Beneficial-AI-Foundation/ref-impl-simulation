@@ -2151,12 +2151,13 @@ def HpkeSeal
   let cf ← core.result.Result.Insts.CoreOpsTry.branch r
   match cf with
   | core.ops.control_flow.ControlFlow.Continue val =>
-    let (enc, (key, nonce, _, _)) := val
-    let r1 ← hpke_aead.AeadSeal aead key nonce aad ptxt
+    let (enc, context) := val
+    let r1 ← ContextS_Seal aead context aad ptxt
     let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
     match cf1 with
     | core.ops.control_flow.ControlFlow.Continue val1 =>
-      ok (core.result.Result.Ok (enc, val1))
+      let (ct, _) := val1
+      ok (core.result.Result.Ok (enc, ct))
     | core.ops.control_flow.ControlFlow.Break residual =>
       core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
         HPKECiphertext (core.convert.FromSame hpke_errors.HpkeError) residual
@@ -2198,12 +2199,12 @@ def HpkeOpen
   let cf ← core.result.Result.Insts.CoreOpsTry.branch r
   match cf with
   | core.ops.control_flow.ControlFlow.Continue val =>
-    let (key, nonce, _, _) := val
-    let r1 ← hpke_aead.AeadOpen aead key nonce aad ct
+    let r1 ← ContextR_Open aead val aad ct
     let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
     match cf1 with
     | core.ops.control_flow.ControlFlow.Continue val1 =>
-      ok (core.result.Result.Ok val1)
+      let (ptxt, _) := val1
+      ok (core.result.Result.Ok ptxt)
     | core.ops.control_flow.ControlFlow.Break residual =>
       core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
         (hacspec_lib.Seq Std.U8) (core.convert.FromSame hpke_errors.HpkeError)

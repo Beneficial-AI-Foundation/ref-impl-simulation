@@ -54,7 +54,7 @@ util::xor_bytes(&enc_seq, &self.nonce)
 `self.nonce` is the base nonce. hpke-rs does not call `I2OSP`. It takes the 8 big-endian
 bytes of its 64-bit counter and puts `Nn - 8` zero bytes in front of them. The RFC allows
 this shorter counter. If `Nn` is at least 8, the result is `I2OSP(seq, Nn)`. The
-[hpke-spec reference](https://github.com/Beneficial-AI-Foundation/hpke-spec/blob/50f1ca614fbf54f9625633ea2bad2c44c841548b/hpke/src/hpke.rs#L645-L654)
+[hpke-spec reference](https://github.com/Beneficial-AI-Foundation/hpke-spec/blob/6d07f6c5d9e0c314d2720bf2903cb91b274912af/hpke/src/hpke.rs#L645-L654)
 takes a third route. It starts with `Nn` zero bytes and writes the 8 bytes at offset
 `Nn - 8`. For the three AEADs of the RFC, `Nn` is 12, and the three programs compute the
 same nonce.
@@ -285,7 +285,7 @@ The proofs contain no `sorry`. No hand-written proof raises the heartbeat limit.
   * full: `x25519`, the three `diffie_hellman` methods, `was_contributory` after
     `diffie_hellman`
 * * [RFC 9180](https://www.rfc-editor.org/rfc/rfc9180) (HPKE)
-  * [hacspec](https://github.com/Beneficial-AI-Foundation/hpke-spec/tree/50f1ca614fbf54f9625633ea2bad2c44c841548b), behind a shim
+  * [hacspec](https://github.com/Beneficial-AI-Foundation/hpke-spec/tree/6d07f6c5d9e0c314d2720bf2903cb91b274912af), behind a shim
   * [hpke-rs e1a4b12d](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82)
   * full, with premises: single-shot `seal` and `open` in base mode, with
     DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and three AEADs, for keys of every length,

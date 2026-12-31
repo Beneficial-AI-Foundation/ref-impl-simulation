@@ -18,7 +18,7 @@ repository root.
 
 | Role | Code | Commit |
 |---|---|---|
-| Reference | [`Beneficial-AI-Foundation/hpke-spec`](https://github.com/Beneficial-AI-Foundation/hpke-spec/tree/50f1ca614fbf54f9625633ea2bad2c44c841548b), old hacspec, a fork of [`cryspen/hpke-spec`](https://github.com/cryspen/hpke-spec/tree/85429a9ab519ca6eb5b286294203cefe75399223) (`85429a9a`) | `50f1ca61` |
+| Reference | [`Beneficial-AI-Foundation/hpke-spec`](https://github.com/Beneficial-AI-Foundation/hpke-spec/tree/6d07f6c5d9e0c314d2720bf2903cb91b274912af), old hacspec, a fork of [`cryspen/hpke-spec`](https://github.com/cryspen/hpke-spec/tree/85429a9ab519ca6eb5b286294203cefe75399223) (`85429a9a`) | `6d07f6c5` |
 | Reference library | [`hacspec/hacspec` `lib/`](https://github.com/hacspec/hacspec/tree/476eed67) as the fork pins it, replaced by the shim of section 3. `scripts/fetch-upstreams.sh` clones it for reading | `476eed67` |
 | Real | [`cryspen/hpke-rs`](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82), manifest version 0.6.1 | `e1a4b12d` (2026-07-16) |
 
@@ -32,7 +32,11 @@ with `e1a4b12d`. They differ only in a `test_util` helper and in formatting in h
 
 The fork fixes RFC 9180 deviations of the original: a 64-bit sequence counter, length and
 all-zero checks in `DH`, a length check in `DeserializePublicKey` and in `AeadOpen`, and no
-panic on a missing PSK. It is under the Apache License 2.0. The original has no license.
+panic on a missing PSK. Its single-shot `HpkeSeal` and `HpkeOpen` call `ContextS_Seal` and
+`ContextR_Open`, as the template of RFC 9180 section 6.1 does. The original called
+`AeadSeal` and `AeadOpen` with the base nonce. The results are the same, because a new
+context has sequence number 0, and the fork test `single_shot_context.rs` compares the two
+for every mode and every AEAD. It is under the Apache License 2.0. The original has no license.
 This repository does not include either. `make-ref-shim.sh` builds the work tree
 `ref-shim/` from a clone of the fork and `patches/hpke-spec.patch`. Because the fork's
 counter is a `U64`, `CtxRel` and `KsRel` in `HpkeSim/KeySchedule/Defs.lean` use `U64` as well.
@@ -806,22 +810,26 @@ of section 5. The reference passes an empty PSK and PSK identifier from
 and `Sim.RefPure.setupBaseR` compute what hpke-spec computes.
 
 The seal and open halves (`lean/HpkeSim/SealOpen/Proofs.lean`) join the setup half of each side
-with one AEAD call. They need no further model or axiom. Beyond the setup premises, they take
+with one context call at sequence number 0. The reference half uses the reference context
+halves of `lean/HpkeSim/Context/RefProofs.lean`, which hold at every sequence number. The
+lemmas that both files use are in `lean/HpkeSim/SealOpen/Lemmas.lean`. The halves need no
+further model or axiom. Beyond the setup premises, they take
 the AEAD premise of its direction (`SealIsShared` or `OpenIsShared`), the domain hypothesis on `D` and, for seal, the bound
 `|pt| + 16 ≤ Usize.max`. Four steps are new. First,
-`sealBase_eq` and `openBase_eq` rewrite the spec at sequence number 0: `computeNonce_zero`
-gives the base nonce, and `seq < maxSeq` holds at 0. Second, the real `compute_nonce` at
+`sealBase_ctx` and `openBase_ctx` write the spec as a setup followed by one context step, for
+the reference half. `sealBase_eq` and `openBase_eq` rewrite it at sequence number 0, for the
+real half: `computeNonce_zero` gives the base nonce, and `seq < maxSeq` holds at 0. Second, the real `compute_nonce` at
 sequence number 0 xors the base nonce with the zero bytes of `to_be_bytes 0`, extended to
 the nonce length. `xor_zero` proves that this gives the base nonce
 (`real_compute_nonce_zero`). Third, the real `increment_seq` at 0 compares with
-`2^96 - 1` and adds 1 without overflow (`real_increment_seq_zero`). The reference does not
-compute a nonce or increment a counter in single-shot mode. Fourth, the reference
+`2^96 - 1` and adds 1 without overflow (`real_increment_seq_zero`). Fourth, the reference
 `AeadOpen` returns `OpenError` for a ciphertext shorter than 16 bytes. The shared
 `aeadOpen` has no value there, because its result type asks for a plaintext `p` with
 `|p| + 16 = |ct|` (`aeadOpen_short`). The real side passes the short ciphertext to the provider,
 and `OpenIsShared` gives an error. So both sides return an error. The export-only lemmas
 follow the setup halves: the real `Context::seal` and `Context::open` return
-`InvalidConfig`, and the reference `alg_for_aead` returns `UnsupportedAlgorithm`. The
+`InvalidConfig`, and the reference `ContextS_Seal` and `ContextR_Open` return an error
+(`ref_context_s_seal_export_only`, `ref_context_r_open_export_only`). The
 reference half proves that `Sim.RefPure.sealBase` and `Sim.RefPure.openBase` compute what
 hpke-spec computes.
 

@@ -31,7 +31,7 @@ what the theorems do not cover. Context `seal` and `open` at every sequence numb
 
 1. RFC 9180: unchanged quotes from the RFC. A script checks each quote against the RFC
    text.
-2. Reference, Rust: the functions of the hpke-spec fork at commit `50f1ca61`, and where the
+2. Reference, Rust: the functions of the hpke-spec fork at commit `6d07f6c5`, and where the
    step calls the crypto library, the signature of the function in the shim
    `shim/hacspec_cryptolib`. Charon treats these functions as opaque.
 3. Reference, Lean: the Aeneas translation of hpke-spec behind the shim (`Ref.Funs`), and the

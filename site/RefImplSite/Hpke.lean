@@ -50,7 +50,7 @@ No proof shows that hpke-spec follows RFC 9180. Review and the RFC test vectors 
 
 This chapter applies the [refinement method](./) to HPKE
 ([RFC 9180](https://www.rfc-editor.org/rfc/rfc9180)). The reference $`S` is
-[hpke-spec](https://github.com/Beneficial-AI-Foundation/hpke-spec/tree/50f1ca614fbf54f9625633ea2bad2c44c841548b),
+[hpke-spec](https://github.com/Beneficial-AI-Foundation/hpke-spec/tree/6d07f6c5d9e0c314d2720bf2903cb91b274912af),
 a hacspec reference for RFC 9180. The implementation $`I` is
 [hpke-rs at commit `e1a4b12d`](https://github.com/cryspen/hpke-rs/tree/e1a4b12d3e630c713a89e97a2a91e4a597f3fc82).
 The result is full refinement for one pair of API functions in base mode: `Hpke::seal`

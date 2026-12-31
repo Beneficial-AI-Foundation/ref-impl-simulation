@@ -228,7 +228,7 @@ def colKindsX25519 : List (String × String × String × Bool) := [
 the commit that track C pins. -/
 def colKindsHpke : List (String × String × String × Bool) := [
   ("rfc", "RFC 9180", "", true),
-  ("ref-rust", "Reference · Rust", "the hpke-spec fork at commit 50f1ca61, and in the KDF, DH and AEAD cards the signature in the shim of its crypto library (shim/hacspec_cryptolib)", true),
+  ("ref-rust", "Reference · Rust", "the hpke-spec fork at commit 6d07f6c5, and in the KDF, DH and AEAD cards the signature in the shim of its crypto library (shim/hacspec_cryptolib)", true),
   ("ref-lean", "Reference · Lean", "Aeneas translation of hpke-spec behind the shim (module Ref.Funs), and the hand-written model of its crypto library (module Ref.FunsExternal)", false),
   ("real-rust", "hpke-rs · Rust", "hpke-rs and hpke-rs-crypto at commit e1a4b12d (manifest version 0.6.1), with two edits for extraction", true),
   ("real-lean", "hpke-rs · Lean", "Aeneas translation: module Real.Funs", false)

@@ -180,14 +180,14 @@ def lineRange (first last : Nat) : String :=
 def hpkeSpecRoot : String := "tracks/hpke/hpke-spec"
 def hpkeSpecDir : String := hpkeSpecRoot ++ "/"
 def hpkeSpecBlob : String :=
-  "https://github.com/Beneficial-AI-Foundation/hpke-spec/blob/50f1ca614fbf54f9625633ea2bad2c44c841548b/"
+  "https://github.com/Beneficial-AI-Foundation/hpke-spec/blob/6d07f6c5d9e0c314d2720bf2903cb91b274912af/"
 
 /-- The caption of a crate `n` with manifest version `v` that holds `file`. The two trees of
 track C name their commit: the manifests of hpke-rs at `e1a4b12d` say 0.6.1, and the crates
 of the hpke-spec fork say 0.1.0. -/
 def crateCaption (file n v : String) : String :=
   if file.startsWith "tracks/hpke/real-work/" then s!"{n} at e1a4b12d (manifest version {v})"
-  else if file.startsWith hpkeSpecDir then s!"{n} {v}, hpke-spec fork at 50f1ca61"
+  else if file.startsWith hpkeSpecDir then s!"{n} {v}, hpke-spec fork at 6d07f6c5"
   else s!"{n} {v}"
 
 /-- The link to lines `first` to `last` of `file`. A file of the hpke-spec clone links to the

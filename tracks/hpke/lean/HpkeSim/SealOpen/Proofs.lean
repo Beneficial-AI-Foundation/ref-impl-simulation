@@ -7,6 +7,7 @@ Authors: Beneficial AI Foundation
 module
 
 public import HpkeSim.SealOpen.Lemmas
+public import HpkeSim.Context.RefProofs
 
 /-!
 # Seal and open: proofs
@@ -49,29 +50,28 @@ theorem ref_seal_base_spec (m : Shared.Aead) (a : Ref.hpke_aead.AEAD) (ha : refA
         (fun q v => q.1.b.val = v.1.val ∧ q.2.b.val = v.2) ⦄ := by
   unfold Ref.HpkeSeal
   apply spec_bind (ref_setup_base_s_spec a rpkR rinfo rrand hpk hrand hinfo); intro r hr
-  rw [sealBase_eq, ← ha]
+  rw [sealBase_ctx, ← ha]
   rcases ho : setupBaseS (refAead a) ⟨rpkR.b.val, hpk⟩ rinfo.b.val rrand.b.val with _ | ⟨enc, x⟩
   · rw [ho] at hr; obtain ⟨e, rfl⟩ := hr
     simp [core.result.Result.Insts.CoreOpsTry.branch, Agrees,
       core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual]
-  · rw [ho] at hr; obtain ⟨⟨qenc, key, nonce, sq, ex⟩, rfl, h1, h2⟩ := hr
-    have hwf := setupBaseS_wf ho
+  · rw [ho] at hr; obtain ⟨⟨qenc, t⟩, rfl, h1, h2⟩ := hr
+    have hwf := (setupBaseS_wf ho).1
     rw [ha] at hwf
-    simp only [refCtx] at h2; subst h2
+    subst h2
     simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
-    apply spec_bind (ref_aead_seal m a ha key nonce raad rpt hwf.1.1
-      (by rw [hwf.1.2.1]; rfl) hpt)
+    apply spec_bind (ref_context_s_seal_spec m a ha t hwf.ctxLen raad rpt hpt)
     intro r1 hr1
-    cases hc : Shared.aeadSeal m key.b.val nonce.b.val raad.b.val rpt.b.val with
+    cases hc : ctxSeal m (refCtx t) raad.b.val rpt.b.val with
     | none =>
       rw [hc] at hr1; obtain ⟨e, rfl⟩ := hr1
       simp [core.result.Result.Insts.CoreOpsTry.branch, Agrees, hc,
         core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual]
     | some c =>
-      rw [hc] at hr1; obtain ⟨v, rfl, hv⟩ := hr1
-      simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok, spec_ok, Agrees, hc,
-        Option.bind_some, Option.map_some]
-      exact ⟨_, rfl, h1, hv⟩
+      rw [hc] at hr1; obtain ⟨⟨vct, vctx⟩, rfl, hv⟩ := hr1
+      simp only at h1 hv
+      simp [core.result.Result.Insts.CoreOpsTry.branch, Agrees, hc]
+      exact ⟨_, rfl, h1, hv.1⟩
 
 /-- The reference `HpkeOpen` in base mode agrees with `openBase`.
 
@@ -93,26 +93,26 @@ theorem ref_open_base_spec (m : Shared.Aead) (a : Ref.hpke_aead.AEAD) (ha : refA
         (fun q v => q.b.val = v) ⦄ := by
   unfold Ref.HpkeOpen
   apply spec_bind (ref_setup_base_r_spec a renc rskR rinfo henc hsk hinfo); intro r hr
-  rw [openBase_eq, ← ha]
+  rw [openBase_ctx, ← ha]
   rcases ho : setupBaseR (refAead a) ⟨renc.b.val, henc⟩ ⟨rskR.b.val, hsk⟩ rinfo.b.val with _ | x
   · rw [ho] at hr; obtain ⟨e, rfl⟩ := hr
     simp [core.result.Result.Insts.CoreOpsTry.branch, Agrees,
       core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual]
-  · rw [ho] at hr; obtain ⟨⟨key, nonce, sq, ex⟩, rfl, h2⟩ := hr
-    have hwf := setupBaseR_wf ho
+  · rw [ho] at hr; obtain ⟨t, rfl, h2⟩ := hr
+    have hwf := (setupBaseR_wf ho).1
     rw [ha] at hwf
-    simp only [refCtx] at h2; subst h2
+    subst h2
     simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
-    apply spec_bind (ref_aead_open m a ha key nonce raad rct hwf.1.1 (by rw [hwf.1.2.1]; rfl))
+    apply spec_bind (ref_context_r_open_spec m a ha t hwf.ctxLen raad rct)
     intro r1 hr1
-    cases hc : Shared.aeadOpen m key.b.val nonce.b.val raad.b.val rct.b.val with
+    cases hc : ctxOpen m (refCtx t) raad.b.val rct.b.val with
     | none =>
       rw [hc] at hr1; obtain ⟨e, rfl⟩ := hr1
       simp [core.result.Result.Insts.CoreOpsTry.branch, Agrees, hc,
         core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual]
     | some p =>
-      rw [hc] at hr1; obtain ⟨v, rfl, hv⟩ := hr1
-      simp [core.result.Result.Insts.CoreOpsTry.branch, Agrees, hc, hv]
+      rw [hc] at hr1; obtain ⟨⟨vpt, vctx⟩, rfl, hv⟩ := hr1
+      simp [core.result.Result.Insts.CoreOpsTry.branch, Agrees, hc, hv.1]
 
 /-! ### Real half -/
 
@@ -248,9 +248,13 @@ theorem ref_seal_export_only (rpkR rinfo raad rpt rrand : Ref.hacspec_lib.Seq U8
     simp [core.result.Result.Insts.CoreOpsTry.branch,
       core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual]
   | some v =>
-    rw [ho] at hr; obtain ⟨⟨qenc, key, nonce, sq, ex⟩, rfl, -⟩ := hr
-    simp [core.result.Result.Insts.CoreOpsTry.branch, Ref.hpke_aead.AeadSeal,
-      Ref.hpke_aead.alg_for_aead,
+    rw [ho] at hr; obtain ⟨⟨qenc, t⟩, rfl, -, h2⟩ := hr
+    have hwf := (setupBaseS_wf ho).1
+    rw [← h2] at hwf
+    simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
+    apply spec_bind (ref_context_s_seal_export_only .x25519 t hwf raad rpt)
+    rintro r1 ⟨e, rfl⟩
+    simp [core.result.Result.Insts.CoreOpsTry.branch,
       core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual]
 
 /-- The reference `HpkeOpen` returns an error for the export-only AEAD.
@@ -275,9 +279,13 @@ theorem ref_open_export_only (renc rct rskR rinfo raad : Ref.hacspec_lib.Seq U8)
     simp [core.result.Result.Insts.CoreOpsTry.branch,
       core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual]
   | some v =>
-    rw [ho] at hr; obtain ⟨⟨key, nonce, sq, ex⟩, rfl, -⟩ := hr
-    simp [core.result.Result.Insts.CoreOpsTry.branch, Ref.hpke_aead.AeadOpen,
-      Ref.hpke_aead.alg_for_aead,
+    rw [ho] at hr; obtain ⟨t, rfl, h2⟩ := hr
+    have hwf := (setupBaseR_wf ho).1
+    rw [← h2] at hwf
+    simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
+    apply spec_bind (ref_context_r_open_export_only .x25519 t hwf raad rct)
+    rintro r1 ⟨e, rfl⟩
+    simp [core.result.Result.Insts.CoreOpsTry.branch,
       core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual]
 
 /-- If the AEAD of the context `c` is `HpkeExport`, then `Context::seal` returns
