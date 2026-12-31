@@ -8,13 +8,15 @@ module
 
 public import HpkeSim.SealOpen.Lemmas
 public import HpkeSim.Context.RefProofs
+public import HpkeSim.Context.RealProofs
 
 /-!
 # Seal and open: proofs
 
 Single-shot seal and open in base mode of hpke-rs and hpke-spec against `Sim.RefPure.sealBase`
 and `Sim.RefPure.openBase`, with one unary theorem per side. Each unary theorem joins the setup
-theorem of the same side and one AEAD call at sequence number 0. The relational theorems
+theorem of the same side and the context theorem of the same side for one seal or one open on
+the new context. No proof uses a fact about sequence number 0. The relational theorems
 `seal_base_refines` and `open_base_refines` follow through `rel_of_specs`. For the export-only
 AEAD, each side returns an error.
 -/
@@ -145,30 +147,30 @@ theorem real_seal_base_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeC
   apply spec_bind (real_setup_sender_spec inst self hm hkem hkdf hS rand hR pkR info
     hpkR hinfo hinfo')
   rintro ⟨r, self1⟩ hr
-  rw [sealBase_eq, ← hma]
+  rw [sealBase_ctx, ← hma]
   rcases ho : setupBaseS (realAead self.aead_id) ⟨pkR.value.val, hpkR⟩ info.val rand with
     _ | ⟨enc, x⟩
   · rw [ho] at hr; obtain ⟨e, rfl⟩ := hr
     simp [core.result.Result.Insts.CoreOpsTry.branch, Agrees,
       core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual]
   · rw [ho] at hr; obtain ⟨⟨venc, c⟩, rfl, h1, h2, -, -, -, h3⟩ := hr
-    obtain ⟨⟨hk, hn, -, -⟩, hs⟩ := setupBaseS_wf ho
+    have hwf := (setupBaseS_wf ho).1
+    rw [hma] at hwf
     subst h2
     change spec (Std.bind (ok (core.ops.control_flow.ControlFlow.Continue (venc, c))) _) _
     simp only [bind_ok]
-    apply spec_bind (real_context_seal_zero inst hS.lengths m D c (by rw [h3]; exact hma)
-      (by rw [h3]; exact hseal) hs (by rw [h3, stdNk_val _ .x25519]; exact hk)
-      (by simp only [realCtx] at hn; rw [hn, hma]; rfl) aad pt hD hpt)
-    rintro ⟨r1, c1⟩ hr1
+    apply spec_bind (real_context_seal_spec inst hS.lengths m D c (by rw [h3]; exact hma)
+      (by rw [h3]; exact hseal) hwf.ctxLen aad pt hD hpt)
+    rintro ⟨r1, c1⟩ ⟨hr1, -⟩
     dsimp only at hr1
-    cases hc : Shared.aeadSeal m c.key.val c.nonce.val aad.val pt.val with
+    cases hc : ctxSeal m (realCtx c) aad.val pt.val with
     | none =>
-      rw [hc] at hr1; obtain ⟨e, rfl⟩ := hr1
-      simp [core.result.Result.Insts.CoreOpsTry.branch, Agrees, realCtx, hc,
+      simp only [ctxStep, hc] at hr1; obtain ⟨e, rfl⟩ := hr1
+      simp [core.result.Result.Insts.CoreOpsTry.branch, Agrees, hc,
         core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual]
     | some w =>
-      rw [hc] at hr1; obtain ⟨v, rfl, hv⟩ := hr1
-      simp only [Agrees, realCtx, hc, Option.bind_some, Option.map_some]
+      simp only [ctxStep, hc] at hr1; obtain ⟨v, rfl, hv⟩ := hr1
+      simp only [Agrees, hc, Option.bind_some, Option.map_some]
       change spec (Std.bind (ok (core.ops.control_flow.ControlFlow.Continue v)) _) _
       simp only [bind_ok, spec_ok]
       exact ⟨_, rfl, h1, hv⟩
@@ -201,28 +203,28 @@ theorem real_open_base_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeC
   apply spec_bind (real_setup_receiver_spec inst self hm hkem hkdf hS enc skR info
     henc hsk hinfo hinfo')
   intro r hr
-  rw [openBase_eq, ← hma]
+  rw [openBase_ctx, ← hma]
   rcases ho : setupBaseR (realAead self.aead_id) ⟨enc.val, henc⟩ ⟨skR.value.val, hsk⟩ info.val with
     _ | x
   · rw [ho] at hr; obtain ⟨e, rfl⟩ := hr
     simp [core.result.Result.Insts.CoreOpsTry.branch, Agrees,
       core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual]
   · rw [ho] at hr; obtain ⟨c, rfl, h2, -, -, -, h3⟩ := hr
-    obtain ⟨⟨hk, hn, -, -⟩, hs⟩ := setupBaseR_wf ho
+    have hwf := (setupBaseR_wf ho).1
+    rw [hma] at hwf
     subst h2
     simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
-    apply spec_bind (real_context_open_zero inst hS.lengths m D c (by rw [h3]; exact hma)
-      (by rw [h3]; exact hopen) hs (by rw [h3, stdNk_val _ .x25519]; exact hk)
-      (by simp only [realCtx] at hn; rw [hn, hma]; rfl) aad ct hD)
-    rintro ⟨r1, c1⟩ hr1
+    apply spec_bind (real_context_open_spec inst hS.lengths m D c (by rw [h3]; exact hma)
+      (by rw [h3]; exact hopen) hwf.ctxLen aad ct hD)
+    rintro ⟨r1, c1⟩ ⟨hr1, -⟩
     dsimp only at hr1
-    cases hc : Shared.aeadOpen m c.key.val c.nonce.val aad.val ct.val with
+    cases hc : ctxOpen m (realCtx c) aad.val ct.val with
     | none =>
-      rw [hc] at hr1; obtain ⟨e, rfl⟩ := hr1
-      simp [Agrees, realCtx, hc]
+      simp only [ctxStep, hc] at hr1; obtain ⟨e, rfl⟩ := hr1
+      simp [Agrees, hc]
     | some w =>
-      rw [hc] at hr1; obtain ⟨v, rfl, hv⟩ := hr1
-      simp [Agrees, realCtx, hc, hv]
+      simp only [ctxStep, hc] at hr1; obtain ⟨v, rfl, hv⟩ := hr1
+      simp [Agrees, hc, hv]
 
 /-! ### Export-only AEAD -/
 

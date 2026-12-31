@@ -423,16 +423,4 @@ theorem keyScheduleBase_wf (s : Suite) (ss info : List U8) :
     (keyScheduleBase s ss info).Wf s ∧ (keyScheduleBase s ss info).seq = 0 := by
   simp [keyScheduleBase, Ctx.Wf, (labeledExpand _ _ _ _ _ _).property]
 
-/-- For every byte `b`, `b ⊕ 0 = b`. -/
-theorem byte_zero_xor (b : U8) : b ^^^ byte 0 = b := by
-  cases b; simp only [byte, HXor.hXor, UScalar.xor, UScalar.mk.injEq]; exact BitVec.xor_zero
-
-/-- At sequence number 0 the nonce is the base nonce. -/
-theorem computeNonce_zero (x : Ctx) (h : x.seq = 0) : computeNonce x = x.baseNonce := by
-  simp only [computeNonce, h, i2osp_zero, xorBytes]
-  generalize x.baseNonce = l
-  induction l with
-  | nil => rfl
-  | cons b l ih => simp [List.replicate_succ, byte_zero_xor, ih]
-
 end Sim.RefPure
