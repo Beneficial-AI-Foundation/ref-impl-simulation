@@ -3,8 +3,9 @@ import RefImplSite.Card
 import RefImplSite.Extract
 import HpkeSim
 
-/-! Chapter: the steps of RFC 9180 on the proved path of track C, each next to the code of
-hpke-spec and hpke-rs and the Lean theorems that relate them. The page imports track C. -/
+/-! Subchapter: RFC 9180 walkthrough of single-shot seal and open (track C). The steps of
+RFC 9180 on this path, each next to the code of hpke-spec and hpke-rs and the Lean theorems
+that relate them. The page imports track C. -/
 
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
@@ -14,7 +15,7 @@ set_option doc.verso true
 set_option verso.docstring.allowMissing true
 set_option refImplSite.cards "hpke"
 
-#doc (Manual) "RFC 9180 and the Lean proofs" =>
+#doc (Manual) "RFC 9180 walkthrough: single-shot seal and open" =>
 %%%
 tag := "rfc9180"
 file := "rfc9180"
@@ -25,9 +26,11 @@ This page walks through the steps of [RFC 9180](https://www.rfc-editor.org/rfc/r
 single-shot `seal` and `open` in base mode run, for the suite DHKEM(X25519, HKDF-SHA256),
 HKDF-SHA256 and one AEAD. The cards are in three groups: the steps that both `seal` and
 `open` run, the steps of `seal` only, and the steps of `open` only. The last cards list
-what the theorems do not cover. Context `seal` and `open` at every sequence number
-(RFC 9180 §5.2) and secret export (§5.3, §6.2) are also proved. The subchapter
-{ref "hpke-multishot"}[Multi-shot contexts and secret export] gives those theorems. Each card has five columns:
+what the theorems do not cover. The page
+{ref "hpke-multishot"}[RFC 9180 walkthrough: contexts and export] covers context `seal` and
+`open` at every sequence number (RFC 9180 §5.2) and secret export (§5.3, §6.2). The table
+below lists the cards of both pages, grouped by the path that runs them. The rows with the path "context" link to
+the second page. Each card has five columns:
 
 1. RFC 9180: unchanged quotes from the RFC. A script checks each quote against the RFC
    text.
@@ -58,8 +61,8 @@ The badges name the claim:
   as part of a larger theorem. That hpke-spec matches the RFC rests on review and on the RFC
   test vectors, not on a proof.
 * {badge "tested"}[tested] Tests run the code on the RFC test vectors. No theorem.
-* {badge "open"}[open] The code exists on one side or on both sides, but no theorem covers
-  it.
+* {badge "open"}[open] The code exists on one side or on both sides, but no relational
+  theorem covers it. One-sided lemmas can exist, and the card names them.
 
 Every proved card is for base mode with DHKEM(X25519, HKDF-SHA256) and HKDF-SHA256, unless
 the card says otherwise. The theorems take a provider as a parameter and hold for every
@@ -99,10 +102,10 @@ such as the erasure of secrets.
   * 5.1, 7.2.1
   * seal and open
   * {badge "proved"}[proved]
-* * {ref "rfc9180-nonce"}[ComputeNonce and IncrementSeq]
+* * {ref "rfc9180-nonce"}[ComputeNonce and IncrementSeq in single-shot mode]
   * 5.2
   * seal and open
-  * {badge "proved"}[proved for every sequence number]
+  * {badge "proved"}[proved, inside the step theorems]
 * * {ref "rfc9180-encap"}[Encap and DeriveKeyPair]
   * 4, 4.1, 7.1.3
   * seal
@@ -134,6 +137,46 @@ such as the erasure of secrets.
 * * {ref "rfc9180-open"}[Single-shot Open]
   * 6.1
   * open
+  * {badge "proved"}[proved]
+* * {ref "ms-nonce"}[ComputeNonce at every sequence number]
+  * 5.2
+  * context
+  * {badge "proved"}[proved, inside the step theorems]
+* * {ref "ms-increment"}[IncrementSeq and the counter limit]
+  * 5.2
+  * context
+  * {badge "proved"}[proved, inside the step theorems]
+* * {ref "ms-seal"}[ContextS.Seal at every sequence number]
+  * 5.2
+  * context
+  * {badge "proved"}[proved for every sequence number]
+* * {ref "ms-open"}[ContextR.Open at every sequence number]
+  * 5.2
+  * context
+  * {badge "proved"}[proved for every sequence number]
+* * {ref "ms-runs"}[Runs of seal and open]
+  * 5.2
+  * context
+  * {badge "proved"}[proved for a Lean model of a caller]
+* * {ref "ms-setup-run"}[Setup followed by a run]
+  * 5.1.1, 5.2
+  * context
+  * {badge "proved"}[proved]
+* * {ref "ms-export-only"}[Seal and open with the export-only AEAD]
+  * 5.2, 5.3
+  * context
+  * {badge "open"}[open: one-sided lemmas only]
+* * {ref "ms-export"}[Context.Export]
+  * 5.3
+  * context
+  * {badge "proved"}[proved]
+* * {ref "ms-send-export"}[SendExport]
+  * 6.2
+  * context
+  * {badge "proved"}[proved]
+* * {ref "ms-receive-export"}[ReceiveExport]
+  * 6.2
+  * context
   * {badge "proved"}[proved]
 * * {ref "rfc9180-vectors"}[Test vectors]
   * A
@@ -511,7 +554,7 @@ length.
 ::::
 :::::::
 
-## ComputeNonce and IncrementSeq
+## ComputeNonce and IncrementSeq in single-shot mode
 %%%
 tag := "rfc9180-nonce"
 number := false
@@ -553,15 +596,14 @@ def Context<ROLE>.IncrementSeq():
 :::::
 ::::::
 ::::results
-{badge "proved"}[proved for every sequence number]
+{badge "proved"}[proved, inside the step theorems]
 
-Both programs run these steps inside their context seal and open, in single-shot mode too.
-`ref_compute_nonce` and `real_compute_nonce` give the nonce of each side at every sequence
-number, and `real_increment_seq` gives the increment of hpke-rs, with the error at the counter
-limit `2^64 - 1`. The context step theorems `context_seal_refines` and `context_open_refines`
-use them. No relational theorem is about these steps alone. The cards
-{ref "ms-nonce"}[ComputeNonce] and {ref "ms-increment"}[IncrementSeq] of the second walkthrough
-show the lemmas.
+In single-shot mode, these steps are part of the context seal or open on the new context, at
+sequence number 0. The cards {ref "ms-nonce"}[ComputeNonce] and
+{ref "ms-increment"}[IncrementSeq] of the second walkthrough give the lemmas for every sequence
+number, and the cards {ref "rfc9180-context-seal"}[ContextS.Seal] and
+{ref "rfc9180-context-open"}[ContextR.Open] say when each side runs them. Theorem 2 of the
+chapter {ref "hpke"}[HPKE] uses the lemmas. No relational theorem is about these steps alone.
 ::::
 :::::::
 
@@ -721,14 +763,13 @@ def ContextS.Seal(aad, pt):
 ::::results
 {badge "proved"}[proved against the reference, for every sequence number]
 
-Single-shot seal calls `ContextS_Seal` in the reference and `Context::seal` in hpke-rs on the
-new context, and then drops the context. Each computes the nonce, calls the AEAD and, if the
-AEAD succeeds, increments the counter ({ref "rfc9180-nonce"}[ComputeNonce and IncrementSeq]).
-The premise `SealIsShared` states that the AEAD of the provider computes the shared AEAD model
-on the domain `D`. `context_seal_refines` holds at every sequence number, and the card
-{ref "ms-seal"}[ContextS.Seal] of the second walkthrough states its premises.
-`seal_base_refines` ({ref "rfc9180-seal"}[Single-shot Seal]) applies it to the context of the
-setup.
+Theorem 2 of the chapter {ref "hpke"}[HPKE], seal case. Single-shot seal calls `ContextS_Seal`
+in the reference and `Context::seal` in hpke-rs on the new context, and then drops the context.
+For an AEAD with a model, each computes the nonce, calls the AEAD and, if the AEAD succeeds,
+increments the counter ({ref "rfc9180-nonce"}[ComputeNonce and IncrementSeq]). The premise
+`SealIsShared` states that the AEAD of the provider computes the shared AEAD model on the
+domain `D`. The card {ref "ms-seal"}[ContextS.Seal] of the second walkthrough covers every
+sequence number.
 
 {statement "Sim.context_seal_refines"}
 ::::
@@ -773,10 +814,10 @@ ChaCha20-Poly1305. The provider meets `SetupSpec` and `SealIsShared` on the AEAD
 return an error exactly when the X25519 output is all zero or the shared AEAD has no value.
 For the export-only AEAD, two one-sided lemmas show that both sides return an error.
 
-The proof follows RFC 9180 section 6.1: a setup, then one context call. `setup_sender_sim`
-relates the two setups and gives contexts that satisfy `SimInv`
-({ref "ms-context"}[the context invariant]). Then `context_seal_refines`
-({ref "rfc9180-context-seal"}[ContextS.Seal]) relates the two context calls.
+Theorem 5 of the chapter {ref "hpke"}[HPKE]. The proof follows RFC 9180 section 6.1: a setup,
+then one context call. Lemma 3 of the chapter (`setup_sender_sim`) relates the two setups and
+gives contexts that satisfy `SimInv`. Then Theorem 2 (`context_seal_refines`, card
+{ref "rfc9180-context-seal"}[ContextS.Seal]) relates the two context calls.
 
 {statement "Sim.seal_base_refines"}
 ::::
@@ -922,14 +963,13 @@ def ContextR.Open(aad, ct):
 ::::results
 {badge "proved"}[proved against the reference, for every sequence number]
 
-Single-shot open calls `ContextR_Open` in the reference and `Context::open` in hpke-rs on the
-new context, and then drops the context. Each computes the nonce, calls the AEAD and, if the
-AEAD succeeds, increments the counter ({ref "rfc9180-nonce"}[ComputeNonce and IncrementSeq]).
-The premise `OpenIsShared` states that the AEAD of the provider computes the shared AEAD model
-on the domain `D`. `context_open_refines` holds at every sequence number, and the card
-{ref "ms-open"}[ContextR.Open] of the second walkthrough states its premises.
-`open_base_refines` ({ref "rfc9180-open"}[Single-shot Open]) applies it to the context of the
-setup.
+Theorem 2 of the chapter {ref "hpke"}[HPKE], open case. Single-shot open calls `ContextR_Open`
+in the reference and `Context::open` in hpke-rs on the new context, and then drops the context.
+For an AEAD with a model, each computes the nonce, calls the AEAD and, if the AEAD succeeds,
+increments the counter ({ref "rfc9180-nonce"}[ComputeNonce and IncrementSeq]). The premise
+`OpenIsShared` states that the AEAD of the provider computes the shared AEAD model on the
+domain `D`. The card {ref "ms-open"}[ContextR.Open] of the second walkthrough covers every
+sequence number.
 
 {statement "Sim.context_open_refines"}
 ::::
@@ -971,10 +1011,10 @@ ChaCha20-Poly1305. The provider meets `SetupSpec` and `OpenIsShared` on the AEAD
 return an error exactly when the X25519 output is all zero or the shared AEAD has no value.
 For the export-only AEAD, two one-sided lemmas show that both sides return an error.
 
-The proof follows RFC 9180 section 6.1: a setup, then one context call. `setup_receiver_sim`
-relates the two setups and gives contexts that satisfy `SimInv`
-({ref "ms-context"}[the context invariant]). Then `context_open_refines`
-({ref "rfc9180-context-open"}[ContextR.Open]) relates the two context calls.
+Theorem 6 of the chapter {ref "hpke"}[HPKE]. The proof follows RFC 9180 section 6.1: a setup,
+then one context call. Lemma 3 of the chapter (`setup_receiver_sim`) relates the two setups and
+gives contexts that satisfy `SimInv`. Then Theorem 2 (`context_open_refines`, card
+{ref "rfc9180-context-open"}[ContextR.Open]) relates the two context calls.
 
 {statement "Sim.open_base_refines"}
 ::::

@@ -82,13 +82,12 @@ applies the method in five tracks. Three of them prove full refinement of public
 of curve25519-dalek and x25519-dalek, one of them for the versions in libsignal. The
 chapter {ref "x25519"}[X25519] gives the X25519 proof in detail. Its subchapter
 {ref "rfc7748"}[RFC 7748 and the Lean proofs] puts each part of RFC 7748 next to its Lean
-code. The chapter {ref "hpke"}[HPKE] gives the HPKE proof: single-shot `seal` and `open` in
-base mode, context `seal` and `open` at every sequence number, and secret export, under
-premises on the crypto provider. Its subchapter
-{ref "rfc9180"}[RFC 9180 and the Lean proofs] puts each step of RFC 9180 on this path next to
-its Lean code, and its subchapter
-{ref "hpke-multishot"}[Multi-shot contexts and secret export] does the same for the context
-API and secret export.
+code. The chapter {ref "hpke"}[HPKE] gives the HPKE proof in base mode, under premises on
+the crypto provider: the setup, context `seal` and `open` at every sequence number, runs of
+these calls, single-shot `seal` and `open`, and secret export. Its subchapters
+{ref "rfc9180"}[RFC 9180 walkthrough: single-shot seal and open] and
+{ref "hpke-multishot"}[RFC 9180 walkthrough: contexts and export] put each step of RFC 9180
+next to its Lean code.
 
 ![The setting](figures/fig1-setting.svg)
 
