@@ -165,7 +165,7 @@ def Context<ROLE>.ComputeNonce(seq):
 {rustOf "Real.Context.compute_nonce"}
 :::::
 :::::col "real-lean"
-{definition "Real.Context.compute_nonce"}
+{leanText "Real.Context.compute_nonce"}
 :::::
 ::::::
 ::::results
@@ -219,7 +219,7 @@ def Context<ROLE>.IncrementSeq():
 {rustOf "Real.Context.increment_seq"}
 :::::
 :::::col "real-lean"
-{definition "Real.Context.increment_seq"}
+{leanText "Real.Context.increment_seq"}
 :::::
 ::::::
 ::::results
@@ -278,7 +278,7 @@ def ContextS.Seal(aad, pt):
 {rustOf "Real.Context.seal"}
 :::::
 :::::col "real-lean"
-{definition "Real.Context.seal"}
+{leanText "Real.Context.seal"}
 :::::
 ::::::
 ::::results
@@ -330,7 +330,7 @@ def ContextR.Open(aad, ct):
 {rustOf "Real.Context.open"}
 :::::
 :::::col "real-lean"
-{definition "Real.Context.open"}
+{leanText "Real.Context.open"}
 :::::
 ::::::
 ::::results
@@ -438,9 +438,9 @@ number := false
 {rustOf "Ref.SetupBaseR"}
 :::::
 :::::col "ref-lean"
-{definition "Ref.SetupBaseS"}
+{leanText "Ref.SetupBaseS"}
 
-{definition "Ref.SetupBaseR"}
+{leanText "Ref.SetupBaseR"}
 :::::
 :::::col "real-rust"
 {rustOf "Real.Hpke.setup_sender"}
@@ -448,9 +448,9 @@ number := false
 {rustOf "Real.Hpke.setup_receiver"}
 :::::
 :::::col "real-lean"
-{definition "Real.Hpke.setup_sender"}
+{leanText "Real.Hpke.setup_sender"}
 
-{definition "Real.Hpke.setup_receiver"}
+{leanText "Real.Hpke.setup_receiver"}
 :::::
 ::::::
 ::::results
@@ -502,7 +502,7 @@ number := false
 {rustOf "Ref.hpke_aead.AeadSeal"}
 :::::
 :::::col "ref-lean"
-{definition "Ref.hpke_aead.AeadSeal"}
+{leanText "Ref.hpke_aead.AeadSeal"}
 :::::
 :::::col "real-rust"
 :::box "col-none"
@@ -785,7 +785,7 @@ The Lean source of the definitions of this page and of section 2 of the chapter
 
 The relations of the context theorems:
 
-{definition "Sim.CtxRel"}
+{leanText "Sim.CtxRel"}
 
 {definition "Sim.OutRel"}
 
@@ -837,15 +837,15 @@ The spec of a context in `Sim.RefPure`:
 
 The premises on the provider:
 
-{definition "Sim.LengthsStd"}
+{leanText "Sim.LengthsStd"}
 
-{definition "Sim.SealIsShared"}
+{leanText "Sim.SealIsShared"}
 
-{definition "Sim.OpenIsShared"}
+{leanText "Sim.OpenIsShared"}
 
-{definition "Sim.ExpandIsSharedOn"}
+{leanText "Sim.ExpandIsSharedOn"}
 
-{definition "Sim.ProviderSpec"}
+{leanText "Sim.ProviderSpec"}
 
 # Source of the RFC text
 %%%

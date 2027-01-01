@@ -1075,7 +1075,7 @@ number := false
 
 The relational triple and the output relations:
 
-{definition "Sim.rel"}
+{leanText "Sim.rel"}
 
 {definition "Sim.OkRel"}
 
@@ -1091,9 +1091,9 @@ The relational triple and the output relations:
 
 {definition "Sim.SetupRRel"}
 
-{definition "Sim.SealRel"}
+{leanText "Sim.SealRel"}
 
-{definition "Sim.OpenRel"}
+{leanText "Sim.OpenRel"}
 
 The relations between the identifiers of the two sides:
 
@@ -1129,15 +1129,15 @@ The premises on the provider:
 
 {definition "Sim.AeadDomain"}
 
-{definition "Sim.SealIsShared"}
+{leanText "Sim.SealIsShared"}
 
-{definition "Sim.OpenIsShared"}
+{leanText "Sim.OpenIsShared"}
 
-{definition "Sim.RngYields"}
+{leanText "Sim.RngYields"}
 
-{definition "Sim.SetupSpec"}
+{leanText "Sim.SetupSpec"}
 
-{definition "Sim.ProviderSpec"}
+{leanText "Sim.ProviderSpec"}
 
 The constants:
 
