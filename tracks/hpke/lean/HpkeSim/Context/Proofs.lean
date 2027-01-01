@@ -337,6 +337,111 @@ theorem run_refines {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C 
     by rw [hr3]; exact h.2.2.1, ?_⟩
   rw [hr2]; exact ctxRun_wf _ h.2.2.2
 
+/-! ### Setup into the context invariant -/
+
+/-- Sender setup in base mode establishes `SimInv`.
+
+Premises:
+* Suite: `self` is in base mode with DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and an AEAD
+  with `realAead self.aead_id = .seal m`. The reference AEAD `a` satisfies
+  `AeadRel a self.aead_id`.
+* Provider: `inst` satisfies `SetupSpec`. Its generator yields the 32 bytes `rand` from
+  `self.prng`.
+* Inputs: both sides get the same `pkR` and `info`, and no PSK, no PSK id and no sender key
+  (`none`). The reference randomness is `rand`.
+* Lengths: `|pkR| = 32`, `200 + |info| ≤ Usize.max` and `|info| ≤ maxInfoLen`.
+
+Conclusion: hpke-rs `setup_sender` and hpke-spec `SetupBaseS` both return. Both return an
+error, or both return `Ok` with the same `enc` and contexts `c` and `t` with `SimInv m a c t`.
+The AEAD of `c` is the AEAD of `self`. -/
+theorem setup_sender_sim {C P E1 E2 : Type}
+    (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
+    (hkdf : self.kdf_id = .HkdfSha256) (m : Shared.Aead) (hma : realAead self.aead_id = .seal m)
+    (hS : SetupSpec inst) (rand : List U8) (hR : RngYields inst self.prng rand)
+    (a : Ref.hpke_aead.AEAD) (ha : AeadRel a self.aead_id)
+    (pkR : Real.HpkePublicKey) (info : Slice U8) (rpkR rinfo rrand : Ref.hacspec_lib.Seq U8)
+    (h1 : rpkR.b.val = pkR.value.val) (h2 : rinfo.b.val = info.val) (h3 : rrand.b.val = rand)
+    (hpkR : pkR.value.val.length = 32)
+    (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen) :
+    rel (Real.Hpke.setup_sender inst self pkR info none none none)
+      (Ref.SetupBaseS (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) rpkR rinfo rrand)
+      (fun r s => ((∃ e, r.1 = .Err e) ∧ ∃ e, s = .Err e) ∨
+        ∃ enc c renc t, r.1 = .Ok (enc, c) ∧ s = .Ok (renc, t) ∧ enc.val = renc.b.val ∧
+          SimInv m a c t ∧ c.hpke.aead_id = self.aead_id) := by
+  have hrpk : rpkR.b.val.length = 32 := by rw [h1, hpkR]
+  have hrand : 19 + rrand.b.val.length ≤ Usize.max := by rw [h3, hR.1]; scalar_tac
+  have ha' : refAead a = .seal m := by rw [← ha.realAead, hma]
+  apply rel_of_specs
+    (real_setup_sender_spec inst self hm hkem hkdf hS rand hR pkR info hpkR hinfo hinfo')
+    (ref_setup_base_s_spec a rpkR rinfo rrand hrpk hrand (by rw [h2]; exact hinfo))
+  intro r s hr hs
+  have hk : (⟨rpkR.b.val, hrpk⟩ : Shared.B32) = ⟨pkR.value.val, hpkR⟩ := Subtype.ext h1
+  rw [hk, h2, h3, ← ha.realAead] at hs
+  rcases ho : setupBaseS (realAead self.aead_id) ⟨pkR.value.val, hpkR⟩ info.val rand with
+    _ | ⟨venc, x⟩
+  · rw [ho] at hr hs
+    exact Or.inl ⟨hr, hs⟩
+  · rw [ho] at hr hs
+    obtain ⟨⟨enc, c⟩, hx, hx1, hx2, -, -, -, hxa⟩ := hr
+    obtain ⟨⟨renc, t⟩, hy, hy1, hy2⟩ := hs
+    have hwf := (setupBaseS_wf ho).1
+    rw [hma] at hwf
+    exact Or.inr ⟨enc, c, renc, t, hx, hy, hx1.trans hy1.symm,
+      ⟨CtxRel.of_eq (hx2.trans hy2.symm), ha', by rw [hxa]; exact hma, by rw [hx2]; exact hwf⟩,
+      hxa⟩
+
+/-- Receiver setup in base mode establishes `SimInv`.
+
+Premises:
+* Suite: `self` is in base mode with DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and an AEAD
+  with `realAead self.aead_id = .seal m`. The reference AEAD `a` satisfies
+  `AeadRel a self.aead_id`.
+* Provider: `inst` satisfies `SetupSpec`.
+* Inputs: both sides get the same `enc`, `skR` and `info`, and no PSK, no PSK id and no
+  sender key (`none`).
+* Lengths: `|enc| = 32`, `|skR| = 32`, `200 + |info| ≤ Usize.max` and `|info| ≤ maxInfoLen`.
+
+Conclusion: hpke-rs `setup_receiver` and hpke-spec `SetupBaseR` both return. Both return an
+error, or both return `Ok` with contexts `c` and `t` with `SimInv m a c t`. The AEAD of `c` is
+the AEAD of `self`. -/
+theorem setup_receiver_sim {C P E1 E2 : Type}
+    (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
+    (self : Real.Hpke C P E1 E2) (hm : self.mode = .Base) (hkem : self.kem_id = .DhKem25519)
+    (hkdf : self.kdf_id = .HkdfSha256) (m : Shared.Aead) (hma : realAead self.aead_id = .seal m)
+    (hS : SetupSpec inst) (a : Ref.hpke_aead.AEAD) (ha : AeadRel a self.aead_id)
+    (enc : Slice U8) (skR : Real.HpkePrivateKey) (info : Slice U8)
+    (renc rskR rinfo : Ref.hacspec_lib.Seq U8)
+    (h1 : renc.b.val = enc.val) (h2 : rskR.b.val = skR.value.val) (h3 : rinfo.b.val = info.val)
+    (henc : enc.val.length = 32) (hsk : skR.value.val.length = 32)
+    (hinfo : 200 + info.val.length ≤ Usize.max) (hinfo' : info.val.length ≤ maxInfoLen) :
+    rel (Real.Hpke.setup_receiver inst self enc skR info none none none)
+      (Ref.SetupBaseR (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) renc rskR rinfo)
+      (fun r s => ((∃ e, r = .Err e) ∧ ∃ e, s = .Err e) ∨
+        ∃ c t, r = .Ok c ∧ s = .Ok t ∧ SimInv m a c t ∧ c.hpke.aead_id = self.aead_id) := by
+  have hrenc : renc.b.val.length = 32 := by rw [h1, henc]
+  have hrsk : rskR.b.val.length = 32 := by rw [h2, hsk]
+  have ha' : refAead a = .seal m := by rw [← ha.realAead, hma]
+  apply rel_of_specs
+    (real_setup_receiver_spec inst self hm hkem hkdf hS enc skR info henc hsk hinfo hinfo')
+    (ref_setup_base_r_spec a renc rskR rinfo hrenc hrsk (by rw [h3]; exact hinfo))
+  intro r s hr hs
+  have he : (⟨renc.b.val, hrenc⟩ : Shared.B32) = ⟨enc.val, henc⟩ := Subtype.ext h1
+  have hk : (⟨rskR.b.val, hrsk⟩ : Shared.B32) = ⟨skR.value.val, hsk⟩ := Subtype.ext h2
+  rw [he, hk, h3, ← ha.realAead] at hs
+  rcases ho : setupBaseR (realAead self.aead_id) ⟨enc.val, henc⟩ ⟨skR.value.val, hsk⟩ info.val
+    with _ | x
+  · rw [ho] at hr hs
+    exact Or.inl ⟨hr, hs⟩
+  · rw [ho] at hr hs
+    obtain ⟨c, hx, hx1, -, -, -, hxa⟩ := hr
+    obtain ⟨t, hy, hy1⟩ := hs
+    have hwf := (setupBaseR_wf ho).1
+    rw [hma] at hwf
+    exact Or.inr ⟨c, t, hx, hy,
+      ⟨CtxRel.of_eq (hx1.trans hy1.symm), ha', by rw [hxa]; exact hma, by rw [hx1]; exact hwf⟩,
+      hxa⟩
+
 /-! ### Setup followed by a run -/
 
 /-- Sender setup in base mode followed by any run.
@@ -370,28 +475,11 @@ theorem setup_sender_run_refines {C P E1 E2 : Type}
       (fun r s => ((∃ e, r.1 = .Err e) ∧ ∃ e, s = .Err e) ∨
         ∃ enc c renc t, r.1 = .Ok (enc, c) ∧ s = .Ok (renc, t) ∧ enc.val = renc.b.val ∧
           RunsAgree inst m a D c t) := by
-  have hrpk : rpkR.b.val.length = 32 := by rw [h1, hpkR]
-  have hrand : 19 + rrand.b.val.length ≤ Usize.max := by rw [h3, hR.1]; scalar_tac
-  have ha' : refAead a = .seal m := by rw [← ha.realAead, hma]
-  apply rel_of_specs
-    (real_setup_sender_spec inst self hm hkem hkdf hP.toSetupSpec rand hR pkR info hpkR hinfo
-      hinfo')
-    (ref_setup_base_s_spec a rpkR rinfo rrand hrpk hrand (by rw [h2]; exact hinfo))
-  intro r s hr hs
-  have hk : (⟨rpkR.b.val, hrpk⟩ : Shared.B32) = ⟨pkR.value.val, hpkR⟩ := Subtype.ext h1
-  rw [hk, h2, h3, ← ha.realAead] at hs
-  rcases ho : setupBaseS (realAead self.aead_id) ⟨pkR.value.val, hpkR⟩ info.val rand with
-    _ | ⟨venc, x⟩
-  · rw [ho] at hr hs
-    exact Or.inl ⟨hr, hs⟩
-  · rw [ho] at hr hs
-    obtain ⟨⟨enc, c⟩, hx, hx1, hx2, -, -, -, hxa⟩ := hr
-    obtain ⟨⟨renc, t⟩, hy, hy1, hy2⟩ := hs
-    have hwf := (setupBaseS_wf ho).1
-    rw [hma] at hwf
-    have hsim : SimInv m a c t :=
-      ⟨CtxRel.of_eq (hx2.trans hy2.symm), ha', by rw [hxa]; exact hma, by rw [hx2]; exact hwf⟩
-    refine Or.inr ⟨enc, c, renc, t, hx, hy, hx1.trans hy1.symm, ?_⟩
+  apply rel_mono (setup_sender_sim inst self hm hkem hkdf m hma hP.toSetupSpec rand hR a ha pkR
+    info rpkR rinfo rrand h1 h2 h3 hpkR hinfo hinfo')
+  rintro r s (h | ⟨enc, c, renc, t, hx, hy, he, hsim, hxa⟩)
+  · exact Or.inl h
+  · refine Or.inr ⟨enc, c, renc, t, hx, hy, he, ?_⟩
     intro ops rops hops hok
     exact run_refines inst hP.lengths m D a c t hsim (by rw [hxa]; exact hP.aeadSeal)
       (by rw [hxa]; exact hP.aeadOpen) ops rops hops hok
@@ -425,29 +513,11 @@ theorem setup_receiver_run_refines {C P E1 E2 : Type}
       (Ref.SetupBaseR (.mode_base, .DHKEM_X25519_HKDF_SHA256, .HKDF_SHA256, a) renc rskR rinfo)
       (fun r s => ((∃ e, r = .Err e) ∧ ∃ e, s = .Err e) ∨
         ∃ c t, r = .Ok c ∧ s = .Ok t ∧ RunsAgree inst m a D c t) := by
-  have hrenc : renc.b.val.length = 32 := by rw [h1, henc]
-  have hrsk : rskR.b.val.length = 32 := by rw [h2, hsk]
-  have ha' : refAead a = .seal m := by rw [← ha.realAead, hma]
-  apply rel_of_specs
-    (real_setup_receiver_spec inst self hm hkem hkdf hP.toSetupSpec enc skR info henc hsk hinfo
-      hinfo')
-    (ref_setup_base_r_spec a renc rskR rinfo hrenc hrsk (by rw [h3]; exact hinfo))
-  intro r s hr hs
-  have he : (⟨renc.b.val, hrenc⟩ : Shared.B32) = ⟨enc.val, henc⟩ := Subtype.ext h1
-  have hk : (⟨rskR.b.val, hrsk⟩ : Shared.B32) = ⟨skR.value.val, hsk⟩ := Subtype.ext h2
-  rw [he, hk, h3, ← ha.realAead] at hs
-  rcases ho : setupBaseR (realAead self.aead_id) ⟨enc.val, henc⟩ ⟨skR.value.val, hsk⟩ info.val
-    with _ | x
-  · rw [ho] at hr hs
-    exact Or.inl ⟨hr, hs⟩
-  · rw [ho] at hr hs
-    obtain ⟨c, hx, hx1, -, -, -, hxa⟩ := hr
-    obtain ⟨t, hy, hy1⟩ := hs
-    have hwf := (setupBaseR_wf ho).1
-    rw [hma] at hwf
-    have hsim : SimInv m a c t :=
-      ⟨CtxRel.of_eq (hx1.trans hy1.symm), ha', by rw [hxa]; exact hma, by rw [hx1]; exact hwf⟩
-    refine Or.inr ⟨c, t, hx, hy, ?_⟩
+  apply rel_mono (setup_receiver_sim inst self hm hkem hkdf m hma hP.toSetupSpec a ha enc skR
+    info renc rskR rinfo h1 h2 h3 henc hsk hinfo hinfo')
+  rintro r s (h | ⟨c, t, hx, hy, hsim, hxa⟩)
+  · exact Or.inl h
+  · refine Or.inr ⟨c, t, hx, hy, ?_⟩
     intro ops rops hops hok
     exact run_refines inst hP.lengths m D a c t hsim (by rw [hxa]; exact hP.aeadSeal)
       (by rw [hxa]; exact hP.aeadOpen) ops rops hops hok

@@ -13,7 +13,7 @@ clone() { # dir url commit
 # Track C: the hacspec commit that the hpke-spec fork pins. The build replaces its library with
 # tracks/hpke/shim/, so this clone is for reading only.
 clone tracks/hpke/hacspec    https://github.com/hacspec/hacspec.git  476eed67bf90660c6b35fce0159e23a108a7bcd6
-clone tracks/hpke/hpke-spec  https://github.com/Beneficial-AI-Foundation/hpke-spec.git 50f1ca614fbf54f9625633ea2bad2c44c841548b
+clone tracks/hpke/hpke-spec  https://github.com/Beneficial-AI-Foundation/hpke-spec.git 6d07f6c5d9e0c314d2720bf2903cb91b274912af
 clone tracks/hpke/hpke-rs    https://github.com/cryspen/hpke-rs.git   e1a4b12d3e630c713a89e97a2a91e4a597f3fc82
 clone tracks/chacha20poly1305/upstream/hacspec https://github.com/hacspec/hacspec.git 4ecc847fc944fe996e19423aa41f002f2039dab0
 clone tracks/chacha20poly1305/upstream/hax     https://github.com/cryspen/hax.git     a1ddcfffd617a9f29442acb900a01df7339f3ea8

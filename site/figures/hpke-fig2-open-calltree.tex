@@ -24,7 +24,8 @@
       p/6/3/pk,
       e/7/3/ExtractAndExpand,
       k/8/2/KeySchedule,
-      s/10/1/AeadOpen} {
+      t/9/1/ContextR\_Open,
+      s/10/2/AeadOpen} {
     \node[rn] (l\k) at (\d*\ind, -\r*\row) {\t};
   }
   % hpke-rs.
@@ -43,13 +44,14 @@
     \node[dn] (r\k) at (\rx+\d*\ind, -\r*\row) {\t};
   }
   % Calls: from the parent down its left side, then to the child.
-  \foreach \p/\c in {a/b, b/c, c/u, c/d, c/p, c/e, b/k, a/s}
+  \foreach \p/\c in {a/b, b/c, c/u, c/d, c/p, c/e, b/k, a/t, t/s}
     \draw[call] ($(l\p.south west)+(0.2,0)$) |- (l\c.west);
   \foreach \p/\c in {a/b, b/c, c/m, m/u, m/d, m/p, m/e, b/k, a/t, t/s}
     \draw[call] ($(r\p.south west)+(0.2,0)$) |- (r\c.west);
   % Refinement theorems.
   \foreach \k/\t in {
       a/open\_base\_refines,
+      t/context\_open\_refines,
       b/setup\_receiver\_refines,
       c/decap\_refines,
       k/key\_schedule\_base\_refines}
@@ -62,6 +64,5 @@
     \draw[shared] (l\k.east) -- node[sl] {\t} (r\k.west);
   \node[label, text=refc, anchor=south west] at (0, 0.45) {\textbf{reference $S$} (hpke-spec)};
   \node[label, text=realc, anchor=south west] at (\rx, 0.45) {\textbf{implementation $I$} (hpke-rs)};
-  \node[label, text=ink!60, anchor=west] at (2*\ind, -9*\row) {below as in Figure 1};
 \end{tikzpicture}
 \end{document}

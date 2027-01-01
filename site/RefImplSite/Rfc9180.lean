@@ -31,7 +31,7 @@ what the theorems do not cover. Context `seal` and `open` at every sequence numb
 
 1. RFC 9180: unchanged quotes from the RFC. A script checks each quote against the RFC
    text.
-2. Reference, Rust: the functions of the hpke-spec fork at commit `50f1ca61`, and where the
+2. Reference, Rust: the functions of the hpke-spec fork at commit `6d07f6c5`, and where the
    step calls the crypto library, the signature of the function in the shim
    `shim/hacspec_cryptolib`. Charon treats these functions as opaque.
 3. Reference, Lean: the Aeneas translation of hpke-spec behind the shim (`Ref.Funs`), and the
@@ -114,7 +114,7 @@ such as the erasure of secrets.
 * * {ref "rfc9180-context-seal"}[ContextS.Seal]
   * 5.2
   * seal
-  * {badge "proved"}[proved at sequence number 0, inside seal]
+  * {badge "proved"}[proved for every sequence number]
 * * {ref "rfc9180-seal"}[Single-shot Seal]
   * 6.1
   * seal
@@ -130,7 +130,7 @@ such as the erasure of secrets.
 * * {ref "rfc9180-context-open"}[ContextR.Open]
   * 5.2
   * open
-  * {badge "proved"}[proved at sequence number 0, inside open]
+  * {badge "proved"}[proved for every sequence number]
 * * {ref "rfc9180-open"}[Single-shot Open]
   * 6.1
   * open
@@ -532,14 +532,14 @@ def Context<ROLE>.IncrementSeq():
 ```
 :::::
 :::::col "ref-rust"
-:::box "col-none"
-Not called in single-shot mode: the reference uses the base nonce.
-:::
+{rustOf "Ref.ComputeNonce"}
+
+{rustOf "Ref.IncrementSeq"}
 :::::
 :::::col "ref-lean"
-:::box "col-none"
-Not called in single-shot mode: the reference uses the base nonce.
-:::
+{leanText "Ref.ComputeNonce"}
+
+{leanText "Ref.IncrementSeq"}
 :::::
 :::::col "real-rust"
 {rustOf "Real.Context.compute_nonce"}
@@ -555,18 +555,13 @@ Not called in single-shot mode: the reference uses the base nonce.
 ::::results
 {badge "proved"}[proved for every sequence number]
 
-In single-shot mode, the reference passes the base nonce of the setup to the AEAD. It
-computes no nonce and increments no counter. hpke-rs calls these context methods. The two
-lemmas below show that at sequence number 0 the nonce of hpke-rs is the base nonce and the
-increment succeeds. For the context API, `ref_compute_nonce` and `real_compute_nonce` give
-the nonce of each side at every sequence number, and `real_increment_seq` gives the increment
-of hpke-rs, with the error at the counter limit `2^64 - 1`. The context step theorems
-`context_seal_refines` and `context_open_refines` use them. No relational theorem is about
-these steps alone.
-
-{statement "Sim.real_compute_nonce_zero"}
-
-{statement "Sim.real_increment_seq_zero"}
+Both programs run these steps inside their context seal and open, in single-shot mode too.
+`ref_compute_nonce` and `real_compute_nonce` give the nonce of each side at every sequence
+number, and `real_increment_seq` gives the increment of hpke-rs, with the error at the counter
+limit `2^64 - 1`. The context step theorems `context_seal_refines` and `context_open_refines`
+use them. No relational theorem is about these steps alone. The cards
+{ref "ms-nonce"}[ComputeNonce] and {ref "ms-increment"}[IncrementSeq] of the second walkthrough
+show the lemmas.
 ::::
 :::::::
 
@@ -701,11 +696,15 @@ def ContextS.Seal(aad, pt):
 ```
 :::::
 :::::col "ref-rust"
+{rustOf "Ref.ContextS_Seal"}
+
 {rustOf "Ref.hpke_aead.AeadSeal"}
 
 {rustItem "tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs" "pub fn aead_encrypt("}
 :::::
 :::::col "ref-lean"
+{leanText "Ref.ContextS_Seal"}
+
 {definition "Ref.hpke_aead.AeadSeal"}
 
 {definition "hacspec_cryptolib.aead_encrypt"}
@@ -720,16 +719,18 @@ def ContextS.Seal(aad, pt):
 :::::
 ::::::
 ::::results
-{badge "proved"}[proved against the reference, at sequence number 0, inside seal]
+{badge "proved"}[proved against the reference, for every sequence number]
 
-In single-shot mode, the reference calls `AeadSeal` directly with the key and the base nonce of
-the setup. hpke-rs calls `Context::seal`, which computes the nonce, calls the AEAD and, if the
+Single-shot seal calls `ContextS_Seal` in the reference and `Context::seal` in hpke-rs on the
+new context, and then drops the context. Each computes the nonce, calls the AEAD and, if the
 AEAD succeeds, increments the counter ({ref "rfc9180-nonce"}[ComputeNonce and IncrementSeq]).
 The premise `SealIsShared` states that the AEAD of the provider computes the shared AEAD model
-on the domain `D`.
+on the domain `D`. `context_seal_refines` holds at every sequence number, and the card
+{ref "ms-seal"}[ContextS.Seal] of the second walkthrough states its premises.
+`seal_base_refines` ({ref "rfc9180-seal"}[Single-shot Seal]) applies it to the context of the
+setup.
 
-No relational theorem is about this step alone. `seal_base_refines`
-({ref "rfc9180-seal"}[Single-shot Seal]) covers it.
+{statement "Sim.context_seal_refines"}
 ::::
 :::::::
 
@@ -771,6 +772,11 @@ This is a main theorem of track C. The AEAD is AES-128-GCM, AES-256-GCM or
 ChaCha20-Poly1305. The provider meets `SetupSpec` and `SealIsShared` on the AEAD domain `D`, and its generator yields the randomness of the reference. Both sides
 return an error exactly when the X25519 output is all zero or the shared AEAD has no value.
 For the export-only AEAD, two one-sided lemmas show that both sides return an error.
+
+The proof follows RFC 9180 section 6.1: a setup, then one context call. `setup_sender_sim`
+relates the two setups and gives contexts that satisfy `SimInv`
+({ref "ms-context"}[the context invariant]). Then `context_seal_refines`
+({ref "rfc9180-context-seal"}[ContextS.Seal]) relates the two context calls.
 
 {statement "Sim.seal_base_refines"}
 ::::
@@ -891,11 +897,15 @@ def ContextR.Open(aad, ct):
 ```
 :::::
 :::::col "ref-rust"
+{rustOf "Ref.ContextR_Open"}
+
 {rustOf "Ref.hpke_aead.AeadOpen"}
 
 {rustItem "tracks/hpke/shim/hacspec_cryptolib/src/cryptolib.rs" "pub fn aead_decrypt("}
 :::::
 :::::col "ref-lean"
+{leanText "Ref.ContextR_Open"}
+
 {definition "Ref.hpke_aead.AeadOpen"}
 
 {definition "hacspec_cryptolib.aead_decrypt"}
@@ -910,16 +920,18 @@ def ContextR.Open(aad, ct):
 :::::
 ::::::
 ::::results
-{badge "proved"}[proved against the reference, at sequence number 0, inside open]
+{badge "proved"}[proved against the reference, for every sequence number]
 
-In single-shot mode, the reference calls `AeadOpen` directly with the key and the base nonce of
-the setup. hpke-rs calls `Context::open`, which computes the nonce, calls the AEAD and, if the
+Single-shot open calls `ContextR_Open` in the reference and `Context::open` in hpke-rs on the
+new context, and then drops the context. Each computes the nonce, calls the AEAD and, if the
 AEAD succeeds, increments the counter ({ref "rfc9180-nonce"}[ComputeNonce and IncrementSeq]).
 The premise `OpenIsShared` states that the AEAD of the provider computes the shared AEAD model
-on the domain `D`.
+on the domain `D`. `context_open_refines` holds at every sequence number, and the card
+{ref "ms-open"}[ContextR.Open] of the second walkthrough states its premises.
+`open_base_refines` ({ref "rfc9180-open"}[Single-shot Open]) applies it to the context of the
+setup.
 
-No relational theorem is about this step alone. `open_base_refines`
-({ref "rfc9180-open"}[Single-shot Open]) covers it.
+{statement "Sim.context_open_refines"}
 ::::
 :::::::
 
@@ -958,6 +970,11 @@ This is a main theorem of track C. The AEAD is AES-128-GCM, AES-256-GCM or
 ChaCha20-Poly1305. The provider meets `SetupSpec` and `OpenIsShared` on the AEAD domain `D`. Both sides
 return an error exactly when the X25519 output is all zero or the shared AEAD has no value.
 For the export-only AEAD, two one-sided lemmas show that both sides return an error.
+
+The proof follows RFC 9180 section 6.1: a setup, then one context call. `setup_receiver_sim`
+relates the two setups and gives contexts that satisfy `SimInv`
+({ref "ms-context"}[the context invariant]). Then `context_open_refines`
+({ref "rfc9180-context-open"}[ContextR.Open]) relates the two context calls.
 
 {statement "Sim.open_base_refines"}
 ::::

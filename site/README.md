@@ -18,7 +18,7 @@ track C (HPKE):
 4. `RefImplSite/Hpke.lean` is the chapter "HPKE". Its sections use the block `heading`.
 5. `RefImplSite/Rfc9180.lean` is the subchapter "RFC 9180 and the Lean proofs" of the
    chapter "HPKE". Its cards have the same five columns, for RFC 9180, the hpke-spec fork at
-   commit `50f1ca61` and hpke-rs at commit `e1a4b12d`. The page sets
+   commit `6d07f6c5` and hpke-rs at commit `e1a4b12d`. The page sets
    `set_option refImplSite.cards "hpke"`, which selects the RFC and the column titles
    (`cardSet` in `RefImplSite/Card.lean`).
 6. `RefImplSite/HpkeMultishot.lean` is the subchapter "Multi-shot contexts and secret

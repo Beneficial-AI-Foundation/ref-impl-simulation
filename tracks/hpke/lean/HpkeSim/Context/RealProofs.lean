@@ -6,7 +6,7 @@ Authors: Beneficial AI Foundation
 
 module
 
-public import HpkeSim.SealOpen.Proofs
+public import HpkeSim.SealOpen.Lemmas
 public import HpkeSim.Context.SpecLemmas
 
 /-!
@@ -23,8 +23,8 @@ hpke-rs `Context::compute_nonce`, `Context::increment_seq`, `Context::seal` and
 3. `seal` and `open` agree with one `ctxStep`: the same output, the new spec context, and the
    same `hpke` field. On every error the spec context stays as it was.
 
-The last section derives `real_compute_nonce_zero`, `real_increment_seq_zero`,
-`real_context_seal_zero` and `real_context_open_zero` from these lemmas.
+The single-shot proofs in `HpkeSim.SealOpen.Proofs` use the lemmas on `seal` and `open` on the
+context that the setup returns.
 -/
 
 @[expose] public section
@@ -220,65 +220,5 @@ theorem real_context_open_spec {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.Hp
         rw [Suite.maxSeq_seal]; exact hlt
       simp [core.result.Result.Insts.CoreOpsTry.branch, Agrees, ctxStep, ctxOpen, hc, hlt',
         core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual]
-
-/-! ### The lemmas for sequence number 0 as corollaries
-
-The four examples restate `real_compute_nonce_zero`, `real_increment_seq_zero`,
-`real_context_seal_zero` and `real_context_open_zero`, in this order, and prove them from the
-lemmas above.
--/
-
-example {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
-    (c : Real.Context C P E1 E2) (hs : c.sequence_number.val = 0)
-    (hn : 8 ≤ c.nonce.val.length) :
-    Real.Context.compute_nonce inst c ⦃ v => v.val = c.nonce.val ⦄ :=
-  spec_mono (real_compute_nonce inst c hn) fun v hv => by
-    rw [hv, computeNonce_zero _ hs]; rfl
-
-example {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
-    (hL : LengthsStd inst) (c : Real.Context C P E1 E2) (hs : c.sequence_number.val = 0)
-    (ha : c.hpke.aead_id ≠ .HpkeExport) :
-    Real.Context.increment_seq inst c ⦃ r => r.1 = .Ok () ⦄ :=
-  spec_mono (real_increment_seq inst hL c ha) fun r hr => by
-    rw [hs] at hr; simp at hr; exact hr.1
-
-example {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
-    (hL : LengthsStd inst) (m : Shared.Aead) (D : AeadDomain) (c : Real.Context C P E1 E2)
-    (hma : realAead c.hpke.aead_id = .seal m) (hseal : SealIsShared inst c.hpke.aead_id m D)
-    (hs : c.sequence_number.val = 0) (hk : c.key.val.length = (stdNk c.hpke.aead_id).val)
-    (hn : c.nonce.val.length = 12) (aad pt : Slice U8) (hD : D aad.val.length pt.val.length)
-    (hpt : pt.val.length + 16 ≤ Usize.max) :
-    Real.Context.seal inst c aad pt ⦃ r =>
-      Agrees r.1 (Shared.aeadSeal m c.key.val c.nonce.val aad.val pt.val)
-        (fun v x => v.val = x.val) ⦄ := by
-  have hlen : CtxLen m (realCtx c) := by
-    refine ⟨?_, hn, ?_⟩
-    · rw [← stdNk_of_realAead _ _ hma]; exact hk
-    · simp [realCtx, hs]
-  apply spec_mono (real_context_seal_spec inst hL m D c hma hseal hlen aad pt hD hpt)
-  rintro r ⟨h, -⟩
-  have hz := ctxSeal_zero m (realCtx c) hs aad.val pt.val
-  simp only [ctxStep, hz] at h
-  cases ho : Shared.aeadSeal m c.key.val c.nonce.val aad.val pt.val <;>
-    simp_all [realCtx, Agrees]
-
-example {C P E1 E2 : Type} (inst : Real.hpke_rs_crypto.HpkeCrypto C P E1 E2)
-    (hL : LengthsStd inst) (m : Shared.Aead) (D : AeadDomain) (c : Real.Context C P E1 E2)
-    (hma : realAead c.hpke.aead_id = .seal m) (hopen : OpenIsShared inst c.hpke.aead_id m D)
-    (hs : c.sequence_number.val = 0) (hk : c.key.val.length = (stdNk c.hpke.aead_id).val)
-    (hn : c.nonce.val.length = 12) (aad ct : Slice U8) (hD : D aad.val.length (ct.val.length - 16)) :
-    Real.Context.open inst c aad ct ⦃ r =>
-      Agrees r.1 (Shared.aeadOpen m c.key.val c.nonce.val aad.val ct.val)
-        (fun v x => v.val = x.val) ⦄ := by
-  have hlen : CtxLen m (realCtx c) := by
-    refine ⟨?_, hn, ?_⟩
-    · rw [← stdNk_of_realAead _ _ hma]; exact hk
-    · simp [realCtx, hs]
-  apply spec_mono (real_context_open_spec inst hL m D c hma hopen hlen aad ct hD)
-  rintro r ⟨h, -⟩
-  have hz := ctxOpen_zero m (realCtx c) hs aad.val ct.val
-  simp only [ctxStep, hz] at h
-  cases ho : Shared.aeadOpen m c.key.val c.nonce.val aad.val ct.val <;>
-    simp_all [realCtx, Agrees]
 
 end Sim
